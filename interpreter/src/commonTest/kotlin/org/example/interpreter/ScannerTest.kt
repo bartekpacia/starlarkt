@@ -13,7 +13,7 @@ class ScannerTest {
             Token(TokenType.PLUS, lexeme = "+", literal = null, line = 1),
             Token(TokenType.NUMBER, lexeme = "3", literal = 3.0, line = 1),
             Token(TokenType.NL, lexeme = "\n", literal = null, line = 1),
-            Token(TokenType.EOF, lexeme = "", literal = null, line = 2)
+            Token(TokenType.EOF, lexeme = "", literal = null, line = 2),
         )
 
         val scanner = Scanner(src)
@@ -30,7 +30,7 @@ class ScannerTest {
             Token(TokenType.STRING, lexeme = "'hey'", literal = "hey", line = 1),
             Token(TokenType.RIGHT_PAREN, lexeme = ")", literal = null, line = 1),
             Token(TokenType.NL, lexeme = "\n", literal = null, line = 1),
-            Token(TokenType.EOF, lexeme = "", literal = null, line = 2)
+            Token(TokenType.EOF, lexeme = "", literal = null, line = 2),
         )
 
         val scanner = Scanner(src)
