@@ -4,13 +4,15 @@ import org.example.interpreter.TokenType.*
 
 /**
  * The contents of a Starlark file are broken into a sequence of tokens of five kinds:
- *  - white space
+ *  - white space (comments are treated as white space too)
  *  - punctuation
  *  - keywords
  *  - identifiers
  *  - literals
  *
- *  See the [relevant spec fragment](https://github.com/google/starlark-go/blob/master/doc/spec.md#lexical-elements).
+ *  Each token is formed from the longest sequence of characters that would form a valid token of each kind.
+ *
+ *  See the [relevant spec fragment "Lexical Elements"](https://github.com/google/starlark-go/blob/master/doc/spec.md#lexical-elements).
  */
 public enum class TokenType {
     // Single-character tokens
@@ -28,18 +30,23 @@ public enum class TokenType {
     IDENT, STRING, NUMBER,
 
     // Keywords
-    IF,
-    FOR, WHILE,
-    DEF,
-    RETURN,
-    AND, OR, ELSE, ELIF,
-    FALSE, TRUE,
+    AND, BREAK, CONTINUE, DEF, ELIF,
+    ELSE, FOR, IF, IN, LAMBDA,
+    LOAD, NOT, OR, PASS, RETURN, WHILE,
 
     EOF,
 }
 
+/**
+ * When we take a _lexeme_ and bundle it together with other data, it results in a _token_.
+ *
+ * Tokens for literals store the value, but other kinds of lexemes don’t need that state.
+ */
 public data class Token(
     val type: TokenType,
+    /**
+     * A raw substring of the source code.
+     */
     val lexeme: String,
     val literal: Any?,
     var line: Int,
@@ -55,20 +62,33 @@ public data class Token(
 
 private val keywords: Map<String, TokenType> = mapOf(
     "and" to AND,
-    "or" to OR,
-    "else" to ELSE,
-    "elif" to ELIF,
-    "False" to FALSE,
-    "True" to TRUE,
-    "if" to IF,
+    "break" to BREAK,
+    "continue" to CONTINUE,
+    "def" to DEF,
     "elif" to ELIF,
     "else" to ELSE,
     "for" to FOR,
-    "while" to WHILE,
-    "def" to DEF,
+    "if" to IF,
+    "in" to IN,
+    "lambda" to LAMBDA,
+    "load" to LOAD,
+    "not" to NOT,
+    "or" to OR,
+    "pass" to PASS,
     "return" to RETURN,
+    "while" to WHILE, // see some discussion about while loops in #4
+    // None, True, and False are identifiers, not keywords (and they can be reassigned)
 )
 
+private val restrictedKeywords: Set<String> = setOf(
+    "as", "assert", "async", "await", "class", "del", "except", "finally", "from",
+    "global", "import", "is", "nonlocal", "raise", "try", "while", "with", "yield",
+)
+
+/**
+ * Turns Starlark source code into a series of tokens that can be viewed as meaningful units called _tokens_, as
+ * opposed to just a sequence of characters.
+ */
 public class Scanner(
     private val src: String,
     private val onError: (message: String, line: Int) -> Unit = { _, _ -> },
@@ -79,6 +99,7 @@ public class Scanner(
     private var line = 1
 
     public fun scanTokens(): List<Token> {
+        // In each turn of this loop, we scan a single token
         while (!isAtEnd()) {
             // We are at the beginning of the next lexeme
             start = current
@@ -150,8 +171,8 @@ public class Scanner(
     }
 
     private fun addToken(type: TokenType, literal: Any? = null) {
-        val text = src.substring(start, current)
-        tokens.add(Token(type, text, literal, line))
+        val lexeme = src.substring(start, current)
+        tokens.add(Token(type, lexeme, literal, line))
     }
 
     private fun match(expected: Char): Boolean {
