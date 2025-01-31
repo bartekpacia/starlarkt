@@ -1,6 +1,6 @@
 package org.example.interpreter
 
-import org.example.interpreter.TokenType.EOF
+import org.example.interpreter.TokenType.*
 
 /**
  * The contents of a Starlark file are broken into a sequence of tokens of five kinds:
@@ -14,11 +14,13 @@ import org.example.interpreter.TokenType.EOF
  */
 public enum class TokenType {
     // Single-character tokens
-    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE,
+    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET,
     COMMA, DOT, MINUS, PLUS, SLASH, STAR,
+    HASH,
+    NL,
 
     // Multi-character tokens
-    EQUAL, EQUAL_EQUAL,
+    EQUAL, NOT_EQUAL, EQUAL_EQUAL,
     GREATER, GREATER_EQUAL,
     LESS, LESS_EQUAL,
 
@@ -26,7 +28,12 @@ public enum class TokenType {
     IDENT, STRING, NUMBER,
 
     // Keywords
-    AND, ELSE,
+    IF,
+    FOR, WHILE,
+    DEF,
+    RETURN,
+    AND, OR, ELSE, ELIF,
+    FALSE, TRUE,
 
     EOF,
 }
@@ -34,21 +41,42 @@ public enum class TokenType {
 public data class Token(
     val type: TokenType,
     val lexeme: String,
-    val literal: String?,
+    val literal: Any?,
     var line: Int,
 ) {
-    override fun toString(): String = "$type $lexeme $literal"
+    override fun toString(): String {
+        return if (literal == null) {
+            "$type $lexeme"
+        } else {
+            "$type $lexeme $literal"
+        }
+    }
 }
 
-public class Scanner(private val source: String) {
+private val keywords: Map<String, TokenType> = mapOf(
+    "and" to AND,
+    "or" to OR,
+    "else" to ELSE,
+    "elif" to ELIF,
+    "False" to FALSE,
+    "True" to TRUE,
+    "if" to IF,
+    "elif" to ELIF,
+    "else" to ELSE,
+    "for" to FOR,
+    "while" to WHILE,
+    "def" to DEF,
+    "return" to RETURN,
+)
+
+public class Scanner(
+    private val src: String,
+    private val onError: (message: String, line: Int) -> Unit = { _, _ -> },
+) {
     private val tokens: MutableList<Token> = mutableListOf()
     private var start = 0
     private var current = 0
     private var line = 1
-
-    private fun isAtEnd(): Boolean = current >= source.length
-
-    private fun advance(): Char = source[current++]
 
     public fun scanTokens(): List<Token> {
         while (!isAtEnd()) {
@@ -62,6 +90,126 @@ public class Scanner(private val source: String) {
     }
 
     private fun scanToken() {
-        val c = advance()
+        // Recognize lexemes
+        when (val c = advance()) { // consume input
+            // spit out output
+            '(' -> addToken(LEFT_PAREN)
+            ')' -> addToken(RIGHT_PAREN)
+            '{' -> addToken(LEFT_BRACE)
+            '}' -> addToken(RIGHT_BRACE)
+            '[' -> addToken(LEFT_BRACKET)
+            ']' -> addToken(RIGHT_BRACKET)
+            ',' -> addToken(COMMA)
+            '.' -> addToken(DOT)
+            '-' -> addToken(MINUS)
+            '+' -> addToken(PLUS)
+            // ';' -> addToken(SEMICOLON) // TODO: Remove, there's no semi in Starlark
+            '*' -> addToken(STAR)
+            '!' -> {
+                // In Starlark the '!' doesn't negate. It's only used for inequality comparison.
+                if (match('=')) addToken(NOT_EQUAL)
+                else onError("Unexpected character '$c' (expected '='", line)
+            }
+
+            '=' -> addToken(if (match('=')) EQUAL_EQUAL else EQUAL)
+            '<' -> addToken(if (match('=')) LESS_EQUAL else LESS)
+            '>' -> addToken(if (match('=')) GREATER_EQUAL else GREATER)
+            '#' -> addToken(HASH)
+            ' ', '\r', '\t' -> Unit // Ignore whitespace
+            '\n' -> {
+                addToken(NL)
+                line++
+            }
+
+            '\'', '"' -> string(c)
+
+            else -> {
+                if (c.isDigit()) {
+                    number()
+                } else if (c.isAlpha()) {
+                    identifier()
+                } else {
+                    onError("Unexpected character '$c'", line)
+                }
+            }
+        }
+    }
+
+    private fun isAtEnd(): Boolean = current >= src.length
+
+    private fun advance(): Char = src[current++]
+
+    private fun peek(): Char {
+        if (isAtEnd()) return 0.toChar()
+        return src[current]
+    }
+
+    private fun peekNext(): Char {
+        if (isAtEnd()) return '\u0000'
+        return src[current + 1]
+    }
+
+    private fun addToken(type: TokenType, literal: Any? = null) {
+        val text = src.substring(start, current)
+        tokens.add(Token(type, text, literal, line))
+    }
+
+    private fun match(expected: Char): Boolean {
+        if (isAtEnd()) return false
+        if (src[current] != expected) return false
+        current++
+        return true
+    }
+
+    private fun string(startingQuote: Char) {
+        if (startingQuote == '\'') {
+            var currentChar = peek()
+            while (currentChar != '\'') {
+                currentChar = advance()
+            }
+        } else if (startingQuote == '"') {
+            var currentChar = peek()
+            while (currentChar != '"') {
+                currentChar = advance()
+            }
+        }
+
+        if (isAtEnd()) {
+            onError("Unexpected string", line)
+        }
+
+        val value = src.substring(start + 1, current - 1) // Trim the surrounding quotes
+        addToken(STRING, literal = value)
+    }
+
+    private fun number() {
+        while (peek().isDigit()) {
+            advance()
+        }
+
+        // Look for a fractional part
+        if (peek() == '.' && peekNext().isDigit()) {
+            advance() // Consume the "."
+
+            while (peek().isDigit()) {
+                advance()
+            }
+        }
+
+        addToken(NUMBER, literal = src.substring(start, current).toDouble())
+    }
+
+    private fun identifier() {
+        while (peek().isAlphaNumeric()) advance()
+
+        val text = src.substring(start, current)
+        val tokenType = keywords[text] ?: IDENT // If not a keyword, then it's an identifier
+        addToken(tokenType)
     }
 }
+
+private fun Char.isAlpha(): Boolean {
+    return this in 'a'..'z' || this in 'A'..'Z' || this == '_'
+}
+
+private fun Char.isAlphaNumeric(): Boolean = isAlpha() || isDigit()

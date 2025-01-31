@@ -9,6 +9,8 @@ import org.example.interpreter.Scanner
 
 val fs = SystemFileSystem
 
+var hadError = false
+
 fun execute(args: Array<String>) {
     if (args.size > 1) {
         println("Usage: starlarkt [script]")
@@ -24,22 +26,29 @@ private fun runFile(path: String) {
         source.readString()
     }
 
-    print("buffer contents:\n$fileContent")
+    run(fileContent)
 }
 
 private fun runRepl() {
     while (true) {
-        println(" >")
+        print("> ")
         val line = readlnOrNull() ?: return
         run(line)
     }
 }
 
 private fun run(src: String) {
-    val scanner = Scanner(src)
+    val scanner = Scanner(src, onError = { message, line ->
+        report(line, "", message)
+    })
     val tokens = scanner.scanTokens()
 
     for (token in tokens) {
         println(token)
     }
+}
+
+private fun report(line: Int, where: String, message: String) {
+    println("[line $line] Error$where: $message")
+    hadError = true
 }
