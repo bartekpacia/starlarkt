@@ -2,6 +2,12 @@
 
 Implementation of Starlark in pure Kotlin.
 
+> Starlark is strongly influenced by Python, Starlark syntax is
+> a strict subset of Python and Starlark semantics is almost a subset of
+> that language.
+>
+> – Starlark spec
+
 ## Objectives
 
 - works
@@ -10,7 +16,23 @@ Implementation of Starlark in pure Kotlin.
 ## Resources
 
 - [overview](https://bazel.build/rules/language)
-- [spec](https://github.com/google/starlark-go/blob/master/doc/spec.md), in particular:
-    - [grammar](https://github.com/google/starlark-go/blob/master/syntax/grammar.txt)
-- [Go implementation doc](https://github.com/google/starlark-go/blob/master/doc/impl.md)
+- [Starlark implementation in Go by Google](https://github.com/google/starlark-go):
+    - [spec (Go version)][go_spec], including [grammar][go_grammar]
+    - [implementation doc](https://github.com/google/starlark-go/blob/master/doc/impl.md)
+- [Starlark implementation in Java by Google](https://github.com/bazelbuild/bazel/tree/master/src/main/java/net/starlark/java)
+    - [spec (Java version)][java_spec], including [grammar][java_grammar]
+    - [PR: explicitly state that Starlark syntax is a strict subset of Python](https://github.com/bazelbuild/starlark/pull/258)
+- [Starlark implementation in Rust by Facebook](https://github.com/facebook/starlark-rust)
 - [test suite](https://github.com/bazelbuild/starlark/tree/master/test_suite)
+- [language design](https://github.com/bazelbuild/starlark/blob/master/design.md)
+- [awesome-starlark](https://github.com/laurentlb/awesome-starlark)
+
+Yes, the useful info is kinda all over the place.
+
+[go_spec]: https://github.com/google/starlark-go/blob/master/doc/spec.md
+
+[go_grammar]: https://github.com/google/starlark-go/blob/master/syntax/grammar.txt
+
+[java_spec]: https://github.com/bazelbuild/starlark/blob/master/spec.md
+
+[java_grammar]: https://github.com/bazelbuild/starlark/blob/master/spec.md#grammar-reference
