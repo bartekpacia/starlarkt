@@ -20,7 +20,7 @@ public class Parser(
     private fun equality(): Expr {
         var expr = comparison()
 
-        while (match(EQUAL, NOT_EQUAL)) {
+        while (match(EQUAL_EQUAL, NOT_EQUAL)) {
             val operator = previous()
             val right = comparison()
             expr = BinaryExpr(expr, operator, right)
@@ -44,7 +44,7 @@ public class Parser(
     private fun term(): Expr {
         var expr = factor()
 
-        while (match(SLASH, STAR)) {
+        while (match(PLUS, MINUS)) {
             val operator = previous()
             val right = term()
             expr = BinaryExpr(expr, operator, right)
@@ -56,7 +56,7 @@ public class Parser(
     private fun factor(): Expr {
         var expr = unary()
 
-        while (match(PLUS, MINUS)) {
+        while (match(SLASH, STAR)) {
             val operator = previous()
             val right = factor()
             expr = BinaryExpr(expr, operator, right)
@@ -69,6 +69,10 @@ public class Parser(
         val expr = if (match(MINUS)) {
             val operator = previous()
             val right = unary()
+            UnaryExpr(operator, right)
+        } else if (match(NOT)) {
+            val operator = previous()
+            val right = expression()
             UnaryExpr(operator, right)
         } else {
             primary()
@@ -83,7 +87,7 @@ public class Parser(
         }
 
         if (match(IDENT)) {
-            // TODO: include Boolean (TRUE, FALSE) and NoneType (NONE)
+            return VariableExpr(previous()) // includes Boolean (TRUE, FALSE) and NoneType (NONE)
         }
 
         if (match(LEFT_PAREN)) {
@@ -96,7 +100,7 @@ public class Parser(
     }
 
     /**
-     * Returns `null` when a syntax error occurs. This is OK –
+     * Returns `null` when a syntax error occurs. This is OK.
      */
     public fun parse(): Expr? {
         return try {
@@ -120,10 +124,10 @@ public class Parser(
         // Reports an error at the given token. It shows the token's location and the token itself.
         // Lox.error(token, message)
         if (token.type == EOF) {
-            println("onError: ${token.line} at end: $message")
+            println("Parser error at end: $message")
             // onError(token.line, " at end", message)
         } else {
-            println("onError: ${token.line} at ${token.lexeme}: $message")
+            println("Parser error: line ${token.line} at token '${token.lexeme}': $message")
             // onError(token.line, " at '" + token.lexeme + "'", message)
         }
         return ParseError()
