@@ -126,6 +126,7 @@ public class Scanner(
             '+' -> addToken(PLUS)
             // ';' -> addToken(SEMICOLON) // TODO: Remove, there's no semi in Starlark
             '*' -> addToken(STAR)
+            '/' -> addToken(SLASH)
             '!' -> {
                 // In Starlark the '!' doesn't negate. It's only used for inequality comparison.
                 if (match('=')) addToken(NOT_EQUAL)
@@ -195,9 +196,9 @@ public class Scanner(
             }
         }
 
-        if (isAtEnd()) {
-            onError("Unexpected string", line)
-        }
+        // if (isAtEnd()) {
+        //     onError("Unexpected string", line)
+        // }
 
         val value = src.substring(start + 1, current - 1) // Trim the surrounding quotes
         addToken(STRING, literal = value)

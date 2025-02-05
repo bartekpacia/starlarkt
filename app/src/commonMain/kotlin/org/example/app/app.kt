@@ -4,8 +4,8 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
+import org.example.interpreter.EvaluatorVisitor
 import org.example.interpreter.Parser
-
 import org.example.interpreter.Scanner
 
 val fs = SystemFileSystem
@@ -35,6 +35,7 @@ private fun runRepl() {
         print("> ")
         val line = readlnOrNull() ?: return
         run(line)
+        hadError = false
     }
 }
 
@@ -50,4 +51,7 @@ private fun run(src: String) {
     val parser = Parser(tokens = tokens)
     val expr = parser.parse()
     if (hadError) return
+
+    val evaluator = EvaluatorVisitor()
+    evaluator.interpret(expr)
 }
