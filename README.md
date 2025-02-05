@@ -36,3 +36,17 @@ Yes, the useful info is kinda all over the place.
 [java_spec]: https://github.com/bazelbuild/starlark/blob/master/spec.md
 
 [java_grammar]: https://github.com/bazelbuild/starlark/blob/master/spec.md#grammar-reference
+
+## Development
+
+Build a native executable (on Mac M1):
+
+```console
+$ ./gradlew :app:linkDebugExecutableMacosArm64
+```
+
+Run tests (on JVM, because of more test-related features):
+
+```console
+$ ./gradlew :interpreter:jvmTest
+```

@@ -1,0 +1,222 @@
+package org.example.interpreter
+
+/**
+ * Implements the interpreter. It walks the AST in the post-order traversal fashion (each node evaluates its children
+ * before doing its own work)
+ */
+public class EvaluatorVisitor(
+    private val onRuntimeError: (errorMessage: String) -> Unit,
+) : Visitor<Any?> {
+
+    public fun interpret(expr: Expr?): Any? {
+        try {
+            val value = evaluate(expr)
+            println(stringify(value))
+            return value
+        } catch (err: RuntimeError) {
+            val token = err.token
+            val message = if (token != null) "Runtime error at line ${token.line}: ${err.message}"
+            else "Runtime error: ${err.message}"
+            onRuntimeError(message)
+        }
+
+        return null
+    }
+
+    override fun visitBinaryExpr(expr: BinaryExpr?): Any {
+        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+
+        val left: Any? = evaluate(expr.left)
+        val right: Any? = evaluate(expr.right)
+        return when (expr.operator.type) {
+            TokenType.MINUS -> {
+                if (left is Int && right is Int) left - right
+                else if (left is Float && right is Float) left - right
+                else if (left is Int && right is Float) left - right
+                else if (left is Float && right is Int) left - right
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '-' (minus)",
+                )
+            }
+
+            TokenType.SLASH -> {
+                // Slash always results in a Float
+                if (left is Int && right is Int) left.toFloat() / right.toFloat()
+                else if (left is Float && right is Float) left / right.toFloat()
+                else if (left is Int && right is Float) left / right
+                else if (left is Float && right is Int) left / right.toFloat()
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '/' (slash/divide)",
+                )
+            }
+
+            TokenType.STAR -> {
+                if (left is String && right is Int) left.repeat(right)
+                else if (left is Int && right is Int) left * right
+                else if (left is Float && right is Float) left * right
+                else if (left is Int && right is Float) left * right
+                else if (left is Float && right is Int) left * right
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '*' (star/multiply)",
+                )
+            }
+
+            TokenType.PLUS -> {
+                if (left is String && right is String) left + right
+                else if (left is Int && right is Int) left + right
+                else if (left is Float && right is Float) left + right
+                else if (left is Int && right is Float) left + right
+                else if (left is Float && right is Int) left + right
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '+' (plus)",
+                )
+            }
+
+            TokenType.GREATER -> {
+                if (left is Int && right is Int) left > right
+                else if (left is Float && right is Float) left > right
+                else if (left is Int && right is Float) left > right
+                else if (left is Float && right is Int) left > right
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '>' (greater)",
+                )
+            }
+
+            TokenType.GREATER_EQUAL -> {
+                if (left is Int && right is Int) left >= right
+                else if (left is Float && right is Float) left >= right
+                else if (left is Int && right is Float) left >= right
+                else if (left is Float && right is Int) left >= right
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '>=' (greater-equal)",
+                )
+            }
+
+            TokenType.LESS -> {
+                if (left is Int && right is Int) left < right
+                else if (left is Float && right is Float) left < right
+                else if (left is Int && right is Float) left < right
+                else if (left is Float && right is Int) left < right
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '<' (less)",
+                )
+            }
+
+            TokenType.LESS_EQUAL -> {
+                if (left is Int && right is Int) left <= right
+                else if (left is Float && right is Float) left <= right
+                else if (left is Int && right is Float) left <= right
+                else if (left is Float && right is Int) left <= right
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '<=' (less-equal)",
+                )
+            }
+
+            TokenType.NOT_EQUAL -> {
+                return !isEqual(left, right)
+            }
+
+            TokenType.EQUAL_EQUAL -> {
+                return isEqual(left, right)
+            }
+
+            else -> {
+                throw RuntimeError(
+                    token = expr.operator,
+                    message = "'${expr.operator}' is not a valid operator",
+                )
+            }
+        }
+    }
+
+    override fun visitGroupingExpr(expr: GroupingExpr?): Any? {
+        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+        return evaluate(expr.expr)
+    }
+
+    override fun visitLiteralExpr(expr: LiteralExpr?): Any? {
+        return expr?.value
+    }
+
+    override fun visitUnaryExpr(expr: UnaryExpr?): Any? {
+        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+
+        val right: Any? = evaluate(expr.right)
+
+        if (expr.operator.type == TokenType.MINUS) {
+            if (right is Int) return -right
+            if (right is Float) return -right
+            throw RuntimeError(
+                token = expr.operator,
+                message = "operand '$right' is not a valid operand for unary operator '-' (minus)",
+            )
+        } else if (expr.operator.type == TokenType.NOT) {
+            return !isTruthy(right)
+        }
+
+        throw RuntimeError(
+            token = expr.operator,
+            message = "Unsupported operator type '${expr.operator.type}'",
+        )
+    }
+
+    override fun visitVariableExpr(expr: VariableExpr?): Any? {
+        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+        if (expr.name.type != TokenType.IDENT) throw RuntimeError(
+            token = expr.name,
+            message = "VariableExpr '${expr.name}' must be of type '${TokenType.IDENT}'",
+        )
+
+        when (expr.name.lexeme) {
+            "True" -> return true
+            "False" -> return false
+            "None" -> return null
+        }
+
+        throw RuntimeError(
+            token = expr.name,
+            message = "Variable '${expr.name.lexeme}' is not a valid variable",
+        )
+    }
+
+    private fun evaluate(expr: Expr?): Any? {
+        return expr?.accept(this)
+    }
+
+    /**
+     * Follows Python's notion of truthiness and falsiness.
+     */
+    private fun isTruthy(obj: Any?): Boolean {
+        if (obj == null) return false
+        if (obj is Boolean) return obj
+        if (obj is String) return obj.isEmpty()
+        return true
+    }
+
+    private fun isEqual(left: Any?, right: Any?): Boolean {
+        if (left == null && right == null) return true
+        if (left == null) return false
+        return left == right
+    }
+}
+
+public fun stringify(value: Any?): String {
+    if (value == null) return "None"
+    if (value is Int) return value.toString()
+    if (value is Float) return value.toString()
+    if (value is String) return "'$value'"
+    return value.toString()
+}
+
+public class RuntimeError(
+    public val token: Token? = null,
+    public override val message: String,
+) : RuntimeException(message)
