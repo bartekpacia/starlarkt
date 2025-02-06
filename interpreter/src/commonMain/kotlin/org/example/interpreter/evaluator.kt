@@ -6,7 +6,7 @@ package org.example.interpreter
  */
 public class EvaluatorVisitor(
     private val onRuntimeError: (errorMessage: String) -> Unit,
-) : Visitor<Any?> {
+) : Visitor<Any?>, StmtVisitor<Unit> {
 
     public fun interpret(expr: Expr?): Any? {
         try {
@@ -205,6 +205,22 @@ public class EvaluatorVisitor(
         if (left == null && right == null) return true
         if (left == null) return false
         return left == right
+    }
+
+    override fun visitBlockStmt(stmt: BlockStmt) {
+        TODO("Not yet implemented")
+    }
+
+    override fun visitExprStmt(stmt: ExprStmt) {
+        evaluate(stmt.expr)
+    }
+
+    override fun visitPrintStmt(stmt: PrintStmt) {
+        TODO("Not yet implemented")
+    }
+
+    override fun visitAssignStmt(stmt: AssignStmt) {
+        TODO("Not yet implemented")
     }
 }
 

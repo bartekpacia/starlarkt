@@ -33,7 +33,7 @@ public class Parser(
     /**
      * Returns `null` when a syntax error occurs. This is OK.
      */
-    public fun parse(): Expr? {
+    public fun parse(): List<Stmt>? {
         try {
             return expression()
         } catch (err: ParseError) {
@@ -127,6 +127,18 @@ public class Parser(
         }
 
         throw createParserError(peek(), "Expected expression")
+    }
+
+    private fun statement(): Stmt {
+        // if (match(PRINT)) return printStatement()
+
+        return expressionStatement()
+    }
+
+    private fun expressionStatement(): Stmt {
+        val expr = expression()
+        // FIXME: consume NL here?
+        return ExprStmt(expr)
     }
 
     /**

@@ -55,3 +55,48 @@ public class VariableExpr(
         return visitor.visitVariableExpr(this)
     }
 }
+
+public interface StmtVisitor<R> {
+    public fun visitBlockStmt(stmt: BlockStmt): R
+    public fun visitExprStmt(stmt: ExprStmt): R
+    public fun visitPrintStmt(stmt: PrintStmt): R
+    public fun visitAssignStmt(stmt: AssignStmt): R
+}
+
+public abstract class Stmt {
+    public abstract fun <R> accept(visitor: StmtVisitor<R>): R
+}
+
+public class BlockStmt(
+    public val statements: List<Stmt>,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitBlockStmt(this)
+    }
+}
+
+public class ExprStmt(
+    public val expr: Expr,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitExprStmt(this)
+    }
+}
+
+public class PrintStmt(
+    public var expr: Expr,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitPrintStmt(this)
+    }
+}
+
+// https://craftinginterpreters.com/appendix-ii.html#variable-statement
+public class AssignStmt(
+    public val name: Token,
+    public val initializer: Expr,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitAssignStmt(this)
+    }
+}
