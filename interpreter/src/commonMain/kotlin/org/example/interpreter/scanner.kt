@@ -27,7 +27,7 @@ public enum class TokenType {
     LESS, LESS_EQUAL,
 
     // Literals
-    IDENT, STRING, NUMBER,
+    INT, FLOAT, STRING, IDENT,
 
     // Keywords
     AND, BREAK, CONTINUE, DEF, ELIF,
@@ -210,15 +210,21 @@ public class Scanner(
         }
 
         // Look for a fractional part
+        var isFloat = false
         if (peek() == '.' && peekNext().isDigit()) {
             advance() // Consume the "."
+            isFloat = true
 
             while (peek().isDigit()) {
                 advance()
             }
         }
 
-        addToken(NUMBER, literal = src.substring(start, current).toDouble())
+        if (isFloat) {
+            addToken(FLOAT, literal = src.substring(start, current).toFloat())
+        } else {
+            addToken(INT, literal = src.substring(start, current).toInt())
+        }
     }
 
     private fun identifier() {

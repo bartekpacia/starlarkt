@@ -82,7 +82,7 @@ public class Parser(
     }
 
     private fun primary(): Expr {
-        if (match(NUMBER, STRING)) {
+        if (match(INT, FLOAT, STRING)) {
             return LiteralExpr(previous().literal)
         }
 

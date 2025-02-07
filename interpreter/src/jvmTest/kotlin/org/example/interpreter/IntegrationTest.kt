@@ -71,6 +71,31 @@ class IntegrationTest : BaseIntegrationTest() {
     }
 
     @Test
+    fun expr_5() {
+        doTest()
+    }
+
+    @Test
+    fun expr_6() {
+        doTest()
+    }
+
+    @Test
+    fun expr_7() {
+        doTest()
+    }
+
+    @Test
+    fun expr_8() {
+        doTest()
+    }
+
+    @Test
+    fun expr_9() {
+        doTest()
+    }
+
+    @Test
     fun int_compare_1() {
         doTest()
     }

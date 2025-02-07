@@ -14,5 +14,5 @@ term           → factor ( ( "-" | "+" ) factor )* ;
 factor         → unary ( ( "/" | "*" ) unary )* ;
 unary          → ( "-" | "not" ) expression
                | primary ;
-primary        → NUMBER | STRING | IDENT | "(" expression ")" ;
+primary        → INT | FLOAT | STRING | IDENT | "(" expression ")" ;
 ```

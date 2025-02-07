@@ -9,9 +9,9 @@ class ScannerTest {
     fun `simple add`() {
         val src = "2 + 3\n"
         val expected = listOf(
-            Token(TokenType.NUMBER, lexeme = "2", literal = 2.0, line = 1),
+            Token(TokenType.INT, lexeme = "2", literal = 2, line = 1),
             Token(TokenType.PLUS, lexeme = "+", literal = null, line = 1),
-            Token(TokenType.NUMBER, lexeme = "3", literal = 3.0, line = 1),
+            Token(TokenType.INT, lexeme = "3", literal = 3, line = 1),
             Token(TokenType.NL, lexeme = "\n", literal = null, line = 1),
             Token(TokenType.EOF, lexeme = "", literal = null, line = 2),
         )
