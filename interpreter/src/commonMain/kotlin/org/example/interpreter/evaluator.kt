@@ -7,7 +7,7 @@ package org.example.interpreter
 public class EvaluatorVisitor : Visitor<Any?> {
     public fun interpret(expr: Expr?): Any? {
         val value = evaluate(expr)
-        println(value)
+        println(stringify(value))
 
         return value
 
@@ -162,4 +162,12 @@ public class EvaluatorVisitor : Visitor<Any?> {
         if (left == null) return false
         return left == right
     }
+}
+
+public fun stringify(value: Any?): String {
+    if (value == null) return "None"
+    if (value is Int) return value.toString()
+    if (value is Float) return value.toString()
+    if (value is String) return "'$value'"
+    return value.toString()
 }

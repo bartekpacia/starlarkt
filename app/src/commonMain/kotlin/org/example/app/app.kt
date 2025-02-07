@@ -31,8 +31,9 @@ private fun runFile(path: String) {
 }
 
 private fun runRepl() {
+    println("starlarkt (https://github.com/bartekpacia/starlarkt)")
     while (true) {
-        print("> ")
+        print(">>> ")
         val line = readlnOrNull() ?: return
         run(line)
         hadError = false

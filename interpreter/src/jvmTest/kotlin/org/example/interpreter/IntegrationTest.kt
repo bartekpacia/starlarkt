@@ -32,9 +32,9 @@ abstract class BaseIntegrationTest {
         val parser = Parser(tokens = tokens)
         val expr = parser.parse()
         val evaluator = EvaluatorVisitor()
-        val output = evaluator.interpret(expr)
+        val output = stringify(evaluator.interpret(expr))
 
-        assertEquals(expectedOutput.toString(), output.toString())
+        assertEquals(expectedOutput, output)
     }
 }
 
@@ -112,6 +112,11 @@ class IntegrationTest : BaseIntegrationTest() {
 
     @Test
     fun int_compare_2_negate() {
+        doTest()
+    }
+
+    @Test
+    fun none() {
         doTest()
     }
 
