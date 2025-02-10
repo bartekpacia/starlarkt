@@ -43,16 +43,30 @@ private fun runRepl() {
 private fun run(src: String) {
     val scanner = Scanner(
         src = src,
-        onError = { message, line ->
-            println("Scanner error at line $line: $message")
+        onError = { message: String ->
+            println(message)
             hadError = true
         },
     )
     val tokens = scanner.scanTokens()
-    val parser = Parser(tokens = tokens)
+    if (hadError) return
+
+    val parser = Parser(
+        tokens = tokens,
+        onError = { message: String ->
+            println(message)
+            hadError = true
+        }
+    )
     val expr = parser.parse()
     if (hadError) return
 
-    val evaluator = EvaluatorVisitor()
+    val evaluator = EvaluatorVisitor(
+        onRuntimeError = { message: String ->
+            println(message)
+            hadError = true
+        }
+    )
+
     evaluator.interpret(expr)
 }

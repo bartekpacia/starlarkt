@@ -16,7 +16,7 @@ class ScannerTest {
             Token(TokenType.EOF, lexeme = "", literal = null, line = 2),
         )
 
-        val scanner = Scanner(src)
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
 
         assertContentEquals(expected, scanner.scanTokens())
     }
@@ -33,7 +33,7 @@ class ScannerTest {
             Token(TokenType.EOF, lexeme = "", literal = null, line = 2),
         )
 
-        val scanner = Scanner(src)
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
 
         assertContentEquals(expected, scanner.scanTokens())
     }

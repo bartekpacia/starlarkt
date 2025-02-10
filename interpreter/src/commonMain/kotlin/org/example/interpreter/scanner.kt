@@ -1,6 +1,47 @@
 package org.example.interpreter
 
-import org.example.interpreter.TokenType.*
+import org.example.interpreter.TokenType.AND
+import org.example.interpreter.TokenType.BREAK
+import org.example.interpreter.TokenType.COMMA
+import org.example.interpreter.TokenType.CONTINUE
+import org.example.interpreter.TokenType.DEF
+import org.example.interpreter.TokenType.DOT
+import org.example.interpreter.TokenType.ELIF
+import org.example.interpreter.TokenType.ELSE
+import org.example.interpreter.TokenType.EOF
+import org.example.interpreter.TokenType.EQUAL
+import org.example.interpreter.TokenType.EQUAL_EQUAL
+import org.example.interpreter.TokenType.FLOAT
+import org.example.interpreter.TokenType.FOR
+import org.example.interpreter.TokenType.GREATER
+import org.example.interpreter.TokenType.GREATER_EQUAL
+import org.example.interpreter.TokenType.HASH
+import org.example.interpreter.TokenType.IDENT
+import org.example.interpreter.TokenType.IF
+import org.example.interpreter.TokenType.IN
+import org.example.interpreter.TokenType.INT
+import org.example.interpreter.TokenType.LAMBDA
+import org.example.interpreter.TokenType.LEFT_BRACE
+import org.example.interpreter.TokenType.LEFT_BRACKET
+import org.example.interpreter.TokenType.LEFT_PAREN
+import org.example.interpreter.TokenType.LESS
+import org.example.interpreter.TokenType.LESS_EQUAL
+import org.example.interpreter.TokenType.LOAD
+import org.example.interpreter.TokenType.MINUS
+import org.example.interpreter.TokenType.NL
+import org.example.interpreter.TokenType.NOT
+import org.example.interpreter.TokenType.NOT_EQUAL
+import org.example.interpreter.TokenType.OR
+import org.example.interpreter.TokenType.PASS
+import org.example.interpreter.TokenType.PLUS
+import org.example.interpreter.TokenType.RETURN
+import org.example.interpreter.TokenType.RIGHT_BRACE
+import org.example.interpreter.TokenType.RIGHT_BRACKET
+import org.example.interpreter.TokenType.RIGHT_PAREN
+import org.example.interpreter.TokenType.SLASH
+import org.example.interpreter.TokenType.STAR
+import org.example.interpreter.TokenType.STRING
+import org.example.interpreter.TokenType.WHILE
 
 /**
  * The contents of a Starlark file are broken into a sequence of tokens of five kinds:
@@ -91,12 +132,16 @@ private val restrictedKeywords: Set<String> = setOf(
  */
 public class Scanner(
     private val src: String,
-    private val onError: (message: String, line: Int) -> Unit = { _, _ -> },
+    private val onError: (errorMessage: String) -> Unit, // = { _, _ -> },
 ) {
     private val tokens: MutableList<Token> = mutableListOf()
     private var start = 0
     private var current = 0
     private var line = 1
+
+    private fun _onError(message: String, line: Int) {
+        onError("LexicalError at line $line: $message")
+    }
 
     public fun scanTokens(): List<Token> {
         // In each turn of this loop, we scan a single token
@@ -130,13 +175,22 @@ public class Scanner(
             '!' -> {
                 // In Starlark the '!' doesn't negate. It's only used for inequality comparison.
                 if (match('=')) addToken(NOT_EQUAL)
-                else onError("Unexpected character '$c' (expected '='", line)
+                else _onError("Unexpected character '$c' (expected '='", line)
             }
 
             '=' -> addToken(if (match('=')) EQUAL_EQUAL else EQUAL)
             '<' -> addToken(if (match('=')) LESS_EQUAL else LESS)
             '>' -> addToken(if (match('=')) GREATER_EQUAL else GREATER)
-            '#' -> addToken(HASH)
+            '#' -> {
+                addToken(HASH)
+
+                // Consume to the end of line
+                while (true) {
+                    advance()
+                    if (isAtEnd()) break
+                }
+            }
+
             ' ', '\r', '\t' -> Unit // Ignore whitespace
             '\n' -> {
                 addToken(NL)
@@ -151,7 +205,7 @@ public class Scanner(
                 } else if (c.isAlpha()) {
                     identifier()
                 } else {
-                    onError("Unexpected character '$c'", line)
+                    _onError("Unexpected character '$c'", line)
                 }
             }
         }
@@ -197,7 +251,7 @@ public class Scanner(
         }
 
         // if (isAtEnd()) {
-        //     onError("Unexpected string", line)
+        //     _onError("Unexpected string", line)
         // }
 
         val value = src.substring(start + 1, current - 1) // Trim the surrounding quotes
@@ -241,3 +295,11 @@ private fun Char.isAlpha(): Boolean {
 }
 
 private fun Char.isAlphaNumeric(): Boolean = isAlpha() || isDigit()
+
+/**
+ * A lexical error occurs when an input is feeded into the Scanner that it doesn't recognize.
+ */
+public class LexicalError(
+    public val line: Int,
+    public override val message: String,
+) : Exception()
