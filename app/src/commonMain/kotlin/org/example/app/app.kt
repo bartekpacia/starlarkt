@@ -4,6 +4,7 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
+import org.example.interpreter.Parser
 
 import org.example.interpreter.Scanner
 
@@ -38,17 +39,15 @@ private fun runRepl() {
 }
 
 private fun run(src: String) {
-    val scanner = Scanner(src, onError = { message, line ->
-        report(line, "", message)
-    })
+    val scanner = Scanner(
+        src = src,
+        onError = { message, line ->
+            println("Scanner error at line $line: $message")
+            hadError = true
+        },
+    )
     val tokens = scanner.scanTokens()
-
-    for (token in tokens) {
-        println(token)
-    }
-}
-
-private fun report(line: Int, where: String, message: String) {
-    println("[line $line] Error$where: $message")
-    hadError = true
+    val parser = Parser(tokens = tokens)
+    val expr = parser.parse()
+    if (hadError) return
 }

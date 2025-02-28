@@ -1,0 +1,180 @@
+package org.example.interpreter
+
+import org.example.interpreter.TokenType.*
+
+public class Parser(
+    private val tokens: List<Token>,
+    private val onError: (message: String, line: Int) -> Unit = { _, _ -> },
+) {
+    /**
+     * A sentinel class used to unwind the parser in case it encounters invalid syntax.
+     */
+    private class ParseError : RuntimeException()
+
+    private var current = 0
+
+    private fun expression(): Expr {
+        return equality()
+    }
+
+    private fun equality(): Expr {
+        var expr = comparison()
+
+        while (match(EQUAL, NOT_EQUAL)) {
+            val operator = previous()
+            val right = comparison()
+            expr = BinaryExpr(expr, operator, right)
+        }
+
+        return expr
+    }
+
+    private fun comparison(): Expr {
+        var expr = term()
+
+        while (match(GREATER, GREATER_EQUAL, LESS, LESS_EQUAL)) {
+            val operator = previous()
+            val right = term()
+            expr = BinaryExpr(expr, operator, right)
+        }
+
+        return expr
+    }
+
+    private fun term(): Expr {
+        var expr = factor()
+
+        while (match(SLASH, STAR)) {
+            val operator = previous()
+            val right = term()
+            expr = BinaryExpr(expr, operator, right)
+        }
+
+        return expr
+    }
+
+    private fun factor(): Expr {
+        var expr = unary()
+
+        while (match(PLUS, MINUS)) {
+            val operator = previous()
+            val right = factor()
+            expr = BinaryExpr(expr, operator, right)
+        }
+
+        return expr
+    }
+
+    private fun unary(): Expr {
+        val expr = if (match(MINUS)) {
+            val operator = previous()
+            val right = unary()
+            UnaryExpr(operator, right)
+        } else {
+            primary()
+        }
+
+        return expr
+    }
+
+    private fun primary(): Expr {
+        if (match(NUMBER, STRING)) {
+            return LiteralExpr(previous().literal)
+        }
+
+        if (match(IDENT)) {
+            // TODO: include Boolean (TRUE, FALSE) and NoneType (NONE)
+        }
+
+        if (match(LEFT_PAREN)) {
+            val expr = expression()
+            consume(RIGHT_PAREN, failMessage = "Expect ')' after expression")
+            return expr
+        }
+
+        throw error(peek(), "Expect expression.")
+    }
+
+    /**
+     * Returns `null` when a syntax error occurs. This is OK –
+     */
+    public fun parse(): Expr? {
+        return try {
+            expression()
+        } catch (err: ParseError) {
+            null
+        }
+    }
+
+    /**
+     * Similar to match in that it checks to see if the next token is of the expected [tokenType].
+     *
+     * If it's not, throws an exception.
+     */
+    private fun consume(tokenType: TokenType, failMessage: String): Token {
+        if (check(tokenType)) return advance()
+        throw error(peek(), failMessage)
+    }
+
+    private fun error(token: Token, message: String): ParseError {
+        // Reports an error at the given token. It shows the token's location and the token itself.
+        // Lox.error(token, message)
+        if (token.type == EOF) {
+            println("onError: ${token.line} at end: $message")
+            // onError(token.line, " at end", message)
+        } else {
+            println("onError: ${token.line} at ${token.lexeme}: $message")
+            // onError(token.line, " at '" + token.lexeme + "'", message)
+        }
+        return ParseError()
+    }
+
+    /**
+     * Returns if the current token is of any of the types in [tokenTypes].
+     *
+     * If so, it consumes the token and returns `true`.
+     */
+    private fun match(vararg tokenTypes: TokenType): Boolean {
+        for (tokenType in tokenTypes) {
+            if (check(tokenType)) {
+                advance()
+                return true
+            }
+        }
+
+        return false
+    }
+
+    private fun check(type: TokenType?): Boolean {
+        if (isAtEnd()) return false
+        return peek().type === type
+    }
+
+    /**
+     * Consumes the current token and returns it.
+     */
+    private fun advance(): Token {
+        if (!isAtEnd()) current++
+        return previous()
+    }
+
+    private fun isAtEnd(): Boolean {
+        return peek().type == EOF
+    }
+
+    /**
+     * Returns the current token that we are yet to consume.
+     */
+    private fun peek(): Token {
+        return tokens[current]
+    }
+
+    /**
+     * Returns the most recently consumed token.
+     *
+     * It makes it easier to use [match] and then access the just-matched token.
+     */
+    private fun previous(): Token {
+        return tokens[current - 1]
+    }
+}
