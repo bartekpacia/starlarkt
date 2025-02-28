@@ -94,9 +94,9 @@ public data class Token(
 ) {
     override fun toString(): String {
         return if (literal == null) {
-            "$type $lexeme"
+            "$type ${if (lexeme == "\n") "" else lexeme}"
         } else {
-            "$type $lexeme $literal"
+            "$type $lexeme literal=$literal"
         }
     }
 }
