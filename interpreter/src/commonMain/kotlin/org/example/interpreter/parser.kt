@@ -33,14 +33,32 @@ public class Parser(
     /**
      * Returns `null` when a syntax error occurs. This is OK.
      */
-    public fun parse(): List<Stmt>? {
-        try {
-            return expression()
+    public fun parse(): Program? {
+        return try {
+            program()
         } catch (err: ParseError) {
-            onError(err.message)
+            null
         }
+    }
 
-        return null
+    private fun program(): Program {
+        val statements = mutableListOf<Stmt>()
+        while (!isAtEnd()) {
+            statements += statement()
+        }
+        return Program(statements = statements)
+    }
+
+    private fun statement(): Stmt {
+        // if (match(PRINT)) return printStatement()
+
+        return expressionStatement()
+    }
+
+    private fun expressionStatement(): Stmt {
+        val expr = expression()
+        // FIXME: consume NL here?
+        return ExprStmt(expr)
     }
 
     private fun expression(): Expr {
@@ -127,18 +145,6 @@ public class Parser(
         }
 
         throw createParserError(peek(), "Expected expression")
-    }
-
-    private fun statement(): Stmt {
-        // if (match(PRINT)) return printStatement()
-
-        return expressionStatement()
-    }
-
-    private fun expressionStatement(): Stmt {
-        val expr = expression()
-        // FIXME: consume NL here?
-        return ExprStmt(expr)
     }
 
     /**

@@ -8,6 +8,10 @@ public interface Visitor<R> {
     public fun visitVariableExpr(expr: VariableExpr?): R
 }
 
+public class Program(
+    public val statements: List<Stmt>,
+)
+
 public abstract class Expr {
     public abstract fun <R> accept(visitor: Visitor<R>): R
 }

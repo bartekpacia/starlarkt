@@ -8,8 +8,9 @@ As we progress with implementation, we will approach [the official spec].
 
 ```renderscript # renderscript just so happens to have nice syntax highlighting
 program             → (statement)* EOF;
-statement           → expressionStatement;
-expressionStatement → expression EOF;
+statement           → assignStatement | expressionStatement;
+assignStatement     → IDENT "=" expression;
+expressionStatement → expression NL;
 expression          → equality ;
 equality            → comparison ( ( "!=" | "==" ) comparison )* ;
 comparison          → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
