@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
@@ -7,11 +8,18 @@ plugins {
 
 description = "Starlark interpreter"
 
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin {
     jvm {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
             // TODO: set -Xjdk-release
+        }
+
+        binaries {
+            executable {
+                mainClass = "org.example.app.MainKt"
+            }
         }
     }
 
