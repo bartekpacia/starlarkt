@@ -9,16 +9,17 @@ class ScannerTest {
     fun `simple add`() {
         val src = "2 + 3\n"
         val expected = listOf(
-            Token(TokenType.NUMBER, lexeme = "2", literal = 2.0, line = 1),
+            Token(TokenType.INT, lexeme = "2", literal = 2, line = 1),
             Token(TokenType.PLUS, lexeme = "+", literal = null, line = 1),
-            Token(TokenType.NUMBER, lexeme = "3", literal = 3.0, line = 1),
+            Token(TokenType.INT, lexeme = "3", literal = 3, line = 1),
             Token(TokenType.NL, lexeme = "\n", literal = null, line = 1),
             Token(TokenType.EOF, lexeme = "", literal = null, line = 2),
         )
 
-        val scanner = Scanner(src)
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val actual = scanner.scanTokens()
 
-        assertContentEquals(expected, scanner.scanTokens())
+        assertContentEquals(expected, actual)
     }
 
     @Test
@@ -33,8 +34,46 @@ class ScannerTest {
             Token(TokenType.EOF, lexeme = "", literal = null, line = 2),
         )
 
-        val scanner = Scanner(src)
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val actual = scanner.scanTokens()
 
-        assertContentEquals(expected, scanner.scanTokens())
+        assertContentEquals(expected, actual)
+    }
+
+    @Test
+    fun `multiple statements`() {
+        val src = """
+        |a = 1
+        |b = 2
+        |c = 'hej'
+        |d = a + b
+        """.trimMargin("|") + "\n"
+
+        val expected = listOf(
+            Token(TokenType.IDENT, lexeme = "a", literal = null, line = 1),
+            Token(TokenType.EQUAL, lexeme = "=", literal = null, line = 1),
+            Token(TokenType.INT, lexeme = "1", literal = 1, line = 1),
+            Token(TokenType.NL, lexeme = "\n", literal = null, line = 1),
+            Token(TokenType.IDENT, lexeme = "b", literal = null, line = 2),
+            Token(TokenType.EQUAL, lexeme = "=", literal = null, line = 2),
+            Token(TokenType.INT, lexeme = "2", literal = 2, line = 2),
+            Token(TokenType.NL, lexeme = "\n", literal = null, line = 2),
+            Token(TokenType.IDENT, lexeme = "c", literal = null, line = 3),
+            Token(TokenType.EQUAL, lexeme = "=", literal = null, line = 3),
+            Token(TokenType.STRING, lexeme = "'hej'", literal = "hej", line = 3),
+            Token(TokenType.NL, lexeme = "\n", literal = null, line = 3),
+            Token(TokenType.IDENT, lexeme = "d", literal = null, line = 4),
+            Token(TokenType.EQUAL, lexeme = "=", literal = null, line = 4),
+            Token(TokenType.IDENT, lexeme = "a", literal = null, line = 4),
+            Token(TokenType.PLUS, lexeme = "+", literal = null, line = 4),
+            Token(TokenType.IDENT, lexeme = "b", literal = null, line = 4),
+            Token(TokenType.NL, lexeme = "\n", literal = null, line = 4),
+            Token(TokenType.EOF, lexeme = "", literal = null, line = 5),
+        )
+
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val actual = scanner.scanTokens()
+
+        assertContentEquals(expected, actual)
     }
 }

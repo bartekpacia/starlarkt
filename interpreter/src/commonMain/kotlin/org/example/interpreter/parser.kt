@@ -1,17 +1,47 @@
 package org.example.interpreter
 
-import org.example.interpreter.TokenType.*
+import org.example.interpreter.TokenType.EOF
+import org.example.interpreter.TokenType.EQUAL_EQUAL
+import org.example.interpreter.TokenType.FLOAT
+import org.example.interpreter.TokenType.GREATER
+import org.example.interpreter.TokenType.GREATER_EQUAL
+import org.example.interpreter.TokenType.IDENT
+import org.example.interpreter.TokenType.INT
+import org.example.interpreter.TokenType.LEFT_PAREN
+import org.example.interpreter.TokenType.LESS
+import org.example.interpreter.TokenType.LESS_EQUAL
+import org.example.interpreter.TokenType.MINUS
+import org.example.interpreter.TokenType.NOT
+import org.example.interpreter.TokenType.NOT_EQUAL
+import org.example.interpreter.TokenType.PLUS
+import org.example.interpreter.TokenType.RIGHT_PAREN
+import org.example.interpreter.TokenType.SLASH
+import org.example.interpreter.TokenType.STAR
+import org.example.interpreter.TokenType.STRING
 
 public class Parser(
     private val tokens: List<Token>,
-    private val onError: (message: String, line: Int) -> Unit = { _, _ -> },
+    private val onError: (errorMessage: String) -> Unit,
 ) {
     /**
      * A sentinel class used to unwind the parser in case it encounters invalid syntax.
      */
-    private class ParseError : RuntimeException()
+    private class ParseError(override val message: String) : RuntimeException()
 
     private var current = 0
+
+    /**
+     * Returns `null` when a syntax error occurs. This is OK.
+     */
+    public fun parse(): Expr? {
+        try {
+            return expression()
+        } catch (err: ParseError) {
+            onError(err.message)
+        }
+
+        return null
+    }
 
     private fun expression(): Expr {
         return equality()
@@ -82,7 +112,7 @@ public class Parser(
     }
 
     private fun primary(): Expr {
-        if (match(NUMBER, STRING)) {
+        if (match(INT, FLOAT, STRING)) {
             return LiteralExpr(previous().literal)
         }
 
@@ -92,22 +122,11 @@ public class Parser(
 
         if (match(LEFT_PAREN)) {
             val expr = expression()
-            consume(RIGHT_PAREN, failMessage = "Expect ')' after expression")
+            consume(RIGHT_PAREN, failMessage = "Expected ')' after expression")
             return expr
         }
 
-        throw error(peek(), "Expect expression.")
-    }
-
-    /**
-     * Returns `null` when a syntax error occurs. This is OK.
-     */
-    public fun parse(): Expr? {
-        return try {
-            expression()
-        } catch (err: ParseError) {
-            null
-        }
+        throw createParserError(peek(), "Expected expression")
     }
 
     /**
@@ -117,20 +136,17 @@ public class Parser(
      */
     private fun consume(tokenType: TokenType, failMessage: String): Token {
         if (check(tokenType)) return advance()
-        throw error(peek(), failMessage)
+        throw createParserError(peek(), failMessage)
     }
 
-    private fun error(token: Token, message: String): ParseError {
+    private fun createParserError(token: Token, message: String): ParseError {
         // Reports an error at the given token. It shows the token's location and the token itself.
-        // Lox.error(token, message)
-        if (token.type == EOF) {
-            println("Parser error at end: $message")
-            // onError(token.line, " at end", message)
+        val errorMessage = if (token.type == EOF) {
+            "Parse error at end: $message"
         } else {
-            println("Parser error: line ${token.line} at token '${token.lexeme}': $message")
-            // onError(token.line, " at '" + token.lexeme + "'", message)
+            "Parse error at line ${token.line} at token '${token.lexeme.replace("\n", "SPACE")}': $message"
         }
-        return ParseError()
+        return ParseError(message = errorMessage)
     }
 
     /**
