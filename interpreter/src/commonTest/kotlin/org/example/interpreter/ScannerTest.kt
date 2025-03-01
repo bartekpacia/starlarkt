@@ -65,12 +65,20 @@ class ScannerTest {
     @Test
     fun `statement and comment with empty line in between`() {
         val src = """
+        |print('hey')
+        |
         |# hello
         """.trimMargin("|") + "\n"
         val expected = listOf(
-            Token(TokenType.HASH, lexeme = "#", literal = null, line = 1),
+            Token(TokenType.PRINT, lexeme = "print", literal = null, line = 1),
+            Token(TokenType.LEFT_PAREN, lexeme = "(", literal = null, line = 1),
+            Token(TokenType.STRING, lexeme = "'hey'", literal = "hey", line = 1),
+            Token(TokenType.RIGHT_PAREN, lexeme = ")", literal = null, line = 1),
             Token(TokenType.NL, lexeme = "\n", literal = null, line = 1),
-            Token(TokenType.EOF, lexeme = "", literal = null, line = 2),
+            Token(TokenType.NL, lexeme = "\n", literal = null, line = 2),
+            Token(TokenType.HASH, lexeme = "#", literal = null, line = 3),
+            Token(TokenType.NL, lexeme = "\n", literal = null, line = 3),
+            Token(TokenType.EOF, lexeme = "", literal = null, line = 4),
         )
 
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })

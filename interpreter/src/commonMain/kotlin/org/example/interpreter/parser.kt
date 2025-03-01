@@ -32,14 +32,16 @@ public class Parser(
     private fun program(): Program {
         val statements = mutableListOf<Stmt>()
         while (!isAtEnd()) {
-            statements += statement()
+            val stmt = statement()
+            if (stmt != null) statements.add(stmt)
         }
         return Program(statements = statements)
     }
 
-    private fun statement(): Stmt {
+    private fun statement(): Stmt? {
+        if (match(NL, HASH)) return null
         if (match(PRINT)) return printStmt()
-        // assignStmt
+        // TODO: handle assignStmt
 
         return expressionStatement()
     }
@@ -48,13 +50,13 @@ public class Parser(
         consume(LEFT_PAREN, "Expected '(' after print")
         val value = expression()
         consume(RIGHT_PAREN, "Expected ')' after argument to print")
-        consume(NL, "Expected newline after closing of print invocation")
+        // consume(NL, "Expected newline after closing of print invocation")
         return PrintStmt(expr = value)
     }
 
     private fun expressionStatement(): Stmt {
         val expr = expression()
-        consume(NL, "Expected newline after expression statement")
+        // consume(NL, "Expected newline after expression statement")
         return ExprStmt(expr = expr)
     }
 

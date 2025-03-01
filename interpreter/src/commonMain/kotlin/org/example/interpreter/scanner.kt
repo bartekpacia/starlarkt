@@ -184,18 +184,12 @@ public class Scanner(
 
                 // Consume to the end of the line
                 while (peek() != '\n') {
-                    println("current character is ${peek()}")
                     advance(ignore = true)
                 }
-                println("current character is now a newline. let it be handled by its own case branch")
-                // advance(ignore = true)
-                // println("now current token is (it will be consumed by advance(): ${peek()}")
-                // println("and next token (consumed by advance()) will be ${peekNext()}")
             }
 
             ' ', '\r', '\t' -> Unit // Ignore whitespace
             '\n' -> {
-                println("NICE! handling newline")
                 addToken(NL)
                 line++
             }
@@ -235,7 +229,6 @@ public class Scanner(
 
     private fun addToken(type: TokenType, literal: Any? = null) {
         val lexeme = src.substring(start, current)
-        println("addToken(): lexeme is '${if (lexeme == "\n") "<nl>" else lexeme}'")
         tokens.add(Token(type, lexeme, literal, line))
     }
 

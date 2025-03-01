@@ -15,9 +15,6 @@ public class EvaluatorVisitor(
         try {
             for (stmt in program.statements) {
                 execute(stmt)
-                // val value = evaluate(program.)
-                // println(stringify(value))
-                // return value
             }
         } catch (err: RuntimeError) {
             val token = err.token

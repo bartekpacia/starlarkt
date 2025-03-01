@@ -8,6 +8,7 @@ import org.example.interpreter.Scanner
 import org.example.interpreter.Token
 import org.example.interpreter.TokenType
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 class ParserTest {
@@ -45,6 +46,28 @@ class ParserTest {
         )
 
         assertEquals<Program?>(expected, actual)
+    }
+
+    @Test
+    fun `statement and comment with empty line in between`() {
+        val src = """
+        |print('hey') # lol
+        |
+        |# hello
+        """.trimMargin("|") + "\n"
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val tokens = scanner.scanTokens()
+        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+
+        val actual = parser.parse()
+
+        val expected = Program(
+            statements = listOf(
+                PrintStmt(expr = LiteralExpr("hey")),
+            ),
+        )
+
+        assertEquals(expected, actual)
     }
 
     @Test
