@@ -1,23 +1,6 @@
 package org.example.interpreter
 
-import org.example.interpreter.TokenType.EOF
-import org.example.interpreter.TokenType.EQUAL_EQUAL
-import org.example.interpreter.TokenType.FLOAT
-import org.example.interpreter.TokenType.GREATER
-import org.example.interpreter.TokenType.GREATER_EQUAL
-import org.example.interpreter.TokenType.IDENT
-import org.example.interpreter.TokenType.INT
-import org.example.interpreter.TokenType.LEFT_PAREN
-import org.example.interpreter.TokenType.LESS
-import org.example.interpreter.TokenType.LESS_EQUAL
-import org.example.interpreter.TokenType.MINUS
-import org.example.interpreter.TokenType.NOT
-import org.example.interpreter.TokenType.NOT_EQUAL
-import org.example.interpreter.TokenType.PLUS
-import org.example.interpreter.TokenType.RIGHT_PAREN
-import org.example.interpreter.TokenType.SLASH
-import org.example.interpreter.TokenType.STAR
-import org.example.interpreter.TokenType.STRING
+import org.example.interpreter.TokenType.*
 
 public class Parser(
     private val tokens: List<Token>,
@@ -33,12 +16,17 @@ public class Parser(
     /**
      * Returns `null` when a syntax error occurs. This is OK.
      */
+    /**
+     * Returns `null` when a syntax error occurs. This is OK.
+     */
     public fun parse(): Program? {
-        return try {
-            program()
+        try {
+            return program()
         } catch (err: ParseError) {
-            null
+            onError(err.message)
         }
+
+        return null
     }
 
     private fun program(): Program {
@@ -50,15 +38,24 @@ public class Parser(
     }
 
     private fun statement(): Stmt {
-        // if (match(PRINT)) return printStatement()
+        if (match(PRINT)) return printStmt()
+        // assignStmt
 
         return expressionStatement()
     }
 
+    private fun printStmt(): Stmt {
+        consume(LEFT_PAREN, "Expected '(' after print")
+        val value = expression()
+        consume(RIGHT_PAREN, "Expected ')' after argument to print")
+        consume(NL, "Expected newline after closing of print invocation")
+        return PrintStmt(expr = value)
+    }
+
     private fun expressionStatement(): Stmt {
         val expr = expression()
-        // FIXME: consume NL here?
-        return ExprStmt(expr)
+        consume(NL, "Expected newline after expression statement")
+        return ExprStmt(expr = expr)
     }
 
     private fun expression(): Expr {
@@ -148,7 +145,7 @@ public class Parser(
     }
 
     /**
-     * Similar to match in that it checks to see if the next token is of the expected [tokenType].
+     * Similar to [match] in that it checks to see if the next token is of the expected [tokenType].
      *
      * If it's not, throws an exception.
      */

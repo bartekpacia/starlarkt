@@ -51,7 +51,7 @@ abstract class BaseIntegrationTest {
             tokens = tokens,
             onError = { errorMessage -> throw AssertionError(errorMessage) },
         )
-        val parse: () -> Expr? = { parser.parse() }
+        val parse: () -> Program? = { parser.parse() }
 
         if (expectedSyntaxError != null) {
             val exception = assertFailsWith<AssertionError> { parse() }
@@ -59,11 +59,13 @@ abstract class BaseIntegrationTest {
             return
         }
 
-        val expr = parse()
+        val actualOutput = StringBuilder()
+        val program = parse()
         val evaluator = EvaluatorVisitor(
             onRuntimeError = { errorMessage -> throw AssertionError(errorMessage) },
+            onOutput = { text -> actualOutput.append(text) },
         )
-        val evaluate: () -> Any? = { evaluator.interpret(expr) }
+        val evaluate: () -> Unit? = { evaluator.interpret(program!!) }
 
         if (expectedRuntimeError != null) {
             val exception = assertFailsWith<AssertionError> { stringify(evaluate()) }
@@ -71,8 +73,8 @@ abstract class BaseIntegrationTest {
             return
         }
 
-        val result = stringify(evaluate())
-        assertEquals(expectedOutput, result)
+        evaluate()
+        assertEquals(expectedOutput, actualOutput.toString())
     }
 }
 

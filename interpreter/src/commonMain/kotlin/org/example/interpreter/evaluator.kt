@@ -6,21 +6,25 @@ package org.example.interpreter
  */
 public class EvaluatorVisitor(
     private val onRuntimeError: (errorMessage: String) -> Unit,
-) : Visitor<Any?>, StmtVisitor<Unit> {
+    private val onOutput: (text: String) -> Unit,
+) : ExprVisitor<Any?>, StmtVisitor<Unit> {
 
-    public fun interpret(expr: Expr?): Any? {
+    private var inPrintMode = false
+
+    public fun interpret(program: Program) {
         try {
-            val value = evaluate(expr)
-            println(stringify(value))
-            return value
+            for (stmt in program.statements) {
+                execute(stmt)
+                // val value = evaluate(program.)
+                // println(stringify(value))
+                // return value
+            }
         } catch (err: RuntimeError) {
             val token = err.token
             val message = if (token != null) "Runtime error at line ${token.line}: ${err.message}"
             else "Runtime error: ${err.message}"
             onRuntimeError(message)
         }
-
-        return null
     }
 
     override fun visitBinaryExpr(expr: BinaryExpr?): Any {
@@ -187,6 +191,10 @@ public class EvaluatorVisitor(
         )
     }
 
+    private fun execute(stmt: Stmt) {
+        stmt.accept(this)
+    }
+
     private fun evaluate(expr: Expr?): Any? {
         return expr?.accept(this)
     }
@@ -212,11 +220,17 @@ public class EvaluatorVisitor(
     }
 
     override fun visitExprStmt(stmt: ExprStmt) {
-        evaluate(stmt.expr)
+        val evaluatedValue = evaluate(stmt.expr)
+        if (!inPrintMode) {
+            onOutput(stringify(evaluatedValue))
+        }
     }
 
     override fun visitPrintStmt(stmt: PrintStmt) {
-        TODO("Not yet implemented")
+        inPrintMode = true
+        val valueToPrint = evaluate(stmt.expr)
+        onOutput(stringify(valueToPrint))
+        inPrintMode = false
     }
 
     override fun visitAssignStmt(stmt: AssignStmt) {

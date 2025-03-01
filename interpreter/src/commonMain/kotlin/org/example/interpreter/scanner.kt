@@ -34,6 +34,7 @@ import org.example.interpreter.TokenType.NOT_EQUAL
 import org.example.interpreter.TokenType.OR
 import org.example.interpreter.TokenType.PASS
 import org.example.interpreter.TokenType.PLUS
+import org.example.interpreter.TokenType.PRINT
 import org.example.interpreter.TokenType.RETURN
 import org.example.interpreter.TokenType.RIGHT_BRACE
 import org.example.interpreter.TokenType.RIGHT_BRACKET
@@ -57,23 +58,16 @@ import org.example.interpreter.TokenType.WHILE
  */
 public enum class TokenType {
     // Single-character tokens
-    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET,
-    COMMA, DOT, MINUS, PLUS, SLASH, STAR,
-    HASH,
-    NL,
+    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH, STAR, HASH, NL,
 
     // Multi-character tokens
-    EQUAL, NOT_EQUAL, EQUAL_EQUAL,
-    GREATER, GREATER_EQUAL,
-    LESS, LESS_EQUAL,
+    EQUAL, NOT_EQUAL, EQUAL_EQUAL, GREATER, GREATER_EQUAL, LESS, LESS_EQUAL,
 
     // Literals
     INT, FLOAT, STRING, IDENT,
 
     // Keywords
-    AND, BREAK, CONTINUE, DEF, ELIF,
-    ELSE, FOR, IF, IN, LAMBDA,
-    LOAD, NOT, OR, PASS, RETURN, WHILE,
+    AND, BREAK, CONTINUE, DEF, ELIF, ELSE, FOR, IF, IN, LAMBDA, LOAD, NOT, OR, PASS, RETURN, WHILE, PRINT,
 
     EOF,
 }
@@ -92,13 +86,16 @@ public data class Token(
     val literal: Any?,
     var line: Int,
 ) {
-    override fun toString(): String {
-        return if (literal == null) {
-            "$type ${if (lexeme == "\n") "" else lexeme}"
-        } else {
-            "$type $lexeme literal=$literal"
-        }
-    }
+
+    // override fun toString(): String {
+    //     return "$type $lexeme literal=$literal"
+    //
+    //     return if (literal == null) {
+    //         "$type ${if (lexeme == "\n") "" else lexeme}, literal=null, line=$line"
+    //     } else {
+    //         "$type $lexeme literal=$literal, line=$line"
+    //     }
+    // }
 }
 
 private val keywords: Map<String, TokenType> = mapOf(
@@ -118,6 +115,7 @@ private val keywords: Map<String, TokenType> = mapOf(
     "pass" to PASS,
     "return" to RETURN,
     "while" to WHILE, // see some discussion about while loops in #4
+    "print" to PRINT, // TODO: remove this hack. print should not be special
     // None, True, and False are identifiers, not keywords (and they can be reassigned)
 )
 
@@ -184,15 +182,20 @@ public class Scanner(
             '#' -> {
                 addToken(HASH)
 
-                // Consume to the end of line
-                while (true) {
-                    advance()
-                    if (isAtEnd()) break
+                // Consume to the end of the line
+                while (peek() != '\n') {
+                    println("current character is ${peek()}")
+                    advance(ignore = true)
                 }
+                println("current character is now a newline. let it be handled by its own case branch")
+                // advance(ignore = true)
+                // println("now current token is (it will be consumed by advance(): ${peek()}")
+                // println("and next token (consumed by advance()) will be ${peekNext()}")
             }
 
             ' ', '\r', '\t' -> Unit // Ignore whitespace
             '\n' -> {
+                println("NICE! handling newline")
                 addToken(NL)
                 line++
             }
@@ -213,7 +216,12 @@ public class Scanner(
 
     private fun isAtEnd(): Boolean = current >= src.length
 
-    private fun advance(): Char = src[current++]
+    private fun advance(ignore: Boolean = false): Char {
+        if (ignore) start++
+        val currentChar = src[current]
+        current++
+        return currentChar
+    }
 
     private fun peek(): Char {
         if (isAtEnd()) return 0.toChar()
@@ -227,6 +235,7 @@ public class Scanner(
 
     private fun addToken(type: TokenType, literal: Any? = null) {
         val lexeme = src.substring(start, current)
+        println("addToken(): lexeme is '${if (lexeme == "\n") "<nl>" else lexeme}'")
         tokens.add(Token(type, lexeme, literal, line))
     }
 
