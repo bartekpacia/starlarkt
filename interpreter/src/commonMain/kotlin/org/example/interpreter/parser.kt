@@ -61,7 +61,22 @@ public class Parser(
     }
 
     private fun expression(): Expr {
-        return equality()
+        return assignment()
+    }
+
+    private fun assignment(): Expr {
+        val expr = equality()
+
+        if (match(EQUAL)) {
+            val equals = previous()
+            val value = assignment()
+
+            if (expr is VariableExpr) {
+                return AssignStmt(expr.name)
+            }
+        }
+
+        return expr
     }
 
     private fun equality(): Expr {

@@ -1,5 +1,21 @@
 package org.example.interpreter
 
+internal class Environment() {
+    private val values: MutableMap<String, Any?> = mutableMapOf()
+
+    fun set(name: String, value: Any?) {
+        values[name] = value
+    }
+
+    fun get(name: Token): Any? {
+        if (values.contains(name.lexeme)) {
+            return values[name.lexeme]
+        }
+
+        throw RuntimeError(name, "Undefined variable '$${name.lexeme}'")
+    }
+}
+
 /**
  * Implements the interpreter. It walks the AST in the post-order traversal fashion (each node evaluates its children
  * before doing its own work)
@@ -8,6 +24,8 @@ public class EvaluatorVisitor(
     private val onRuntimeError: (errorMessage: String) -> Unit,
     private val onOutput: (text: String) -> Unit,
 ) : ExprVisitor<Any?>, StmtVisitor<Unit> {
+
+    private val environment = Environment()
 
     private var inPrintMode = false
 
@@ -182,10 +200,7 @@ public class EvaluatorVisitor(
             "None" -> return null
         }
 
-        throw RuntimeError(
-            token = expr.name,
-            message = "Variable '${expr.name.lexeme}' is not a valid variable",
-        )
+        return environment.get(expr.name)
     }
 
     private fun execute(stmt: Stmt) {
@@ -231,7 +246,8 @@ public class EvaluatorVisitor(
     }
 
     override fun visitAssignStmt(stmt: AssignStmt) {
-        TODO("Not yet implemented")
+        val value = evaluate(stmt.initializer)
+        environment.set(stmt.name.lexeme, value)
     }
 }
 

@@ -7,6 +7,7 @@ import org.example.interpreter.Program
 import org.example.interpreter.Scanner
 import org.example.interpreter.Token
 import org.example.interpreter.TokenType
+import org.example.interpreter.VariableExpr
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -64,6 +65,35 @@ class ParserTest {
         val expected = Program(
             statements = listOf(
                 PrintStmt(expr = LiteralExpr("hey")),
+            ),
+        )
+
+        assertEquals(expected, actual)
+    }
+
+    @Test
+    fun `variable expr`() {
+        val src = """
+        |print(a)
+        """.trimMargin("|") + "\n"
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val tokens = scanner.scanTokens()
+        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+
+        val actual = parser.parse()
+
+        val expected = Program(
+            statements = listOf(
+                PrintStmt(
+                    expr = VariableExpr(
+                        name = Token(
+                            type = TokenType.IDENT,
+                            lexeme = "a",
+                            literal = null,
+                            line = 1,
+                        )
+                    )
+                ),
             ),
         )
 
