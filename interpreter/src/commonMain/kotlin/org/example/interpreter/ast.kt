@@ -8,7 +8,7 @@ public interface ExprVisitor<R> {
     public fun visitVariableExpr(expr: VariableExpr?): R
 }
 
-public data class Program(
+public data class File(
     public val statements: List<Stmt>,
 )
 
@@ -61,7 +61,6 @@ public data class VariableExpr(
 }
 
 public interface StmtVisitor<R> {
-    public fun visitBlockStmt(stmt: BlockStmt): R
     public fun visitExprStmt(stmt: ExprStmt): R
     public fun visitPrintStmt(stmt: PrintStmt): R
     public fun visitAssignStmt(stmt: AssignStmt): R
@@ -71,11 +70,29 @@ public abstract class Stmt {
     public abstract fun <R> accept(visitor: StmtVisitor<R>): R
 }
 
-public data class BlockStmt(
-    public val statements: List<Stmt>,
+// public data class Statement(
+//     public val simpleStmt: SimpleStmt,
+// ) : Stmt() {
+//     override fun <R> accept(visitor: StmtVisitor<R>): R {
+//         return visitor.visitStatement(this)
+//     }
+// }
+
+// public data class SimpleStmt(
+//     public val smallStmt: SmallStmt,
+// ) : Stmt() {
+//     override fun <R> accept(visitor: StmtVisitor<R>): R {
+//         return visitor.visitSimpleStmt(this)
+//     }
+// }
+
+// https://craftinginterpreters.com/appendix-ii.html#variable-statement
+public data class AssignStmt(
+    public val name: Token,
+    public val initializer: Expr,
 ) : Stmt() {
     override fun <R> accept(visitor: StmtVisitor<R>): R {
-        return visitor.visitBlockStmt(this)
+        return visitor.visitAssignStmt(this)
     }
 }
 
@@ -92,15 +109,5 @@ public data class PrintStmt(
 ) : Stmt() {
     override fun <R> accept(visitor: StmtVisitor<R>): R {
         return visitor.visitPrintStmt(this)
-    }
-}
-
-// https://craftinginterpreters.com/appendix-ii.html#variable-statement
-public data class AssignStmt(
-    public val name: Token,
-    public val initializer: Expr,
-) : Stmt() {
-    override fun <R> accept(visitor: StmtVisitor<R>): R {
-        return visitor.visitAssignStmt(this)
     }
 }

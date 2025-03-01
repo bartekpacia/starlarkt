@@ -1,6 +1,7 @@
 package org.example.interpreter
 
-internal class Environment() {
+internal class Environment(private val parent: Environment? = null) {
+
     private val values: MutableMap<String, Any?> = mutableMapOf()
 
     fun set(name: String, value: Any?) {
@@ -12,7 +13,9 @@ internal class Environment() {
             return values[name.lexeme]
         }
 
-        throw RuntimeError(name, "Undefined variable '$${name.lexeme}'")
+        if (parent != null) return parent.get(name)
+
+        throw RuntimeError(name, "Variable '${name.lexeme}' is not a valid variable")
     }
 }
 
@@ -29,9 +32,9 @@ public class EvaluatorVisitor(
 
     private var inPrintMode = false
 
-    public fun interpret(program: Program) {
+    public fun interpret(file: File) {
         try {
-            for (stmt in program.statements) {
+            for (stmt in file.statements) {
                 execute(stmt)
             }
         } catch (err: RuntimeError) {
@@ -225,10 +228,6 @@ public class EvaluatorVisitor(
         if (left == null && right == null) return true
         if (left == null) return false
         return left == right
-    }
-
-    override fun visitBlockStmt(stmt: BlockStmt) {
-        TODO("Not yet implemented")
     }
 
     override fun visitExprStmt(stmt: ExprStmt) {

@@ -47,7 +47,6 @@ class ScannerTest {
         |a = 4
         """.trimMargin("|") + "\n"
         val expected = listOf(
-            Token(TokenType.HASH, lexeme = "#", literal = null, line = 1),
             Token(TokenType.NL, lexeme = "\n", literal = null, line = 1),
             Token(TokenType.IDENT, lexeme = "a", literal = null, line = 2),
             Token(TokenType.EQUAL, lexeme = "=", literal = null, line = 2),
@@ -76,7 +75,6 @@ class ScannerTest {
             Token(TokenType.RIGHT_PAREN, lexeme = ")", literal = null, line = 1),
             Token(TokenType.NL, lexeme = "\n", literal = null, line = 1),
             Token(TokenType.NL, lexeme = "\n", literal = null, line = 2),
-            Token(TokenType.HASH, lexeme = "#", literal = null, line = 3),
             Token(TokenType.NL, lexeme = "\n", literal = null, line = 3),
             Token(TokenType.EOF, lexeme = "", literal = null, line = 4),
         )

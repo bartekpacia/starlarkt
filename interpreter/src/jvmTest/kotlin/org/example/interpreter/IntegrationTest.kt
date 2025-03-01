@@ -51,7 +51,7 @@ abstract class BaseIntegrationTest {
             tokens = tokens,
             onError = { errorMessage -> throw AssertionError(errorMessage) },
         )
-        val parse: () -> Program? = { parser.parse() }
+        val parse: () -> File? = { parser.parse() }
 
         if (expectedSyntaxError != null) {
             val exception = assertFailsWith<AssertionError> { parse() }

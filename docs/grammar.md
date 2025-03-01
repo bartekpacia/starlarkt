@@ -20,3 +20,33 @@ unary               → ( "-" | "not" ) expression
                     | primary ;
 primary             → INT | FLOAT | STRING | IDENT | "(" expression ")" ;
 ```
+
+New grammar:
+
+```renderscript
+File        = (Statement | "\n")* eof .
+Statement   = (SimpleStmt | PrintStmt ) .
+PrintStmt   = "print" "(" Expresion ")" "\n" . # hacky hacky!
+SimpleStmt  = SmallStmt (";" SmallStmt)* [";"] "\n" .
+SmallStmt   = AssignStmt
+            | ExprStmt
+            .
+AssignStmt  = Expression ("=") Expression .
+ExprStmt    = Expression .
+
+# productions to resolve ambiguity in expressions
+Expression  = Equality ;
+Equality    = Comparison ( ( "!=" | "==" ) Comparison )* .
+Comparison  = Term ( ( ">" | ">=" | "<" | "<=" ) Term )* .
+Term        = Factor ( ( "-" | "+" ) Factor )* .
+Factor      = Unary ( ( "/" | "*" ) Unary )* .
+Unary       = ( "-" | "not" ) Expression
+            | Primary ;
+Primary     = INT | FLOAT | STRING | IDENT | "(" Expression ")" ; 
+```
+
+Starlark's grammar says:
+
+> Ambiguity is resolved using operator precedence.
+
+Here, we design the grammar to be unambiguous.

@@ -15,7 +15,6 @@ import org.example.interpreter.TokenType.FLOAT
 import org.example.interpreter.TokenType.FOR
 import org.example.interpreter.TokenType.GREATER
 import org.example.interpreter.TokenType.GREATER_EQUAL
-import org.example.interpreter.TokenType.HASH
 import org.example.interpreter.TokenType.IDENT
 import org.example.interpreter.TokenType.IF
 import org.example.interpreter.TokenType.IN
@@ -39,6 +38,7 @@ import org.example.interpreter.TokenType.RETURN
 import org.example.interpreter.TokenType.RIGHT_BRACE
 import org.example.interpreter.TokenType.RIGHT_BRACKET
 import org.example.interpreter.TokenType.RIGHT_PAREN
+import org.example.interpreter.TokenType.SEMI
 import org.example.interpreter.TokenType.SLASH
 import org.example.interpreter.TokenType.STAR
 import org.example.interpreter.TokenType.STRING
@@ -58,7 +58,7 @@ import org.example.interpreter.TokenType.WHILE
  */
 public enum class TokenType {
     // Single-character tokens
-    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH, STAR, HASH, NL,
+    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH, STAR, SEMI, NL,
 
     // Multi-character tokens
     EQUAL, NOT_EQUAL, EQUAL_EQUAL, GREATER, GREATER_EQUAL, LESS, LESS_EQUAL,
@@ -83,7 +83,7 @@ public data class Token(
      * A raw substring of the source code.
      */
     val lexeme: String,
-    val literal: Any?,
+    val literal: Any? = null,
     var line: Int,
 ) {
 
@@ -167,7 +167,7 @@ public class Scanner(
             '.' -> addToken(DOT)
             '-' -> addToken(MINUS)
             '+' -> addToken(PLUS)
-            // ';' -> addToken(SEMICOLON) // TODO: Remove, there's no semi in Starlark
+            ';' -> addToken(SEMI)
             '*' -> addToken(STAR)
             '/' -> addToken(SLASH)
             '!' -> {
@@ -180,8 +180,6 @@ public class Scanner(
             '<' -> addToken(if (match('=')) LESS_EQUAL else LESS)
             '>' -> addToken(if (match('=')) GREATER_EQUAL else GREATER)
             '#' -> {
-                addToken(HASH)
-
                 // Consume to the end of the line
                 while (peek() != '\n') {
                     advance(ignore = true)

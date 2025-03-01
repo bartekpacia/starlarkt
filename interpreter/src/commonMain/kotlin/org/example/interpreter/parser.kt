@@ -1,6 +1,27 @@
 package org.example.interpreter
 
-import org.example.interpreter.TokenType.*
+import org.example.interpreter.TokenType.EOF
+import org.example.interpreter.TokenType.EQUAL
+import org.example.interpreter.TokenType.EQUAL_EQUAL
+import org.example.interpreter.TokenType.FLOAT
+import org.example.interpreter.TokenType.GREATER
+import org.example.interpreter.TokenType.GREATER_EQUAL
+import org.example.interpreter.TokenType.IDENT
+import org.example.interpreter.TokenType.INT
+import org.example.interpreter.TokenType.LEFT_PAREN
+import org.example.interpreter.TokenType.LESS
+import org.example.interpreter.TokenType.LESS_EQUAL
+import org.example.interpreter.TokenType.MINUS
+import org.example.interpreter.TokenType.NL
+import org.example.interpreter.TokenType.NOT
+import org.example.interpreter.TokenType.NOT_EQUAL
+import org.example.interpreter.TokenType.PLUS
+import org.example.interpreter.TokenType.PRINT
+import org.example.interpreter.TokenType.RIGHT_PAREN
+import org.example.interpreter.TokenType.SEMI
+import org.example.interpreter.TokenType.SLASH
+import org.example.interpreter.TokenType.STAR
+import org.example.interpreter.TokenType.STRING
 
 public class Parser(
     private val tokens: List<Token>,
@@ -16,12 +37,9 @@ public class Parser(
     /**
      * Returns `null` when a syntax error occurs. This is OK.
      */
-    /**
-     * Returns `null` when a syntax error occurs. This is OK.
-     */
-    public fun parse(): Program? {
+    public fun parse(): File? {
         try {
-            return program()
+            return file()
         } catch (err: ParseError) {
             onError(err.message)
         }
@@ -29,54 +47,65 @@ public class Parser(
         return null
     }
 
-    private fun program(): Program {
+    private fun file(): File {
         val statements = mutableListOf<Stmt>()
         while (!isAtEnd()) {
-            val stmt = statement()
-            if (stmt != null) statements.add(stmt)
+            if (match(NL)) continue
+            val stmts = statement()
+            statements.addAll(stmts)
         }
-        return Program(statements = statements)
+        return File(statements = statements)
     }
 
-    private fun statement(): Stmt? {
-        if (match(NL, HASH)) return null
-        if (match(PRINT)) return printStmt()
-        // TODO: handle assignStmt
+    private fun statement(): List<Stmt> {
+        if (match(PRINT)) return listOf(printStmt())
 
-        return expressionStatement()
+        return simpleStmt()
     }
 
     private fun printStmt(): Stmt {
         consume(LEFT_PAREN, "Expected '(' after print")
         val value = expression()
         consume(RIGHT_PAREN, "Expected ')' after argument to print")
-        // consume(NL, "Expected newline after closing of print invocation")
         return PrintStmt(expr = value)
     }
 
-    private fun expressionStatement(): Stmt {
+    private fun simpleStmt(): List<Stmt> {
+        val stmts = mutableListOf<Stmt>()
+        val firstStmt = smallStmt()
+
+        stmts.add(firstStmt)
+
+        while (match(SEMI)) {
+            stmts.add(smallStmt())
+        }
+
+        match(SEMI)
+
+        consume(NL, "Expected newline after expression statement")
+
+        return stmts
+    }
+
+    private fun smallStmt(): Stmt {
         val expr = expression()
-        // consume(NL, "Expected newline after expression statement")
-        return ExprStmt(expr = expr)
-    }
-
-    private fun expression(): Expr {
-        return assignment()
-    }
-
-    private fun assignment(): Expr {
-        val expr = equality()
 
         if (match(EQUAL)) {
             val equals = previous()
-            val value = assignment()
+            val value = expression()
 
             if (expr is VariableExpr) {
-                return AssignStmt(expr.name)
+                return AssignStmt(name = expr.name, initializer = value)
             }
+
+            throw createParserError(equals, "Invalid assignment target")
         }
 
-        return expr
+        return ExprStmt(expr)
+    }
+
+    private fun expression(): Expr {
+        return equality()
     }
 
     private fun equality(): Expr {
