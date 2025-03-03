@@ -2,6 +2,7 @@ package org.example.interpreter
 
 import org.example.interpreter.TokenType.AND
 import org.example.interpreter.TokenType.BREAK
+import org.example.interpreter.TokenType.COLON
 import org.example.interpreter.TokenType.COMMA
 import org.example.interpreter.TokenType.CONTINUE
 import org.example.interpreter.TokenType.DEF
@@ -18,6 +19,7 @@ import org.example.interpreter.TokenType.GREATER_EQUAL
 import org.example.interpreter.TokenType.IDENT
 import org.example.interpreter.TokenType.IF
 import org.example.interpreter.TokenType.IN
+import org.example.interpreter.TokenType.INDENT
 import org.example.interpreter.TokenType.INT
 import org.example.interpreter.TokenType.LAMBDA
 import org.example.interpreter.TokenType.LEFT_BRACE
@@ -58,7 +60,7 @@ import org.example.interpreter.TokenType.WHILE
  */
 public enum class TokenType {
     // Single-character tokens
-    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH, STAR, SEMI, NL,
+    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH, STAR, SEMI, COLON, NL,
 
     // Multi-character tokens
     EQUAL, NOT_EQUAL, EQUAL_EQUAL, GREATER, GREATER_EQUAL, LESS, LESS_EQUAL,
@@ -69,7 +71,7 @@ public enum class TokenType {
     // Keywords
     AND, BREAK, CONTINUE, DEF, ELIF, ELSE, FOR, IF, IN, LAMBDA, LOAD, NOT, OR, PASS, RETURN, WHILE, PRINT,
 
-    EOF,
+    INDENT, OUTDENT, EOF,
 }
 
 /**
@@ -137,6 +139,11 @@ public class Scanner(
     private var current = 0
     private var line = 1
 
+    /**
+     * Number of saved [INDENT] (>0) or [OUTDENT] (<0) tokens to return.
+     */
+    private var dents = 0
+
     private fun _onError(message: String, line: Int) {
         onError("LexicalError at line $line: $message")
     }
@@ -154,6 +161,9 @@ public class Scanner(
     }
 
     private fun scanToken() {
+
+
+
         // Recognize lexemes
         when (val c = advance()) { // consume input
             // spit out output
@@ -170,6 +180,7 @@ public class Scanner(
             ';' -> addToken(SEMI)
             '*' -> addToken(STAR)
             '/' -> addToken(SLASH)
+            ':' -> addToken(COLON)
             '!' -> {
                 // In Starlark the '!' doesn't negate. It's only used for inequality comparison.
                 if (match('=')) addToken(NOT_EQUAL)
@@ -186,7 +197,8 @@ public class Scanner(
                 }
             }
 
-            ' ', '\r', '\t' -> Unit // Ignore whitespace
+            ' ', '\r' -> Unit // Ignore whitespace
+            '\t' -> addToken(INDENT)
             '\n' -> {
                 addToken(NL)
                 line++

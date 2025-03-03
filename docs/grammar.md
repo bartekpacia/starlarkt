@@ -25,8 +25,10 @@ New grammar:
 
 ```renderscript
 File        = (Statement | "\n")* eof .
-Statement   = (SimpleStmt | PrintStmt ) .
-PrintStmt   = "print" "(" Expresion ")" "\n" . # hacky hacky!
+Statement   = (IfStmt | SimpleStmt | PrintStmt ) .
+IfStmt      = "if" Expression ":" BlockStmt .
+BlockStmt   = "\n" ident Statement 
+PrintStmt   = "print" "(" Expression ")" "\n" . # hacky hacky!
 SimpleStmt  = SmallStmt (";" SmallStmt)* [";"] "\n" .
 SmallStmt   = AssignStmt
             | ExprStmt

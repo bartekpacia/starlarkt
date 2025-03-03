@@ -64,27 +64,21 @@ public interface StmtVisitor<R> {
     public fun visitExprStmt(stmt: ExprStmt): R
     public fun visitPrintStmt(stmt: PrintStmt): R
     public fun visitAssignStmt(stmt: AssignStmt): R
+    public fun visitIfStmt(stmt: IfStmt): R
 }
 
 public abstract class Stmt {
     public abstract fun <R> accept(visitor: StmtVisitor<R>): R
 }
 
-// public data class Statement(
-//     public val simpleStmt: SimpleStmt,
-// ) : Stmt() {
-//     override fun <R> accept(visitor: StmtVisitor<R>): R {
-//         return visitor.visitStatement(this)
-//     }
-// }
-
-// public data class SimpleStmt(
-//     public val smallStmt: SmallStmt,
-// ) : Stmt() {
-//     override fun <R> accept(visitor: StmtVisitor<R>): R {
-//         return visitor.visitSimpleStmt(this)
-//     }
-// }
+public data class IfStmt(
+    public val condition: Expr,
+    public val thenBranch: List<Stmt>,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitIfStmt(this)
+    }
+}
 
 // https://craftinginterpreters.com/appendix-ii.html#variable-statement
 public data class AssignStmt(

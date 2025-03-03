@@ -1,27 +1,6 @@
 package org.example.interpreter
 
-import org.example.interpreter.TokenType.EOF
-import org.example.interpreter.TokenType.EQUAL
-import org.example.interpreter.TokenType.EQUAL_EQUAL
-import org.example.interpreter.TokenType.FLOAT
-import org.example.interpreter.TokenType.GREATER
-import org.example.interpreter.TokenType.GREATER_EQUAL
-import org.example.interpreter.TokenType.IDENT
-import org.example.interpreter.TokenType.INT
-import org.example.interpreter.TokenType.LEFT_PAREN
-import org.example.interpreter.TokenType.LESS
-import org.example.interpreter.TokenType.LESS_EQUAL
-import org.example.interpreter.TokenType.MINUS
-import org.example.interpreter.TokenType.NL
-import org.example.interpreter.TokenType.NOT
-import org.example.interpreter.TokenType.NOT_EQUAL
-import org.example.interpreter.TokenType.PLUS
-import org.example.interpreter.TokenType.PRINT
-import org.example.interpreter.TokenType.RIGHT_PAREN
-import org.example.interpreter.TokenType.SEMI
-import org.example.interpreter.TokenType.SLASH
-import org.example.interpreter.TokenType.STAR
-import org.example.interpreter.TokenType.STRING
+import org.example.interpreter.TokenType.*
 
 public class Parser(
     private val tokens: List<Token>,
@@ -58,7 +37,34 @@ public class Parser(
     }
 
     private fun statement(): List<Stmt> {
+        if (match(IF)) return listOf(ifStmt())
         if (match(PRINT)) return listOf(printStmt())
+
+        return simpleStmt()
+    }
+
+    private fun ifStmt(): Stmt {
+        val condition = expression()
+        consume(COLON, "Expected ':' after 'if' statement condition")
+        val body = suite()
+        return IfStmt(
+            condition = condition,
+            thenBranch = body,
+        )
+    }
+
+    private fun suite(): List<Stmt> {
+        if (match(NL)) {
+            consume(INDENT, "Expected indentation")
+
+            val stmts = mutableListOf<Stmt>()
+            while (peek().type != OUTDENT && peek().type != EOF) {
+                stmts += statement()
+            }
+
+            consume(OUTDENT, "Expected outdent")
+            return stmts
+        }
 
         return simpleStmt()
     }

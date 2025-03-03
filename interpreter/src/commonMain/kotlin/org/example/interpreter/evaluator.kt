@@ -248,6 +248,10 @@ public class EvaluatorVisitor(
         val value = evaluate(stmt.initializer)
         environment.set(stmt.name.lexeme, value)
     }
+
+    override fun visitIfStmt(stmt: IfStmt) {
+        TODO("Not yet implemented")
+    }
 }
 
 public fun stringify(value: Any?): String {
