@@ -29,7 +29,7 @@ abstract class BaseIntegrationTest {
             .map { line -> line.removePrefix("# ") }
             .onEach { line ->
                 if (line.startsWith("lexical-error")) {
-                    expectedLexicalError += line.substringAfter(": ")    
+                    expectedLexicalError += line.substringAfter(": ")
                 } else if (line.startsWith("syntax-error")) {
                     expectedSyntaxError += line.substringAfter(": ")
                 } else if (line.startsWith("runtime-error")) {
@@ -189,11 +189,14 @@ class IfTest : BaseIntegrationTest() {
     override val testDataPath = Path("if")
 
     @Test
-    fun bool() = doTest()
+    fun if_else() = doTest()
 
     @Test
-    fun int() = doTest()
+    fun single_if_bool() = doTest()
 
     @Test
-    fun str() = doTest()
+    fun single_if_int() = doTest()
+
+    @Test
+    fun single_if_str() = doTest()
 }

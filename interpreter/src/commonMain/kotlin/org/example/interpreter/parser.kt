@@ -71,10 +71,17 @@ public class Parser(
     private fun ifStmt(): Stmt {
         val condition = expression()
         consume(COLON, "Expected ':' after 'if' statement condition")
-        val body = suite()
+        val thenBody = suite()
+
+        val elseBody = if (match(TokenType.ELSE)) {
+            consume(COLON, "Expected ':' after 'else' statement condition")
+            suite()
+        } else null
+
         return IfStmt(
             condition = condition,
-            thenBranch = body,
+            thenBranch = thenBody,
+            elseBranch = elseBody,
         )
     }
 

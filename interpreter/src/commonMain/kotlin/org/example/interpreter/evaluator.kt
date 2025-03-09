@@ -255,6 +255,10 @@ public class EvaluatorVisitor(
             for (stmt in stmt.thenBranch) {
                 execute(stmt)
             }
+        } else {
+            for (stmt in stmt.elseBranch ?: emptyList()) {
+                execute(stmt)
+            }
         }
     }
 }

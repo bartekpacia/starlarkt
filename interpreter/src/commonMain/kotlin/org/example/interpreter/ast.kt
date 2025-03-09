@@ -74,6 +74,7 @@ public abstract class Stmt {
 public data class IfStmt(
     public val condition: Expr,
     public val thenBranch: List<Stmt>,
+    public val elseBranch: List<Stmt>?,
 ) : Stmt() {
     override fun <R> accept(visitor: StmtVisitor<R>): R {
         return visitor.visitIfStmt(this)
