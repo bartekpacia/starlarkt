@@ -33,6 +33,7 @@ import org.example.interpreter.TokenType.NL
 import org.example.interpreter.TokenType.NOT
 import org.example.interpreter.TokenType.NOT_EQUAL
 import org.example.interpreter.TokenType.OR
+import org.example.interpreter.TokenType.OUTDENT
 import org.example.interpreter.TokenType.PASS
 import org.example.interpreter.TokenType.PLUS
 import org.example.interpreter.TokenType.PRINT
@@ -134,15 +135,23 @@ public class Scanner(
     private val src: String,
     private val onError: (errorMessage: String) -> Unit, // = { _, _ -> },
 ) {
-    private val tokens: MutableList<Token> = mutableListOf()
+    private val tokens = mutableListOf<Token>()
     private var start = 0
     private var current = 0
     private var line = 1
 
     /**
-     * Number of saved [INDENT] (>0) or [OUTDENT] (<0) tokens to return.
+     * Stack of indents and outdents.
      */
-    private var dents = 0
+    private var dents = mutableListOf<Int>(0)
+
+    /**
+     * Number of leading spaces (a tab is worth 8 spaces).
+     *
+     * If the current line has no leading spaces and we already hit a non-whitespace token,
+     * it's set to -1 to indicate next spaces/tabs must not be considered in calculating indentation.
+     */
+    private var leadingSpaces = 0
 
     private fun _onError(message: String, line: Int) {
         onError("LexicalError at line $line: $message")
@@ -156,66 +165,93 @@ public class Scanner(
             scanToken()
         }
 
+        // Generate remaining outdents
+        while (dents.last() > 0) {
+            dents.removeLast()
+            addToken(OUTDENT)
+        }
+
         tokens.add(Token(EOF, "", null, line))
         return tokens
     }
 
     private fun scanToken() {
-
-
-
         // Recognize lexemes
-        when (val c = advance()) { // consume input
-            // spit out output
-            '(' -> addToken(LEFT_PAREN)
-            ')' -> addToken(RIGHT_PAREN)
-            '{' -> addToken(LEFT_BRACE)
-            '}' -> addToken(RIGHT_BRACE)
-            '[' -> addToken(LEFT_BRACKET)
-            ']' -> addToken(RIGHT_BRACKET)
-            ',' -> addToken(COMMA)
-            '.' -> addToken(DOT)
-            '-' -> addToken(MINUS)
-            '+' -> addToken(PLUS)
-            ';' -> addToken(SEMI)
-            '*' -> addToken(STAR)
-            '/' -> addToken(SLASH)
-            ':' -> addToken(COLON)
-            '!' -> {
-                // In Starlark the '!' doesn't negate. It's only used for inequality comparison.
-                if (match('=')) addToken(NOT_EQUAL)
-                else _onError("Unexpected character '$c' (expected '='", line)
+        val c = advance()
+
+        if (c == ' ') {
+            if (leadingSpaces == -1) return // Ignore spaces....
+            leadingSpaces++ // ...unless we are consuming a new indented line
+            return
+        } else if (c == '\t') {
+            if (leadingSpaces == -1) return // Ignore tabs...
+            leadingSpaces += 8 // ...unless we are consuming a new indented line
+            return
+        } else if (c == '\n') {
+            addToken(NL)
+            line++
+            leadingSpaces = 0
+            return
+        }
+
+        // If we reached here, then convert accumulated leading whitespace (if any) into indents/outdents
+        val prevIndent = dents.last()
+        if (leadingSpaces == prevIndent) {
+            // nothing happens
+        } else if (leadingSpaces > prevIndent) {
+            dents.add(leadingSpaces)
+            addToken(INDENT)
+        } else if (leadingSpaces < prevIndent) {
+            while (true) {
+                val topDent = dents.removeLast()
+                if (topDent == 0) _onError("Unexpected outdent", line)
             }
 
-            '=' -> addToken(if (match('=')) EQUAL_EQUAL else EQUAL)
-            '<' -> addToken(if (match('=')) LESS_EQUAL else LESS)
-            '>' -> addToken(if (match('=')) GREATER_EQUAL else GREATER)
-            '#' -> {
-                // Consume to the end of the line
-                while (peek() != '\n') {
-                    advance(ignore = true)
-                }
+//            while (dents.last() > leadingSpaces) {
+//                dents.removeLast()
+//                addToken(OUTDENT)
+//            }
+        }
+
+        leadingSpaces = -1 // Set a sentinel value to signal that leading whitespace in line has been consumed
+
+        if (c == '(') addToken(LEFT_PAREN)
+        else if (c == ')') addToken(RIGHT_PAREN)
+        else if (c == '{') addToken(LEFT_BRACE)
+        else if (c == '}') addToken(RIGHT_BRACE)
+        else if (c == '[') addToken(LEFT_BRACKET)
+        else if (c == ']') addToken(RIGHT_BRACKET)
+        else if (c == ',') addToken(COMMA)
+        else if (c == '.') addToken(DOT)
+        else if (c == '-') addToken(MINUS)
+        else if (c == '+') addToken(PLUS)
+        else if (c == ';') addToken(SEMI)
+        else if (c == '*') addToken(STAR)
+        else if (c == '/') addToken(SLASH)
+        else if (c == ':') addToken(COLON)
+        else if (c == '!') {
+            // In Starlark, the '!' doesn't negate. It's only used for inequality comparison.
+            if (match('=')) addToken(NOT_EQUAL)
+            else _onError("Unexpected character '$c' (expected '='", line)
+        } else if (c == '=') addToken(if (match('=')) EQUAL_EQUAL else EQUAL)
+        else if (c == '<') addToken(if (match('=')) LESS_EQUAL else LESS)
+        else if (c == '>') addToken(if (match('=')) GREATER_EQUAL else GREATER)
+        else if (c == '#') {
+            // Consume to the end of the line
+            while (peek() != '\n') {
+                advance(ignore = true)
             }
-
-            ' ', '\r' -> Unit // Ignore whitespace
-            '\t' -> addToken(INDENT)
-            '\n' -> {
-                addToken(NL)
-                line++
-            }
-
-            '\'', '"' -> string(c)
-
-            else -> {
-                if (c.isDigit()) {
-                    number()
-                } else if (c.isAlpha()) {
-                    identifier()
-                } else {
-                    _onError("Unexpected character '$c'", line)
-                }
+        } else if (c == '\'' || c == '"') string(c)
+        else {
+            if (c.isDigit()) {
+                number()
+            } else if (c.isAlpha()) {
+                identifier()
+            } else {
+                _onError("Unexpected character '$c'", line)
             }
         }
+
     }
 
     private fun isAtEnd(): Boolean = current >= src.length
