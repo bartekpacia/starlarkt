@@ -12,8 +12,6 @@ val fs = SystemFileSystem
 
 var hadError = false
 
-var printTokens = true
-
 fun execute(args: Array<String>) {
     if (args.size > 1) {
         println("Usage: starlarkt [script]")
@@ -37,7 +35,7 @@ private fun runRepl() {
     while (true) {
         print(">>> ")
         val line = readlnOrNull() ?: return
-        run(line)
+        run(line + "\n")
         hadError = false
     }
 }
@@ -51,13 +49,6 @@ private fun run(src: String) {
         },
     )
     val tokens = scanner.scanTokens()
-    if (printTokens) {
-        tokens.forEach {
-            if (it.lexeme == "\n") println()
-            print("$it ")
-        }
-    }
-    println("---END SCANNER OUTPUT")
     if (hadError) return
 
     val parser = Parser(
@@ -67,15 +58,20 @@ private fun run(src: String) {
             hadError = true
         }
     )
-    val expr = parser.parse()
-    if (hadError) return
+    val program = parser.parse()
+    if (hadError) {
+        println("had error")
+        return
+    }
+    if (program == null) throw IllegalStateException("hadError = false but parser returned null. Something is not right.")
 
     val evaluator = EvaluatorVisitor(
         onRuntimeError = { message: String ->
             println(message)
             hadError = true
-        }
+        },
+        onOutput = ::print,
     )
 
-    evaluator.interpret(expr)
+    evaluator.interpret(program)
 }

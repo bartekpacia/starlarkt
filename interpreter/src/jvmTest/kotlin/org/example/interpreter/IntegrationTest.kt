@@ -1,5 +1,6 @@
 package org.example.interpreter
 
+import kotlinx.io.files.Path
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TestName
@@ -10,27 +11,29 @@ abstract class BaseIntegrationTest {
     @get:Rule
     val testName = TestName()
 
+    open val testDataPath: Path = Path("/")
+
     fun doTest() {
-        val fileName = "/samples/${testName.methodName}.star"
-        val content = this::class.java.getResourceAsStream(fileName)
+        val testFilePath = Path("/samples", testDataPath.toString(), "${testName.methodName}.star")
+        val content = this::class.java.getResourceAsStream(testFilePath.toString())
             ?.bufferedReader()
             ?.use { it.readText() }
 
-        if (content == null) throw IllegalStateException("File not found: $fileName")
+        if (content == null) throw IllegalStateException("File not found: $testFilePath")
 
-        var expectedLexicalError: String? = null
-        var expectedSyntaxError: String? = null
-        var expectedRuntimeError: String? = null
+        var expectedLexicalError = ""
+        var expectedSyntaxError = ""
+        var expectedRuntimeError = ""
         val expectedOutput = content.split('\n')
             .filter { line -> line.startsWith('#') }
             .map { line -> line.removePrefix("# ") }
             .onEach { line ->
                 if (line.startsWith("lexical-error")) {
-                    expectedLexicalError = line.substringAfter(": ")
+                    expectedLexicalError += line.substringAfter(": ")
                 } else if (line.startsWith("syntax-error")) {
-                    expectedSyntaxError = line.substringAfter(": ")
+                    expectedSyntaxError += line.substringAfter(": ")
                 } else if (line.startsWith("runtime-error")) {
-                    expectedRuntimeError = line.substringAfter(": ")
+                    expectedRuntimeError += line.substringAfter(": ")
                 }
             }.joinToString("\n") { line -> line.substringAfter(": ") }
 
@@ -40,7 +43,7 @@ abstract class BaseIntegrationTest {
         )
         val scan: () -> List<Token> = { scanner.scanTokens() }
 
-        if (expectedLexicalError != null) {
+        if (expectedLexicalError.isNotEmpty()) {
             val exception = assertFailsWith<AssertionError> { scan() }
             assertEquals(expectedLexicalError, exception.message)
             return
@@ -51,140 +54,149 @@ abstract class BaseIntegrationTest {
             tokens = tokens,
             onError = { errorMessage -> throw AssertionError(errorMessage) },
         )
-        val parse: () -> Expr? = { parser.parse() }
+        val parse: () -> File? = { parser.parse() }
 
-        if (expectedSyntaxError != null) {
+        if (expectedSyntaxError.isNotEmpty()) {
             val exception = assertFailsWith<AssertionError> { parse() }
             assertEquals(expectedSyntaxError, exception.message)
             return
         }
 
-        val expr = parse()
+        val actualOutput = StringBuilder()
+        val program = parse()
         val evaluator = EvaluatorVisitor(
             onRuntimeError = { errorMessage -> throw AssertionError(errorMessage) },
+            onOutput = { text -> actualOutput.append(text) },
         )
-        val evaluate: () -> Any? = { evaluator.interpret(expr) }
+        val evaluate: () -> Unit? = { evaluator.interpret(program!!) }
 
-        if (expectedRuntimeError != null) {
-            val exception = assertFailsWith<AssertionError> { stringify(evaluate()) }
+        if (expectedRuntimeError.isNotEmpty()) {
+            val exception = assertFailsWith<AssertionError> { str(evaluate()) }
             assertEquals(expectedRuntimeError, exception.message)
             return
         }
 
-        val result = stringify(evaluate())
-        assertEquals(expectedOutput, result)
+        evaluate()
+        assertEquals(expectedOutput, actualOutput.toString())
     }
 }
 
 class IntegrationTest : BaseIntegrationTest() {
 
     @Test
-    fun bool_compare_1() {
-        doTest()
-    }
+    fun bool_compare_1() = doTest()
 
     @Test
-    fun bool_compare_2() {
-        doTest()
-    }
+    fun bool_compare_2() = doTest()
 
     @Test
-    fun expr_1() {
-        doTest()
-    }
+    fun define_var_bool() = doTest()
 
     @Test
-    fun expr_2() {
-        doTest()
-    }
+    fun define_var_int() = doTest()
 
     @Test
-    fun expr_3() {
-        doTest()
-    }
+    fun define_var_str() = doTest()
 
     @Test
-    fun expr_4() {
-        doTest()
-    }
+    fun expr_1() = doTest()
 
     @Test
-    fun expr_5() {
-        doTest()
-    }
+    fun expr_2() = doTest()
 
     @Test
-    fun expr_6() {
-        doTest()
-    }
+    fun expr_3() = doTest()
 
     @Test
-    fun expr_7() {
-        doTest()
-    }
+    fun expr_4() = doTest()
 
     @Test
-    fun expr_8() {
-        doTest()
-    }
+    fun expr_5() = doTest()
 
     @Test
-    fun expr_9() {
-        doTest()
-    }
+    fun expr_6() = doTest()
 
     @Test
-    fun expr_10_scanner_err() {
-        doTest()
-    }
+    fun expr_7() = doTest()
 
     @Test
-    fun expr_11_parser_err() {
-        doTest()
-    }
+    fun expr_8() = doTest()
 
     @Test
-    fun expr_12_parser_err() {
-        doTest()
-    }
+    fun expr_9() = doTest()
 
     @Test
-    fun expr_13_runtime_err() {
-        doTest()
-    }
+    fun expr_10_scanner_err() = doTest()
 
     @Test
-    fun int_compare_1() {
-        doTest()
-    }
+    fun expr_11_parser_err() = doTest()
 
     @Test
-    fun int_compare_1_negate() {
-        doTest()
-    }
+    fun expr_12_parser_err() = doTest()
 
     @Test
-    fun int_compare_2() {
-        doTest()
-    }
+    fun expr_13_runtime_err() = doTest()
 
     @Test
-    fun int_compare_2_negate() {
-        doTest()
-    }
+    fun int_compare_1() = doTest()
 
     @Test
-    fun none() {
-        doTest()
-    }
+    fun int_compare_1_negate() = doTest()
 
     @Test
-    fun str_concat() {
-        doTest()
-    }
+    fun int_compare_2() = doTest()
 
     @Test
-    fun str_multiply() {
-        doTest()
-    }
+    fun int_compare_2_negate() = doTest()
+
+    @Test
+    fun none() = doTest()
+
+    @Test
+    fun print_multiple() = doTest()
+
+    @Test
+    fun print_quote_double() = doTest()
+
+    @Test
+    fun print_quote_single() = doTest()
+
+    @Test
+    fun str_concat() = doTest()
+
+    @Test
+    fun str_multiply() = doTest()
+}
+
+/**
+ * Learn more about indentation [here](https://github.com/bartekpacia/starlarkt/issues/6#issuecomment-2708543647).
+ */
+class IndentsTest : BaseIntegrationTest() {
+
+    override val testDataPath = Path("indentation")
+
+    @Test
+    fun broken_outdent_not_matching() = doTest()
+
+    @Test
+    fun broken_unexpected_indent() = doTest()
+
+    @Test
+    fun tabs_and_spaces_mixed() = doTest()
+}
+
+class IfTest : BaseIntegrationTest() {
+    override val testDataPath = Path("if")
+
+    @Test
+    fun if_else() = doTest()
+
+    @Test
+    fun single_if_bool() = doTest()
+
+    @Test
+    fun single_if_int() = doTest()
+
+    @Test
+    fun single_if_str() = doTest()
 }

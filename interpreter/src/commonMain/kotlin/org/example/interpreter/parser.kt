@@ -1,20 +1,28 @@
 package org.example.interpreter
 
+import org.example.interpreter.TokenType.COLON
+import org.example.interpreter.TokenType.DEDENT
 import org.example.interpreter.TokenType.EOF
+import org.example.interpreter.TokenType.EQUAL
 import org.example.interpreter.TokenType.EQUAL_EQUAL
 import org.example.interpreter.TokenType.FLOAT
 import org.example.interpreter.TokenType.GREATER
 import org.example.interpreter.TokenType.GREATER_EQUAL
-import org.example.interpreter.TokenType.IDENT
+import org.example.interpreter.TokenType.IDENTIFIER
+import org.example.interpreter.TokenType.IF
+import org.example.interpreter.TokenType.INDENT
 import org.example.interpreter.TokenType.INT
 import org.example.interpreter.TokenType.LEFT_PAREN
 import org.example.interpreter.TokenType.LESS
 import org.example.interpreter.TokenType.LESS_EQUAL
 import org.example.interpreter.TokenType.MINUS
+import org.example.interpreter.TokenType.NL
 import org.example.interpreter.TokenType.NOT
 import org.example.interpreter.TokenType.NOT_EQUAL
 import org.example.interpreter.TokenType.PLUS
+import org.example.interpreter.TokenType.PRINT
 import org.example.interpreter.TokenType.RIGHT_PAREN
+import org.example.interpreter.TokenType.SEMI
 import org.example.interpreter.TokenType.SLASH
 import org.example.interpreter.TokenType.STAR
 import org.example.interpreter.TokenType.STRING
@@ -33,14 +41,106 @@ public class Parser(
     /**
      * Returns `null` when a syntax error occurs. This is OK.
      */
-    public fun parse(): Expr? {
+    public fun parse(): File? {
         try {
-            return expression()
+            return file()
         } catch (err: ParseError) {
             onError(err.message)
         }
 
         return null
+    }
+
+    private fun file(): File {
+        val statements = mutableListOf<Stmt>()
+        while (!isAtEnd()) {
+            if (match(NL)) continue
+            val stmts = statement()
+            statements.addAll(stmts)
+        }
+        return File(statements = statements)
+    }
+
+    private fun statement(): List<Stmt> {
+        if (match(IF)) return listOf(ifStmt())
+        if (match(PRINT)) return listOf(printStmt())
+
+        return simpleStmt()
+    }
+
+    private fun ifStmt(): Stmt {
+        val condition = expression()
+        consume(COLON, "Expected ':' after 'if' statement condition")
+        val thenBody = suite()
+
+        val elseBody = if (match(TokenType.ELSE)) {
+            consume(COLON, "Expected ':' after 'else' statement condition")
+            suite()
+        } else null
+
+        return IfStmt(
+            condition = condition,
+            thenBranch = thenBody,
+            elseBranch = elseBody,
+        )
+    }
+
+    private fun suite(): List<Stmt> {
+        if (match(NL)) {
+            consume(INDENT, "Expected indentation")
+
+            val stmts = mutableListOf<Stmt>()
+            while (peek().type != DEDENT && peek().type != EOF && peek().type != NL) {
+                stmts.addAll(statement())
+                consume(NL, "Expected newline after statement")
+            }
+
+            consume(DEDENT, "Expected outdent")
+            return stmts
+        }
+
+        return simpleStmt()
+    }
+
+    private fun printStmt(): Stmt {
+        consume(LEFT_PAREN, "Expected '(' after print")
+        val value = expression()
+        consume(RIGHT_PAREN, "Expected ')' after argument to print")
+        return PrintStmt(expr = value)
+    }
+
+    private fun simpleStmt(): List<Stmt> {
+        val stmts = mutableListOf<Stmt>()
+        val firstStmt = smallStmt()
+
+        stmts.add(firstStmt)
+
+        while (match(SEMI)) {
+            stmts.add(smallStmt())
+        }
+
+        match(SEMI)
+
+        consume(NL, "Expected newline after expression statement")
+
+        return stmts
+    }
+
+    private fun smallStmt(): Stmt {
+        val expr = expression()
+
+        if (match(EQUAL)) {
+            val equals = previous()
+            val value = expression()
+
+            if (expr is VariableExpr) {
+                return AssignStmt(name = expr.name, initializer = value)
+            }
+
+            throw createParserError(equals, "Invalid assignment target")
+        }
+
+        return ExprStmt(expr)
     }
 
     private fun expression(): Expr {
@@ -116,7 +216,7 @@ public class Parser(
             return LiteralExpr(previous().literal)
         }
 
-        if (match(IDENT)) {
+        if (match(IDENTIFIER)) {
             return VariableExpr(previous()) // includes Boolean (TRUE, FALSE) and NoneType (NONE)
         }
 
@@ -130,7 +230,7 @@ public class Parser(
     }
 
     /**
-     * Similar to match in that it checks to see if the next token is of the expected [tokenType].
+     * Similar to [match] in that it checks to see if the next token is of the expected [tokenType].
      *
      * If it's not, throws an exception.
      */
@@ -144,7 +244,10 @@ public class Parser(
         val errorMessage = if (token.type == EOF) {
             "Parse error at end: $message"
         } else {
-            "Parse error at line ${token.line} at token '${token.lexeme.replace("\n", "SPACE")}': $message"
+            val readableToken = if (token.type == NL) "newline"
+            else if (token.type == INDENT) "indent"
+            else token.lexeme
+            "Parse error at line ${token.line} at token '$readableToken': $message"
         }
         return ParseError(message = errorMessage)
     }
