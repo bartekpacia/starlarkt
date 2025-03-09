@@ -58,11 +58,11 @@ public class Parser(
             consume(INDENT, "Expected indentation")
 
             val stmts = mutableListOf<Stmt>()
-            while (peek().type != OUTDENT && peek().type != EOF) {
+            while (peek().type != DEDENT && peek().type != EOF) {
                 stmts += statement()
             }
 
-            consume(OUTDENT, "Expected outdent")
+            consume(DEDENT, "Expected outdent")
             return stmts
         }
 
@@ -183,7 +183,7 @@ public class Parser(
             return LiteralExpr(previous().literal)
         }
 
-        if (match(IDENT)) {
+        if (match(IDENTIFIER)) {
             return VariableExpr(previous()) // includes Boolean (TRUE, FALSE) and NoneType (NONE)
         }
 

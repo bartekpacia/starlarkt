@@ -16,7 +16,7 @@ import org.example.interpreter.TokenType.FLOAT
 import org.example.interpreter.TokenType.FOR
 import org.example.interpreter.TokenType.GREATER
 import org.example.interpreter.TokenType.GREATER_EQUAL
-import org.example.interpreter.TokenType.IDENT
+import org.example.interpreter.TokenType.IDENTIFIER
 import org.example.interpreter.TokenType.IF
 import org.example.interpreter.TokenType.IN
 import org.example.interpreter.TokenType.INDENT
@@ -33,7 +33,7 @@ import org.example.interpreter.TokenType.NL
 import org.example.interpreter.TokenType.NOT
 import org.example.interpreter.TokenType.NOT_EQUAL
 import org.example.interpreter.TokenType.OR
-import org.example.interpreter.TokenType.OUTDENT
+import org.example.interpreter.TokenType.DEDENT
 import org.example.interpreter.TokenType.PASS
 import org.example.interpreter.TokenType.PLUS
 import org.example.interpreter.TokenType.PRINT
@@ -67,12 +67,12 @@ public enum class TokenType {
     EQUAL, NOT_EQUAL, EQUAL_EQUAL, GREATER, GREATER_EQUAL, LESS, LESS_EQUAL,
 
     // Literals
-    INT, FLOAT, STRING, IDENT,
+    INT, FLOAT, STRING, IDENTIFIER,
 
     // Keywords
     AND, BREAK, CONTINUE, DEF, ELIF, ELSE, FOR, IF, IN, LAMBDA, LOAD, NOT, OR, PASS, RETURN, WHILE, PRINT,
 
-    INDENT, OUTDENT, EOF,
+    INDENT, DEDENT, EOF,
 }
 
 /**
@@ -168,7 +168,7 @@ public class Scanner(
         // Generate remaining outdents
         while (dents.last() > 0) {
             dents.removeLast()
-            addToken(OUTDENT)
+            addToken(DEDENT, lexeme = "")
         }
 
         tokens.add(Token(EOF, "", null, line))
@@ -194,23 +194,26 @@ public class Scanner(
             return
         }
 
-        // If we reached here, then convert accumulated leading whitespace (if any) into indents/outdents
-        val prevIndent = dents.last()
-        if (leadingSpaces == prevIndent) {
-            // nothing happens
-        } else if (leadingSpaces > prevIndent) {
-            dents.add(leadingSpaces)
-            addToken(INDENT)
-        } else if (leadingSpaces < prevIndent) {
-            while (true) {
-                val topDent = dents.removeLast()
-                if (topDent == 0) _onError("Unexpected outdent", line)
-            }
+        if (leadingSpaces != -1) {
+            // If we reached here, then convert accumulated leading whitespace (if any) into indents/outdents
+            val prevIndent = dents.last()
+            if (leadingSpaces == prevIndent) {
+                // nothing happens
+            } else if (leadingSpaces > prevIndent) {
+                dents.add(leadingSpaces)
+                addToken(INDENT, lexeme = "    ")
+            } else if (leadingSpaces < prevIndent) {
+                // Assert that one of the indents on the stack matches the current outdent we've just encountered
+                if (dents.none { it == leadingSpaces }) {
+                    _onError("Unexpected outdent of size $leadingSpaces (does not match any previous indents)", line)
+                    return
+                }
 
-//            while (dents.last() > leadingSpaces) {
-//                dents.removeLast()
-//                addToken(OUTDENT)
-//            }
+                while (dents.last() > leadingSpaces) {
+                    dents.removeLast()
+                    addToken(DEDENT, lexeme = "")
+                }
+            }
         }
 
         leadingSpaces = -1 // Set a sentinel value to signal that leading whitespace in line has been consumed
@@ -273,8 +276,8 @@ public class Scanner(
         return src[current + 1]
     }
 
-    private fun addToken(type: TokenType, literal: Any? = null) {
-        val lexeme = src.substring(start, current)
+    private fun addToken(type: TokenType, literal: Any? = null, lexeme: String? = null) {
+        val lexeme = lexeme ?: src.substring(start, current)
         tokens.add(Token(type, lexeme, literal, line))
     }
 
@@ -333,7 +336,7 @@ public class Scanner(
         while (peek().isAlphaNumeric()) advance()
 
         val text = src.substring(start, current)
-        val tokenType = keywords[text] ?: IDENT // If not a keyword, then it's an identifier
+        val tokenType = keywords[text] ?: IDENTIFIER // If not a keyword, then it's an identifier
         addToken(tokenType)
     }
 }

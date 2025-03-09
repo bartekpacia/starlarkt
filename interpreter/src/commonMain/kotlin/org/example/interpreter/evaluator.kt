@@ -192,9 +192,9 @@ public class EvaluatorVisitor(
 
     override fun visitVariableExpr(expr: VariableExpr?): Any? {
         if (expr == null) throw RuntimeError(token = null, "expression must not be null")
-        if (expr.name.type != TokenType.IDENT) throw RuntimeError(
+        if (expr.name.type != TokenType.IDENTIFIER) throw RuntimeError(
             token = expr.name,
-            message = "VariableExpr '${expr.name}' must be of type '${TokenType.IDENT}'",
+            message = "VariableExpr '${expr.name}' must be of type '${TokenType.IDENTIFIER}'",
         )
 
         when (expr.name.lexeme) {

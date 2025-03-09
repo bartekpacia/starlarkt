@@ -1,6 +1,6 @@
 package org.example.interpreter
 
-import org.example.interpreter.TokenType.IDENT
+import org.example.interpreter.TokenType.IDENTIFIER
 import org.example.interpreter.TokenType.PLUS
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -80,7 +80,7 @@ class ParserTest {
                 PrintStmt(
                     expr = VariableExpr(
                         name = Token(
-                            type = IDENT,
+                            type = IDENTIFIER,
                             lexeme = "a",
 
                             line = 1,
@@ -145,19 +145,19 @@ class ParserTest {
         val expected = File(
             statements = listOf(
                 AssignStmt(
-                    name = Token(IDENT, lexeme = "a", line = 1),
+                    name = Token(IDENTIFIER, lexeme = "a", line = 1),
                     initializer = LiteralExpr(value = 1),
                 ),
                 AssignStmt(
-                    name = Token(IDENT, lexeme = "b", line = 2),
+                    name = Token(IDENTIFIER, lexeme = "b", line = 2),
                     initializer = LiteralExpr(value = 2),
                 ),
                 AssignStmt(
-                    name = Token(IDENT, lexeme = "c", line = 3),
+                    name = Token(IDENTIFIER, lexeme = "c", line = 3),
                     initializer = BinaryExpr(
-                        left = VariableExpr(name = Token(IDENT, lexeme = "a", line = 3)),
+                        left = VariableExpr(name = Token(IDENTIFIER, lexeme = "a", line = 3)),
                         operator = Token(type = PLUS, lexeme = "+", line = 3),
-                        right = VariableExpr(name = Token(IDENT, lexeme = "b", line = 3)),
+                        right = VariableExpr(name = Token(IDENTIFIER, lexeme = "b", line = 3)),
                     ),
                 ),
             ),
