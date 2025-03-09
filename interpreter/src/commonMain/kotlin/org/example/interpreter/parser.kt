@@ -1,6 +1,31 @@
 package org.example.interpreter
 
-import org.example.interpreter.TokenType.*
+import org.example.interpreter.TokenType.COLON
+import org.example.interpreter.TokenType.DEDENT
+import org.example.interpreter.TokenType.EOF
+import org.example.interpreter.TokenType.EQUAL
+import org.example.interpreter.TokenType.EQUAL_EQUAL
+import org.example.interpreter.TokenType.FLOAT
+import org.example.interpreter.TokenType.GREATER
+import org.example.interpreter.TokenType.GREATER_EQUAL
+import org.example.interpreter.TokenType.IDENTIFIER
+import org.example.interpreter.TokenType.IF
+import org.example.interpreter.TokenType.INDENT
+import org.example.interpreter.TokenType.INT
+import org.example.interpreter.TokenType.LEFT_PAREN
+import org.example.interpreter.TokenType.LESS
+import org.example.interpreter.TokenType.LESS_EQUAL
+import org.example.interpreter.TokenType.MINUS
+import org.example.interpreter.TokenType.NL
+import org.example.interpreter.TokenType.NOT
+import org.example.interpreter.TokenType.NOT_EQUAL
+import org.example.interpreter.TokenType.PLUS
+import org.example.interpreter.TokenType.PRINT
+import org.example.interpreter.TokenType.RIGHT_PAREN
+import org.example.interpreter.TokenType.SEMI
+import org.example.interpreter.TokenType.SLASH
+import org.example.interpreter.TokenType.STAR
+import org.example.interpreter.TokenType.STRING
 
 public class Parser(
     private val tokens: List<Token>,
@@ -58,8 +83,9 @@ public class Parser(
             consume(INDENT, "Expected indentation")
 
             val stmts = mutableListOf<Stmt>()
-            while (peek().type != DEDENT && peek().type != EOF) {
-                stmts += statement()
+            while (peek().type != DEDENT && peek().type != EOF && peek().type != NL) {
+                stmts.addAll(statement())
+                consume(NL, "Expected newline after statement")
             }
 
             consume(DEDENT, "Expected outdent")
@@ -211,7 +237,10 @@ public class Parser(
         val errorMessage = if (token.type == EOF) {
             "Parse error at end: $message"
         } else {
-            "Parse error at line ${token.line} at token '${token.lexeme.replace("\n", "newline")}': $message"
+            val readableToken = if (token.type == NL) "newline"
+            else if (token.type == INDENT) "indent"
+            else token.lexeme
+            "Parse error at line ${token.line} at token '$readableToken': $message"
         }
         return ParseError(message = errorMessage)
     }

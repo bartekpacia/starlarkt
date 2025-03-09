@@ -5,6 +5,7 @@ import org.example.interpreter.TokenType.BREAK
 import org.example.interpreter.TokenType.COLON
 import org.example.interpreter.TokenType.COMMA
 import org.example.interpreter.TokenType.CONTINUE
+import org.example.interpreter.TokenType.DEDENT
 import org.example.interpreter.TokenType.DEF
 import org.example.interpreter.TokenType.DOT
 import org.example.interpreter.TokenType.ELIF
@@ -33,7 +34,6 @@ import org.example.interpreter.TokenType.NL
 import org.example.interpreter.TokenType.NOT
 import org.example.interpreter.TokenType.NOT_EQUAL
 import org.example.interpreter.TokenType.OR
-import org.example.interpreter.TokenType.DEDENT
 import org.example.interpreter.TokenType.PASS
 import org.example.interpreter.TokenType.PLUS
 import org.example.interpreter.TokenType.PRINT
@@ -188,7 +188,8 @@ public class Scanner(
             leadingSpaces += 8 // ...unless we are consuming a new indented line
             return
         } else if (c == '\n') {
-            addToken(NL)
+            // if (src[current - 2] != '\n') addToken(NL)
+            if (tokens.lastOrNull()?.type != NL) addToken(NL)
             line++
             leadingSpaces = 0
             return

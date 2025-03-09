@@ -89,9 +89,7 @@ class ScannerTest {
             Token(LEFT_PAREN, lexeme = "(", line = 1),
             Token(STRING, lexeme = "'hey'", literal = "hey", line = 1),
             Token(RIGHT_PAREN, lexeme = ")", line = 1),
-            Token(NL, lexeme = "\n", line = 1),
-            Token(NL, lexeme = "\n", line = 2),
-            Token(NL, lexeme = "\n", line = 3),
+            Token(NL, lexeme = "\n", line = 1), // completely empty lines are ignored
             Token(EOF, lexeme = "", line = 4),
         )
 
@@ -205,6 +203,8 @@ class ScannerTest {
         |  print('a is truthy')
         |  if a == 2:
         |    print('a is two')
+        |
+        |
         |print('done')
         """.trimMargin("|").replace("  ", "\t") + "\n"
 
@@ -240,15 +240,15 @@ class ScannerTest {
             Token(RIGHT_PAREN, lexeme = ")", line = 5),
             Token(NL, lexeme = "\n", line = 5),
 
-            Token(DEDENT, lexeme = "", line = 6),
-            Token(DEDENT, lexeme = "", line = 6),
-            Token(PRINT, lexeme = "print", line = 6),
-            Token(LEFT_PAREN, lexeme = "(", line = 6),
-            Token(STRING, lexeme = "'done'", literal = "done", line = 6),
-            Token(RIGHT_PAREN, lexeme = ")", line = 6),
-            Token(NL, lexeme = "\n", line = 6),
+            Token(DEDENT, lexeme = "", line = 8),
+            Token(DEDENT, lexeme = "", line = 8),
+            Token(PRINT, lexeme = "print", line = 8),
+            Token(LEFT_PAREN, lexeme = "(", line = 8),
+            Token(STRING, lexeme = "'done'", literal = "done", line = 8),
+            Token(RIGHT_PAREN, lexeme = ")", line = 8),
+            Token(NL, lexeme = "\n", line = 8),
 
-            Token(EOF, lexeme = "", line = 7),
+            Token(EOF, lexeme = "", line = 9),
         )
 
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })

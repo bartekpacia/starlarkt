@@ -34,12 +34,12 @@ class ParserTest {
                         left = LiteralExpr("hello "),
                         operator = Token(PLUS, lexeme = "+", line = 2),
                         right = LiteralExpr("world"),
-                    )
-                )
+                    ),
+                ),
             ),
         )
 
-        assertEquals<File?>(expected, actual)
+        assertEquals(expected, actual)
     }
 
     @Test
@@ -82,10 +82,9 @@ class ParserTest {
                         name = Token(
                             type = IDENTIFIER,
                             lexeme = "a",
-
                             line = 1,
-                        )
-                    )
+                        ),
+                    ),
                 ),
             ),
         )
@@ -120,12 +119,12 @@ class ParserTest {
                         left = LiteralExpr("hello "),
                         operator = Token(PLUS, lexeme = "+", line = 2),
                         right = LiteralExpr("world"),
-                    )
-                )
+                    ),
+                ),
             ),
         )
 
-        assertEquals<File?>(expected, actual)
+        assertEquals(expected, actual)
     }
 
     @Test
@@ -163,6 +162,7 @@ class ParserTest {
             ),
         )
 
-        assertEquals<File?>(expected, actual)
+        assertEquals(expected, actual)
     }
+
 }
