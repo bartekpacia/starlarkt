@@ -70,7 +70,7 @@ private fun run(src: String) {
             println(message)
             hadError = true
         },
-        onOutput = ::println,
+        onOutput = ::print,
     )
 
     evaluator.interpret(program)

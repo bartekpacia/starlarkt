@@ -211,7 +211,7 @@ public class Parser(
         val errorMessage = if (token.type == EOF) {
             "Parse error at end: $message"
         } else {
-            "Parse error at line ${token.line} at token '${token.lexeme.replace("\n", "SPACE")}': $message"
+            "Parse error at line ${token.line} at token '${token.lexeme.replace("\n", "newline")}': $message"
         }
         return ParseError(message = errorMessage)
     }

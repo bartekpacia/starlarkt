@@ -68,7 +68,7 @@ abstract class BaseIntegrationTest {
         val evaluate: () -> Unit? = { evaluator.interpret(program!!) }
 
         if (expectedRuntimeError != null) {
-            val exception = assertFailsWith<AssertionError> { stringify(evaluate()) }
+            val exception = assertFailsWith<AssertionError> { str(evaluate()) }
             assertEquals(expectedRuntimeError, exception.message)
             return
         }
@@ -177,6 +177,21 @@ class IntegrationTest : BaseIntegrationTest() {
 
     @Test
     fun none() {
+        doTest()
+    }
+
+    @Test
+    fun print_multiple() {
+        doTest()
+    }
+
+    @Test
+    fun print_quote_double() {
+        doTest()
+    }
+
+    @Test
+    fun print_quote_single() {
         doTest()
     }
 

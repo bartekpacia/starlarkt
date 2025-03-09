@@ -30,7 +30,7 @@ public class EvaluatorVisitor(
 
     private val environment = Environment()
 
-    private var inPrintMode = false
+    private var isREPL = false
 
     public fun interpret(file: File) {
         try {
@@ -232,16 +232,16 @@ public class EvaluatorVisitor(
 
     override fun visitExprStmt(stmt: ExprStmt) {
         val evaluatedValue = evaluate(stmt.expr)
-        if (!inPrintMode) {
-            onOutput(stringify(evaluatedValue))
+        if (!isREPL) {
+            onOutput(repr(evaluatedValue) + "\n")
         }
     }
 
     override fun visitPrintStmt(stmt: PrintStmt) {
-        inPrintMode = true
+        isREPL = true
         val valueToPrint = evaluate(stmt.expr)
-        onOutput(stringify(valueToPrint))
-        inPrintMode = false
+        onOutput(str(valueToPrint) + "\n")
+        isREPL = false
     }
 
     override fun visitAssignStmt(stmt: AssignStmt) {
@@ -254,11 +254,19 @@ public class EvaluatorVisitor(
     }
 }
 
-public fun stringify(value: Any?): String {
+public fun repr(value: Any?): String {
     if (value == null) return "None"
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
     if (value is String) return "'$value'"
+    return value.toString()
+}
+
+public fun str(value: Any?): String {
+    if (value == null) return "None"
+    if (value is Int) return value.toString()
+    if (value is Float) return value.toString()
+    if (value is String) return value
     return value.toString()
 }
 
