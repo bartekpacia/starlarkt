@@ -4,7 +4,8 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
 }
 
-description = "Starlark implementation in pure Kotlin"
+group = "tech.pacia.starlarkt"
+description = "Starlark implementation as a pure Kotlin library"
 
 kotlin {
     explicitApi()

@@ -1,0 +1,310 @@
+package tech.pacia.starlarkt.interpreter
+
+/**
+ * The contents of a Starlark file are broken into a sequence of tokens of five kinds:
+ *  - white space (comments are treated as white space too)
+ *  - punctuation
+ *  - keywords
+ *  - identifiers
+ *  - literals
+ *
+ *  Each token is formed from the longest sequence of characters that would form a valid token of each kind.
+ *
+ *  See the [relevant spec fragment "Lexical Elements"](https://github.com/google/starlark-go/blob/master/doc/spec.md#lexical-elements).
+ */
+public enum class TokenType {
+    // Single-character tokens
+    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH, STAR, SEMI, COLON, NL,
+
+    // Multi-character tokens
+    EQUAL, NOT_EQUAL, EQUAL_EQUAL, GREATER, GREATER_EQUAL, LESS, LESS_EQUAL,
+
+    // Literals
+    INT, FLOAT, STRING, IDENTIFIER,
+
+    // Keywords
+    AND, BREAK, CONTINUE, DEF, ELIF, ELSE, FOR, IF, IN, LAMBDA, LOAD, NOT, OR, PASS, RETURN, WHILE, PRINT,
+
+    INDENT, DEDENT, EOF,
+}
+
+/**
+ * When we take a _lexeme_ and bundle it together with other data, it results in a _token_.
+ *
+ * Tokens for literals store the value, but other kinds of lexemes don’t need that state.
+ */
+public data class Token(
+    val type: TokenType,
+    /**
+     * A raw substring of the source code.
+     */
+    val lexeme: String,
+    val literal: Any? = null,
+    var line: Int,
+) {
+
+    // override fun toString(): String {
+    //     return "$type $lexeme literal=$literal"
+    //
+    //     return if (literal == null) {
+    //         "$type ${if (lexeme == "\n") "" else lexeme}, literal=null, line=$line"
+    //     } else {
+    //         "$type $lexeme literal=$literal, line=$line"
+    //     }
+    // }
+}
+
+private val keywords: Map<String, TokenType> = mapOf(
+    "and" to TokenType.AND,
+    "break" to TokenType.BREAK,
+    "continue" to TokenType.CONTINUE,
+    "def" to TokenType.DEF,
+    "elif" to TokenType.ELIF,
+    "else" to TokenType.ELSE,
+    "for" to TokenType.FOR,
+    "if" to TokenType.IF,
+    "in" to TokenType.IN,
+    "lambda" to TokenType.LAMBDA,
+    "load" to TokenType.LOAD,
+    "not" to TokenType.NOT,
+    "or" to TokenType.OR,
+    "pass" to TokenType.PASS,
+    "return" to TokenType.RETURN,
+    "while" to TokenType.WHILE, // see some discussion about while loops in #4
+    "print" to TokenType.PRINT, // TODO: remove this hack. print should not be special
+    // None, True, and False are identifiers, not keywords (and they can be reassigned)
+)
+
+private val restrictedKeywords: Set<String> = setOf(
+    "as", "assert", "async", "await", "class", "del", "except", "finally", "from",
+    "global", "import", "is", "nonlocal", "raise", "try", "while", "with", "yield",
+)
+
+/**
+ * Turns Starlark source code into a series of tokens that can be viewed as meaningful units called _tokens_, as
+ * opposed to just a sequence of characters.
+ */
+public class Scanner(
+    private val src: String,
+    private val onError: (errorMessage: String) -> Unit, // = { _, _ -> },
+) {
+    private val tokens = mutableListOf<Token>()
+    private var start = 0
+    private var current = 0
+    private var line = 1
+
+    /**
+     * Stack of indents and outdents.
+     */
+    private var dents = mutableListOf<Int>(0)
+
+    /**
+     * Number of leading spaces (a tab is worth 8 spaces).
+     *
+     * If the current line has no leading spaces and we already hit a non-whitespace token,
+     * it's set to -1 to indicate next spaces/tabs must not be considered in calculating indentation.
+     */
+    private var leadingSpaces = 0
+
+    private fun _onError(message: String, line: Int) {
+        onError("LexicalError at line $line: $message")
+    }
+
+    public fun scanTokens(): List<Token> {
+        // In each turn of this loop, we scan a single token
+        while (!isAtEnd()) {
+            // We are at the beginning of the next lexeme
+            start = current
+            scanToken()
+        }
+
+        // Generate remaining outdents
+        while (dents.last() > 0) {
+            dents.removeLast()
+            addToken(TokenType.DEDENT, lexeme = "")
+        }
+
+        tokens.add(Token(TokenType.EOF, "", null, line))
+        return tokens
+    }
+
+    private fun scanToken() {
+        // Recognize lexemes
+        val c = advance()
+
+        if (c == ' ') {
+            if (leadingSpaces == -1) return // Ignore spaces....
+            leadingSpaces++ // ...unless we are consuming a new indented line
+            return
+        } else if (c == '\t') {
+            if (leadingSpaces == -1) return // Ignore tabs...
+            leadingSpaces += 8 // ...unless we are consuming a new indented line
+            return
+        } else if (c == '\n') {
+            // if (src[current - 2] != '\n') addToken(NL)
+            if (tokens.lastOrNull()?.type != TokenType.NL) addToken(TokenType.NL)
+            line++
+            leadingSpaces = 0
+            return
+        }
+
+        if (leadingSpaces != -1) {
+            // If we reached here, then convert accumulated leading whitespace (if any) into indents/outdents
+            val prevIndent = dents.last()
+            if (leadingSpaces == prevIndent) {
+                // nothing happens
+            } else if (leadingSpaces > prevIndent) {
+                dents.add(leadingSpaces)
+                addToken(TokenType.INDENT, lexeme = "    ")
+            } else if (leadingSpaces < prevIndent) {
+                // Assert that one of the indents on the stack matches the current outdent we've just encountered
+                if (dents.none { it == leadingSpaces }) {
+                    _onError("Unexpected outdent of size $leadingSpaces (does not match any previous indents)", line)
+                    return
+                }
+
+                while (dents.last() > leadingSpaces) {
+                    dents.removeLast()
+                    addToken(TokenType.DEDENT, lexeme = "")
+                }
+            }
+        }
+
+        leadingSpaces = -1 // Set a sentinel value to signal that leading whitespace in line has been consumed
+
+        if (c == '(') addToken(TokenType.LEFT_PAREN)
+        else if (c == ')') addToken(TokenType.RIGHT_PAREN)
+        else if (c == '{') addToken(TokenType.LEFT_BRACE)
+        else if (c == '}') addToken(TokenType.RIGHT_BRACE)
+        else if (c == '[') addToken(TokenType.LEFT_BRACKET)
+        else if (c == ']') addToken(TokenType.RIGHT_BRACKET)
+        else if (c == ',') addToken(TokenType.COMMA)
+        else if (c == '.') addToken(TokenType.DOT)
+        else if (c == '-') addToken(TokenType.MINUS)
+        else if (c == '+') addToken(TokenType.PLUS)
+        else if (c == ';') addToken(TokenType.SEMI)
+        else if (c == '*') addToken(TokenType.STAR)
+        else if (c == '/') addToken(TokenType.SLASH)
+        else if (c == ':') addToken(TokenType.COLON)
+        else if (c == '!') {
+            // In Starlark, the '!' doesn't negate. It's only used for inequality comparison.
+            if (match('=')) addToken(TokenType.NOT_EQUAL)
+            else _onError("Unexpected character '$c' (expected '='", line)
+        } else if (c == '=') addToken(if (match('=')) TokenType.EQUAL_EQUAL else TokenType.EQUAL)
+        else if (c == '<') addToken(if (match('=')) TokenType.LESS_EQUAL else TokenType.LESS)
+        else if (c == '>') addToken(if (match('=')) TokenType.GREATER_EQUAL else TokenType.GREATER)
+        else if (c == '#') {
+            // Consume to the end of the line
+            while (peek() != '\n') {
+                advance(ignore = true)
+            }
+        } else if (c == '\'' || c == '"') string(c)
+        else {
+            if (c.isDigit()) {
+                number()
+            } else if (c.isAlpha()) {
+                identifier()
+            } else {
+                _onError("Unexpected character '$c'", line)
+            }
+        }
+
+    }
+
+    private fun isAtEnd(): Boolean = current >= src.length
+
+    private fun advance(ignore: Boolean = false): Char {
+        if (ignore) start++
+        val currentChar = src[current]
+        current++
+        return currentChar
+    }
+
+    private fun peek(): Char {
+        if (isAtEnd()) return 0.toChar()
+        return src[current]
+    }
+
+    private fun peekNext(): Char {
+        if (isAtEnd()) return '\u0000'
+        return src[current + 1]
+    }
+
+    private fun addToken(type: TokenType, literal: Any? = null, lexeme: String? = null) {
+        val lexeme = lexeme ?: src.substring(start, current)
+        tokens.add(Token(type, lexeme, literal, line))
+    }
+
+    private fun match(expected: Char): Boolean {
+        if (isAtEnd()) return false
+        if (src[current] != expected) return false
+        current++
+        return true
+    }
+
+    private fun string(startingQuote: Char) {
+        if (startingQuote == '\'') {
+            var currentChar = peek()
+            while (currentChar != '\'') {
+                currentChar = advance()
+            }
+        } else if (startingQuote == '"') {
+            var currentChar = peek()
+            while (currentChar != '"') {
+                currentChar = advance()
+            }
+        }
+
+        // if (isAtEnd()) {
+        //     _onError("Unexpected string", line)
+        // }
+
+        val value = src.substring(start + 1, current - 1) // Trim the surrounding quotes
+        addToken(TokenType.STRING, literal = value)
+    }
+
+    private fun number() {
+        while (peek().isDigit()) {
+            advance()
+        }
+
+        // Look for a fractional part
+        var isFloat = false
+        if (peek() == '.' && peekNext().isDigit()) {
+            advance() // Consume the "."
+            isFloat = true
+
+            while (peek().isDigit()) {
+                advance()
+            }
+        }
+
+        if (isFloat) {
+            addToken(TokenType.FLOAT, literal = src.substring(start, current).toFloat())
+        } else {
+            addToken(TokenType.INT, literal = src.substring(start, current).toInt())
+        }
+    }
+
+    private fun identifier() {
+        while (peek().isAlphaNumeric()) advance()
+
+        val text = src.substring(start, current)
+        val tokenType = keywords[text] ?: TokenType.IDENTIFIER // If not a keyword, then it's an identifier
+        addToken(tokenType)
+    }
+}
+
+private fun Char.isAlpha(): Boolean {
+    return this in 'a'..'z' || this in 'A'..'Z' || this == '_'
+}
+
+private fun Char.isAlphaNumeric(): Boolean = isAlpha() || isDigit()
+
+/**
+ * A lexical error occurs when an input is feeded into the Scanner that it doesn't recognize.
+ */
+public class LexicalError(
+    public val line: Int,
+    public override val message: String,
+) : Exception()

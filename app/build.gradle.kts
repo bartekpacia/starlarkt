@@ -6,7 +6,8 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
 }
 
-description = "Starlark interpreter"
+group = "tech.pacia.starlarkt"
+description = "Starlark interpreter as an executable"
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin {
@@ -18,7 +19,7 @@ kotlin {
 
         binaries {
             executable {
-                mainClass = "org.example.app.MainKt"
+                mainClass = "tech.pacia.starlarkt.app.MainKt"
             }
         }
     }
@@ -51,7 +52,7 @@ kotlin {
         binaries {
             executable {
                 baseName = "starlarkt"
-                entryPoint = "org.example.app.main"
+                entryPoint = "tech.pacia.starlarkt.app.main"
             }
         }
     }
