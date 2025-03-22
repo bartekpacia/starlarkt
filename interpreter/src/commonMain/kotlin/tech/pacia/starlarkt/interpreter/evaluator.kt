@@ -159,6 +159,18 @@ public class EvaluatorVisitor(
         }
     }
 
+    override fun visitCallExpr(expr: CallExpr?): Any? {
+        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+
+        val callee = evaluate(expr.callee)
+        if (callee !is StarCallable) {
+            throw RuntimeError(token = expr.closingParen, message = "Can only call functions")
+        }
+
+        val args = expr.arguments.map { evaluate(it) }
+        return callee.call(this, args)
+    }
+
     override fun visitGroupingExpr(expr: GroupingExpr?): Any? {
         if (expr == null) throw RuntimeError(token = null, "expression must not be null")
         return evaluate(expr.expr)
@@ -250,7 +262,22 @@ public class EvaluatorVisitor(
     }
 
     override fun visitDefStmt(stmt: DefStmt) {
-        TODO("Not yet implemented")
+        environment.set(
+            name = stmt.name.lexeme,
+            value = object : StarCallable {
+                override fun call(
+                    interpreter: EvaluatorVisitor,
+                    args: List<Any?>,
+                ): Any? {
+                    val newEnvironment = Environment(parent = environment)
+                    for ((index, argument) in stmt.params.withIndex()) {
+                        newEnvironment.set(argument.lexeme, args[index])
+                    }
+                    // environment =
+                    return null
+                }
+            },
+        )
     }
 
     override fun visitIfStmt(stmt: IfStmt) {
@@ -267,7 +294,7 @@ public class EvaluatorVisitor(
     }
 }
 
-public fun repr(value: Any?): String {
+internal fun repr(value: Any?): String {
     if (value == null) return "None"
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
@@ -275,7 +302,7 @@ public fun repr(value: Any?): String {
     return value.toString()
 }
 
-public fun str(value: Any?): String {
+internal fun str(value: Any?): String {
     if (value == null) return "None"
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
@@ -287,3 +314,7 @@ public class RuntimeError(
     public val token: Token? = null,
     public override val message: String,
 ) : RuntimeException(message)
+
+internal interface StarCallable {
+    fun call(interpreter: EvaluatorVisitor, args: List<Any?>): Any?
+}

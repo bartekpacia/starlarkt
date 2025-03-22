@@ -2,6 +2,7 @@ package tech.pacia.starlarkt.interpreter
 
 public interface ExprVisitor<R> {
     public fun visitBinaryExpr(expr: BinaryExpr?): R
+    public fun visitCallExpr(expr: CallExpr?): R
     public fun visitGroupingExpr(expr: GroupingExpr?): R
     public fun visitLiteralExpr(expr: LiteralExpr?): R
     public fun visitUnaryExpr(expr: UnaryExpr?): R
@@ -23,6 +24,16 @@ public data class BinaryExpr(
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitBinaryExpr(this)
+    }
+}
+
+public data class CallExpr(
+    public val callee: Expr,
+    public val closingParen: Token,
+    public val arguments: List<Expr>,
+) : Expr() {
+    override fun <R> accept(visitor: ExprVisitor<R>): R {
+        return visitor.visitCallExpr(this)
     }
 }
 

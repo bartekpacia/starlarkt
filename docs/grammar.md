@@ -44,9 +44,10 @@ Equality    = Comparison ( ( "!=" | "==" ) Comparison )* .
 Comparison  = Term ( ( ">" | ">=" | "<" | "<=" ) Term )* .
 Term        = Factor ( ( "-" | "+" ) Factor )* .
 Factor      = Unary ( ( "/" | "*" ) Unary )* .
-Unary       = ( "-" | "not" ) Expression
-            | Primary ;
-Primary     = INT | FLOAT | STRING | IDENT | "(" Expression ")" ; 
+Unary       = ( "-" | "not" ) Unary
+            | Call ;
+Call        = Primary ( "(" arguments? ")" | "." identifier
+Primary     = INT | FLOAT | STRING | IDENT | "(" Expression ")" ; s
 ```
 
 Starlark's grammar says:

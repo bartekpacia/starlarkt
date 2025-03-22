@@ -200,3 +200,10 @@ class IfTest : BaseIntegrationTest() {
     @Test
     fun single_if_str() = doTest()
 }
+
+class CallTest : BaseIntegrationTest() {
+    override val testDataPath = Path("call")
+
+    @Test
+    fun call_string() = doTest()
+}

@@ -203,10 +203,31 @@ public class Parser(
             val right = expression()
             UnaryExpr(operator, right)
         } else {
-            primary()
+            call()
         }
 
         return expr
+    }
+
+    private fun call(): Expr {
+        val expr = primary()
+        consume(TokenType.LEFT_PAREN, "Expected '(' after expression")
+        val args = mutableListOf<Expr>()
+        if (!check(TokenType.RIGHT_PAREN)) {
+            do {
+                if (args.size >= 255) {
+                    createParserError(peek(), "Cannot have more than 255 arguments")
+                }
+                args.add(expression())
+            } while (match(TokenType.COMMA))
+        }
+        val closingParen = consume(TokenType.RIGHT_PAREN, "Expected ')' after function call argument list")
+
+        return CallExpr(
+            callee = expr,
+            closingParen = closingParen,
+            arguments = args,
+        )
     }
 
     private fun primary(): Expr {
@@ -266,9 +287,14 @@ public class Parser(
         return false
     }
 
-    private fun check(type: TokenType?): Boolean {
+    /**
+     * Returns `true` if the current token (that we are yet to consume) is of the given [tokenType].
+     *
+     * @see peek
+     */
+    private fun check(tokenType: TokenType?): Boolean {
         if (isAtEnd()) return false
-        return peek().type === type
+        return peek().type === tokenType
     }
 
     /**
