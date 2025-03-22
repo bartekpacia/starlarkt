@@ -249,6 +249,10 @@ public class EvaluatorVisitor(
         environment.set(stmt.name.lexeme, value)
     }
 
+    override fun visitDefStmt(stmt: DefStmt) {
+        TODO("Not yet implemented")
+    }
+
     override fun visitIfStmt(stmt: IfStmt) {
         val evalResult = evaluate(stmt.condition)
         if (isTruthy(evalResult)) {

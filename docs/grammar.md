@@ -26,6 +26,8 @@ New grammar:
 ```renderscript
 File        = (Statement | "\n")* eof .
 Statement   = (IfStmt | SimpleStmt | PrintStmt ) .
+DefStmt     = "def" identifier "(" (Parameters (",")? )? ")" ":" BlockStmt .
+Parameters  = Parameter ("," Parameter)*
 IfStmt      = "if" Expression ":" BlockStmt .
 BlockStmt   = "\n" ident Statement 
 PrintStmt   = "print" "(" Expression ")" "\n" . # hacky hacky!

@@ -96,7 +96,7 @@ public class Scanner(
     /**
      * Stack of indents and outdents.
      */
-    private var dents = mutableListOf<Int>(0)
+    private var dents = mutableListOf(0)
 
     /**
      * Number of leading spaces (a tab is worth 8 spaces).

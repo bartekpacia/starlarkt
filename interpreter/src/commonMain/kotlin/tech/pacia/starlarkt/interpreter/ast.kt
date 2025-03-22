@@ -64,11 +64,22 @@ public interface StmtVisitor<R> {
     public fun visitExprStmt(stmt: ExprStmt): R
     public fun visitPrintStmt(stmt: PrintStmt): R
     public fun visitAssignStmt(stmt: AssignStmt): R
+    public fun visitDefStmt(stmt: DefStmt): R
     public fun visitIfStmt(stmt: IfStmt): R
 }
 
 public abstract class Stmt {
     public abstract fun <R> accept(visitor: StmtVisitor<R>): R
+}
+
+public data class DefStmt(
+    public val name: Token,
+    public val params: List<Token>,
+    public val body: List<Stmt>,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitDefStmt(this)
+    }
 }
 
 public data class IfStmt(

@@ -16,7 +16,7 @@ class ParserTest {
 
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
         val tokens = scanner.scanTokens()
-        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
 
         val actual = parser.parse()
 
@@ -51,7 +51,7 @@ class ParserTest {
         """.trimMargin("|") + "\n"
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
         val tokens = scanner.scanTokens()
-        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
 
         val actual = parser.parse()
 
@@ -71,7 +71,7 @@ class ParserTest {
         """.trimMargin("|") + "\n"
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
         val tokens = scanner.scanTokens()
-        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
 
         val actual = parser.parse()
 
@@ -101,7 +101,7 @@ class ParserTest {
 
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
         val tokens = scanner.scanTokens()
-        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
 
         val actual = parser.parse()
 
@@ -137,7 +137,7 @@ class ParserTest {
 
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
         val tokens = scanner.scanTokens()
-        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
 
         val actual = parser.parse()
 
@@ -164,5 +164,38 @@ class ParserTest {
 
         assertEquals(expected, actual)
     }
+
+    @Test
+    fun `function statement`() {
+        val src = """
+        |def foo():
+        |  print("foo called")
+        |  print("yo")
+        |print("ok")
+        """.trimMargin("|") + "\n"
+
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val tokens = scanner.scanTokens()
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
+
+        val actual = parser.parse()
+
+        val expected = File(
+            statements = listOf(
+                DefStmt(
+                    name = Token(IDENTIFIER, lexeme = "foo", line = 1),
+                    params = emptyList(),
+                    body = listOf(
+                        PrintStmt(expr = LiteralExpr("foo called")),
+                        PrintStmt(expr = LiteralExpr("yo")),
+                    ),
+                ),
+                PrintStmt(expr = LiteralExpr("ok")),
+            ),
+        )
+
+        assertEquals(expected, actual)
+    }
+
 
 }

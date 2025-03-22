@@ -53,14 +53,13 @@ private fun run(src: String) {
 
     val parser = Parser(
         tokens = tokens,
-        onError = { message: String ->
+        onError = { message: String, _ ->
             println(message)
             hadError = true
         }
     )
     val program = parser.parse()
     if (hadError) {
-        println("had error")
         return
     }
     if (program == null) throw IllegalStateException("hadError = false but parser returned null. Something is not right.")

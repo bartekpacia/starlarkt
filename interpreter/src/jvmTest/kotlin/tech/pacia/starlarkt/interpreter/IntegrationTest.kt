@@ -52,7 +52,7 @@ abstract class BaseIntegrationTest {
         val tokens = scan()
         val parser = Parser(
             tokens = tokens,
-            onError = { errorMessage -> throw AssertionError(errorMessage) },
+            onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) },
         )
         val parse: () -> File? = { parser.parse() }
 

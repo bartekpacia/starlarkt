@@ -2,7 +2,7 @@ package tech.pacia.starlarkt.interpreter
 
 public class Parser(
     private val tokens: List<Token>,
-    private val onError: (errorMessage: String) -> Unit,
+    private val onError: (errorMessage: String, cause: Throwable) -> Unit,
 ) {
     /**
      * A sentinel class used to unwind the parser in case it encounters invalid syntax.
@@ -18,7 +18,7 @@ public class Parser(
         try {
             return file()
         } catch (err: ParseError) {
-            onError(err.message)
+            onError(err.message, err)
         }
 
         return null
@@ -35,10 +35,35 @@ public class Parser(
     }
 
     private fun statement(): List<Stmt> {
+        if (match(TokenType.DEF)) return listOf(defStmt())
         if (match(TokenType.IF)) return listOf(ifStmt())
         if (match(TokenType.PRINT)) return listOf(printStmt())
 
         return simpleStmt()
+    }
+
+    private fun defStmt(): Stmt {
+        consume(TokenType.IDENTIFIER, "Expected function name after 'def'")
+        val name = previous()
+        consume(TokenType.LEFT_PAREN, "Expected '(' after function name")
+        val params = mutableListOf<Token>()
+        if (!check(TokenType.RIGHT_PAREN)) {
+            do {
+                val param = consume(TokenType.IDENTIFIER, "Expected parameter name")
+                params.add(param)
+            } while (match(TokenType.COMMA))
+        }
+        consume(TokenType.RIGHT_PAREN, "Expected ')' after parameter list")
+
+        consume(TokenType.COLON, "Expected ':' after parameter list")
+
+        val body = suite()
+
+        return DefStmt(
+            name = name,
+            params = params,
+            body = body,
+        )
     }
 
     private fun ifStmt(): Stmt {
