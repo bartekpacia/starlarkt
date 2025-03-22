@@ -138,6 +138,9 @@ class IntegrationTest : BaseIntegrationTest() {
     fun expr_13_runtime_err() = doTest()
 
     @Test
+    fun illegal_token() = doTest()
+
+    @Test
     fun int_compare_1() = doTest()
 
     @Test
@@ -206,6 +209,12 @@ class CallTest : BaseIntegrationTest() {
 
     @Test
     fun call_1() = doTest()
+
+    @Test
+    fun call_2() = doTest()
+
+    @Test
+    fun call_fibonacci() = doTest()
 
     @Test
     fun call_string() = doTest()

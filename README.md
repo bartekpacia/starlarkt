@@ -3,7 +3,7 @@
 Implementation of Starlark in pure Kotlin.
 
 > Starlark is strongly influenced by Python, Starlark syntax is
-> a strict subset of Python and Starlark semantics is almost a subset of
+> a strict subset of Python, and Starlark semantics is almost a subset of
 > that language.
 >
 > – Starlark spec

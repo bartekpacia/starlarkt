@@ -257,7 +257,10 @@ public class EvaluatorVisitor(
     override fun visitExprStmt(stmt: ExprStmt) {
         val evaluatedValue = evaluate(stmt.expr)
         if (!insidePrintStmt) {
-            onOutput(repr(evaluatedValue) + "\n")
+            val representation = repr(evaluatedValue)
+            if (representation != null) {
+                onOutput(repr(evaluatedValue) + "\n")
+            }
         }
     }
 
@@ -283,7 +286,11 @@ public class EvaluatorVisitor(
                 for ((index, argument) in stmt.params.withIndex()) {
                     newEnvironment.set(argument.lexeme, args[index])
                 }
-                interpreter.executeBlock(statements = stmt.body, environment = newEnvironment)
+                try {
+                    interpreter.executeBlock(statements = stmt.body, environment = newEnvironment)
+                } catch (`return`: Return) {
+                    return `return`.value
+                }
                 return null
             }
         }
@@ -306,10 +313,15 @@ public class EvaluatorVisitor(
             }
         }
     }
+
+    override fun visitReturnStmt(stmt: ReturnStmt) {
+        val value = if (stmt.value != null) evaluate(stmt.value) else null
+        throw Return(value)
+    }
 }
 
-internal fun repr(value: Any?): String {
-    if (value == null) return "None"
+internal fun repr(value: Any?): String? {
+    if (value == null) return null
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
     if (value is String) return "'$value'"
@@ -328,6 +340,13 @@ public class RuntimeError(
     public val token: Token? = null,
     public override val message: String,
 ) : RuntimeException(message)
+
+/**
+ * Sentinel exception which represents returning from a function call.
+ */
+public class Return(
+    public val value: Any?,
+) : RuntimeException()
 
 internal interface StarCallable {
     fun call(interpreter: EvaluatorVisitor, args: List<Any?>): Any?

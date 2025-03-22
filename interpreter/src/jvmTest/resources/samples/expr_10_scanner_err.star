@@ -1,4 +1,4 @@
 \
 
-# lexical-error: LexicalError at line 1: Unexpected character '\'
+# lexical-error: Lexical error at line 1: Unexpected character '\'
 # 

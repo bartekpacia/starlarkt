@@ -6,3 +6,4 @@ foo()
 
 # inside foo
 # done
+# 

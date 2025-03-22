@@ -1,7 +1,8 @@
 package tech.pacia.starlarkt.interpreter
 
 /**
- * The contents of a Starlark file are broken into a sequence of tokens of five kinds:
+ * The contents of a Starlark file are broken into a sequence of tokens.
+ * There are five kinds of tokens:
  *  - white space (comments are treated as white space too)
  *  - punctuation
  *  - keywords
@@ -86,7 +87,7 @@ private val restrictedKeywords: Set<String> = setOf(
  */
 public class Scanner(
     private val src: String,
-    private val onError: (errorMessage: String) -> Unit, // = { _, _ -> },
+    private val onError: (errorMessage: String) -> Unit,
 ) {
     private val tokens = mutableListOf<Token>()
     private var start = 0
@@ -106,8 +107,8 @@ public class Scanner(
      */
     private var leadingSpaces = 0
 
-    private fun _onError(message: String, line: Int) {
-        onError("LexicalError at line $line: $message")
+    private fun reportError(message: String, line: Int) {
+        onError("Lexical error at line $line: $message")
     }
 
     public fun scanTokens(): List<Token> {
@@ -159,7 +160,7 @@ public class Scanner(
             } else if (leadingSpaces < prevIndent) {
                 // Assert that one of the indents on the stack matches the current outdent we've just encountered
                 if (dents.none { it == leadingSpaces }) {
-                    _onError("Unexpected outdent of size $leadingSpaces (does not match any previous indents)", line)
+                    reportError("Unexpected outdent of size $leadingSpaces (does not match any previous indents)", line)
                     return
                 }
 
@@ -189,7 +190,7 @@ public class Scanner(
         else if (c == '!') {
             // In Starlark, the '!' doesn't negate. It's only used for inequality comparison.
             if (match('=')) addToken(TokenType.NOT_EQUAL)
-            else _onError("Unexpected character '$c' (expected '='", line)
+            else reportError("Unexpected character '$c' (expected '='", line)
         } else if (c == '=') addToken(if (match('=')) TokenType.EQUAL_EQUAL else TokenType.EQUAL)
         else if (c == '<') addToken(if (match('=')) TokenType.LESS_EQUAL else TokenType.LESS)
         else if (c == '>') addToken(if (match('=')) TokenType.GREATER_EQUAL else TokenType.GREATER)
@@ -205,7 +206,7 @@ public class Scanner(
             } else if (c.isAlpha()) {
                 identifier()
             } else {
-                _onError("Unexpected character '$c'", line)
+                reportError("Unexpected character '$c'", line)
             }
         }
 
@@ -290,6 +291,11 @@ public class Scanner(
         while (peek().isAlphaNumeric()) advance()
 
         val text = src.substring(start, current)
+        if (text in restrictedKeywords) reportError(
+            line = line,
+            message = "Restricted keyword '$text' cannot be used as an identifier",
+        )
+
         val tokenType = keywords[text] ?: TokenType.IDENTIFIER // If not a keyword, then it's an identifier
         addToken(tokenType)
     }
@@ -302,7 +308,7 @@ private fun Char.isAlpha(): Boolean {
 private fun Char.isAlphaNumeric(): Boolean = isAlpha() || isDigit()
 
 /**
- * A lexical error occurs when an input is feeded into the Scanner that it doesn't recognize.
+ * A lexical error occurs when an input is fed into the Scanner that it doesn't recognize.
  */
 public class LexicalError(
     public val line: Int,
