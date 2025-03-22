@@ -205,5 +205,8 @@ class CallTest : BaseIntegrationTest() {
     override val testDataPath = Path("call")
 
     @Test
+    fun call_1() = doTest()
+
+    @Test
     fun call_string() = doTest()
 }

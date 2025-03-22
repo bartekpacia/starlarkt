@@ -28,7 +28,7 @@ public class EvaluatorVisitor(
     private val onOutput: (text: String) -> Unit,
 ) : ExprVisitor<Any?>, StmtVisitor<Unit> {
 
-    private val environment = Environment()
+    private var environment = Environment()
 
     private var insidePrintStmt = false
 
@@ -222,6 +222,18 @@ public class EvaluatorVisitor(
         stmt.accept(this)
     }
 
+    private fun executeBlock(statements: List<Stmt>, environment: Environment) {
+        val previousEnvironment = this.environment
+        try {
+            this.environment = environment
+            for (stmt in statements) {
+                execute(stmt)
+            }
+        } finally {
+            this.environment = previousEnvironment
+        }
+    }
+
     private fun evaluate(expr: Expr?): Any? {
         return expr?.accept(this)
     }
@@ -262,21 +274,23 @@ public class EvaluatorVisitor(
     }
 
     override fun visitDefStmt(stmt: DefStmt) {
+        val function = object : StarCallable {
+            override fun call(
+                interpreter: EvaluatorVisitor,
+                args: List<Any?>,
+            ): Any? {
+                val newEnvironment = Environment(parent = environment)
+                for ((index, argument) in stmt.params.withIndex()) {
+                    newEnvironment.set(argument.lexeme, args[index])
+                }
+                interpreter.executeBlock(statements = stmt.body, environment = newEnvironment)
+                return null
+            }
+        }
+
         environment.set(
             name = stmt.name.lexeme,
-            value = object : StarCallable {
-                override fun call(
-                    interpreter: EvaluatorVisitor,
-                    args: List<Any?>,
-                ): Any? {
-                    val newEnvironment = Environment(parent = environment)
-                    for ((index, argument) in stmt.params.withIndex()) {
-                        newEnvironment.set(argument.lexeme, args[index])
-                    }
-                    // environment =
-                    return null
-                }
-            },
+            value = function,
         )
     }
 

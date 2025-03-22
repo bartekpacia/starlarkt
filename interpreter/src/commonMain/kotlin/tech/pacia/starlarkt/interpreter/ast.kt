@@ -1,5 +1,11 @@
 package tech.pacia.starlarkt.interpreter
 
+public data class File(
+    public val statements: List<Stmt>,
+)
+
+//region Expressions
+
 public interface ExprVisitor<R> {
     public fun visitBinaryExpr(expr: BinaryExpr?): R
     public fun visitCallExpr(expr: CallExpr?): R
@@ -8,10 +14,6 @@ public interface ExprVisitor<R> {
     public fun visitUnaryExpr(expr: UnaryExpr?): R
     public fun visitVariableExpr(expr: VariableExpr?): R
 }
-
-public data class File(
-    public val statements: List<Stmt>,
-)
 
 public abstract class Expr {
     public abstract fun <R> accept(visitor: ExprVisitor<R>): R
@@ -71,11 +73,16 @@ public data class VariableExpr(
     }
 }
 
+//endregion
+
+//region Statements
+
 public interface StmtVisitor<R> {
     public fun visitExprStmt(stmt: ExprStmt): R
     public fun visitPrintStmt(stmt: PrintStmt): R
     public fun visitAssignStmt(stmt: AssignStmt): R
     public fun visitDefStmt(stmt: DefStmt): R
+    public fun visitReturnStmt(stmt: ReturnStmt): R
     public fun visitIfStmt(stmt: IfStmt): R
 }
 
@@ -128,3 +135,15 @@ public data class PrintStmt(
         return visitor.visitPrintStmt(this)
     }
 }
+
+public data class ReturnStmt(
+    public val keyword: Token,
+    public val value: Expr?,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitReturnStmt(this)
+    }
+}
+
+
+//endregion

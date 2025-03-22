@@ -1,5 +1,7 @@
 package tech.pacia.starlarkt.interpreter
 
+import kotlin.math.exp
+
 public class Parser(
     private val tokens: List<Token>,
     private val onError: (errorMessage: String, cause: Throwable) -> Unit,
@@ -38,6 +40,7 @@ public class Parser(
         if (match(TokenType.DEF)) return listOf(defStmt())
         if (match(TokenType.IF)) return listOf(ifStmt())
         if (match(TokenType.PRINT)) return listOf(printStmt())
+        if (match(TokenType.RETURN)) return listOf(returnStmt())
 
         return simpleStmt()
     }
@@ -106,6 +109,13 @@ public class Parser(
         consume(TokenType.RIGHT_PAREN, "Expected ')' after argument to print")
         return PrintStmt(expr = value)
     }
+    
+    private fun returnStmt(): Stmt {
+        val keyword = previous()
+        val returnValue = if (!check(TokenType.NL)) expression() else null
+        return ReturnStmt(keyword = keyword, value = returnValue)
+    }
+    
 
     private fun simpleStmt(): List<Stmt> {
         val stmts = mutableListOf<Stmt>()
