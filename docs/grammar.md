@@ -46,8 +46,8 @@ Term        = Factor ( ( "-" | "+" ) Factor )* .
 Factor      = Unary ( ( "/" | "*" ) Unary )* .
 Unary       = ( "-" | "not" ) Unary
             | Call ;
-Call        = Primary ( "(" arguments? ")" | "." identifier
-Primary     = INT | FLOAT | STRING | IDENT | "(" Expression ")" ; s
+Call        = Primary ( "(" arguments? ")" | Expression ;
+Primary     = INT | FLOAT | STRING | IDENT | "(" Expression ")" ;
 ```
 
 Starlark's grammar says:

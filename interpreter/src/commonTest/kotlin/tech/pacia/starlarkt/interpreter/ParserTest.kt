@@ -196,6 +196,4 @@ class ParserTest {
 
         assertEquals(expected, actual)
     }
-
-
 }

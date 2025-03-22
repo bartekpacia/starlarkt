@@ -210,21 +210,30 @@ public class Parser(
     }
 
     private fun call(): Expr {
-        val expr = primary()
-        consume(TokenType.LEFT_PAREN, "Expected '(' after expression")
+        var expr = primary()
+        while (true) {
+            if (match(TokenType.LEFT_PAREN)) {
+                expr = finishCall(expr)
+            } else {
+                break
+            }
+        }
+
+        return expr
+    }
+
+    private fun finishCall(callee: Expr): Expr {
         val args = mutableListOf<Expr>()
         if (!check(TokenType.RIGHT_PAREN)) {
             do {
-                if (args.size >= 255) {
-                    createParserError(peek(), "Cannot have more than 255 arguments")
-                }
                 args.add(expression())
             } while (match(TokenType.COMMA))
         }
+
         val closingParen = consume(TokenType.RIGHT_PAREN, "Expected ')' after function call argument list")
 
         return CallExpr(
-            callee = expr,
+            callee = callee,
             closingParen = closingParen,
             arguments = args,
         )
