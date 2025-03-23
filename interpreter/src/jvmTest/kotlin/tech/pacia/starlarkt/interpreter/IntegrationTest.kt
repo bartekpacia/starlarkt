@@ -3,7 +3,6 @@ package tech.pacia.starlarkt.interpreter
 import kotlinx.io.files.Path
 import org.junit.Rule
 import org.junit.rules.TestName
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -157,7 +156,6 @@ class IntegrationTest : BaseIntegrationTest() {
     @Test
     fun print_multiple() = doTest()
 
-    @Ignore
     @Test
     fun print_multiple_same_line() = doTest()
 

@@ -215,7 +215,6 @@ public class Scanner(
 
     private fun advance(ignore: Boolean = false): Char {
         if (ignore) start++
-        println("will try to read character at index $current, current character is '${src.getOrNull(current)}'")
         val currentChar = src[current]
         current++
         return currentChar
