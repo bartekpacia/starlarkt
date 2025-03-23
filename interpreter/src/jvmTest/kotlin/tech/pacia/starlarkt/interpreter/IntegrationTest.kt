@@ -16,27 +16,25 @@ abstract class BaseIntegrationTest {
 
     fun doTest() {
         val testFilePath = Path("/samples", testDataPath.toString(), "${testName.methodName}.star")
-        val content = this::class.java.getResourceAsStream(testFilePath.toString())
-            ?.bufferedReader()
-            ?.use { it.readText() }
+        val content =
+            this::class.java.getResourceAsStream(testFilePath.toString())?.bufferedReader()?.use { it.readText() }
 
         if (content == null) throw IllegalStateException("File not found: $testFilePath")
 
         var expectedLexicalError = ""
         var expectedSyntaxError = ""
         var expectedRuntimeError = ""
-        val expectedOutput = content.split('\n')
-            .filter { line -> line.startsWith('#') }
-            .map { line -> line.removePrefix("# ") }
-            .onEach { line ->
-                if (line.startsWith("lexical-error")) {
-                    expectedLexicalError += line.substringAfter(": ")
-                } else if (line.startsWith("syntax-error")) {
-                    expectedSyntaxError += line.substringAfter(": ")
-                } else if (line.startsWith("runtime-error")) {
-                    expectedRuntimeError += line.substringAfter(": ")
-                }
-            }.joinToString("\n") { line -> line.substringAfter(": ") }
+        val expectedOutput =
+            content.split('\n').filter { line -> line.startsWith('#') }.map { line -> line.removePrefix("# ") }
+                .onEach { line ->
+                    if (line.startsWith("lexical-error")) {
+                        expectedLexicalError += line.substringAfter(": ")
+                    } else if (line.startsWith("syntax-error")) {
+                        expectedSyntaxError += line.substringAfter(": ")
+                    } else if (line.startsWith("runtime-error")) {
+                        expectedRuntimeError += line.substringAfter(": ")
+                    }
+                }.joinToString("\n") { line -> line.substringAfter(": ") }
 
         val scanner = Scanner(
             src = content,
@@ -217,6 +215,21 @@ class CallTest : BaseIntegrationTest() {
 
     @Test
     fun call_2() = doTest()
+
+    @Test
+    fun call_3() = doTest()
+
+    @Test
+    fun call_4() = doTest()
+
+    @Test
+    fun call_5_arg() = doTest()
+
+    @Test
+    fun call_6_args_too_few() = doTest()
+
+    @Test
+    fun call_7_args_too_many() = doTest()
 
     @Test
     fun call_fibonacci() = doTest()

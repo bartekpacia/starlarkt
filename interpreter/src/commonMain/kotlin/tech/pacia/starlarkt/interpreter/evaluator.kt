@@ -36,10 +36,10 @@ public class EvaluatorVisitor(
         globals.set("print", object : StarCallable {
             override fun call(
                 interpreter: EvaluatorVisitor,
-                args: List<Any?>,
+                actualParameters: List<Any?>,
             ): Any? {
                 insidePrintStmt = true
-                val valueToPrint = args.first()
+                val valueToPrint = actualParameters.first()
                 onOutput(str(valueToPrint) + "\n")
                 insidePrintStmt = false
                 return null
@@ -288,11 +288,19 @@ public class EvaluatorVisitor(
         val function = object : StarCallable {
             override fun call(
                 interpreter: EvaluatorVisitor,
-                args: List<Any?>,
+                actualParameters: List<Any?>,
             ): Any? {
+                val formalParameters = stmt.params
+                if (formalParameters.size != actualParameters.size) {
+                    throw RuntimeError(
+                        token = stmt.name,
+                        message = "Function ${stmt.name.lexeme} expects ${formalParameters.size} parameters, got ${actualParameters.size}",
+                    )
+                }
+
                 val newEnvironment = Environment(parent = environment)
-                for ((index, argument) in stmt.params.withIndex()) {
-                    newEnvironment.set(argument.lexeme, args[index])
+                for ((index, formalParameter) in formalParameters.withIndex()) {
+                    newEnvironment.set(formalParameter.lexeme, actualParameters[index])
                 }
                 try {
                     interpreter.executeBlock(statements = stmt.body, environment = newEnvironment)
@@ -359,5 +367,5 @@ public class Return(
 ) : RuntimeException()
 
 internal interface StarCallable {
-    fun call(interpreter: EvaluatorVisitor, args: List<Any?>): Any?
+    fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any?
 }
