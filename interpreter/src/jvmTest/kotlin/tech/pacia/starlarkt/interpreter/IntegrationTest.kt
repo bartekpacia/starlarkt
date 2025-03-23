@@ -172,6 +172,9 @@ class IntegrationTest : BaseIntegrationTest() {
 
     @Test
     fun str_multiply() = doTest()
+
+    @Test
+    fun str_unfinished() = doTest()
 }
 
 /**

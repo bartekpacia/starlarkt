@@ -1,8 +1,6 @@
 package tech.pacia.starlarkt.interpreter
 
-import tech.pacia.starlarkt.interpreter.TokenType.IDENTIFIER
-import tech.pacia.starlarkt.interpreter.TokenType.PLUS
-import tech.pacia.starlarkt.interpreter.TokenType.RIGHT_PAREN
+import tech.pacia.starlarkt.interpreter.TokenType.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -34,7 +32,7 @@ class ParserTest {
                             ),
                         ),
                         closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
-                    )
+                    ),
                 ),
                 ExprStmt(
                     expr = CallExpr(
@@ -47,14 +45,12 @@ class ParserTest {
                             ),
                         ),
                         closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 2),
-                    )
+                    ),
                 ),
             ),
         )
 
-        assertEquals(
-            expected, actual
-        )
+        assertEquals(expected, actual)
     }
 
     @Test
@@ -79,7 +75,7 @@ class ParserTest {
                             LiteralExpr("hey")
                         ),
                         closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
-                    )
+                    ),
                 ),
             ),
         )
@@ -110,10 +106,10 @@ class ParserTest {
                                     lexeme = "a",
                                     line = 1,
                                 ),
-                            )
+                            ),
                         ),
                         closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
-                    )
+                    ),
                 ),
             ),
         )
@@ -147,7 +143,7 @@ class ParserTest {
                             ),
                         ),
                         closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
-                    )
+                    ),
                 ),
                 ExprStmt(
                     expr = CallExpr(
@@ -160,7 +156,7 @@ class ParserTest {
                             ),
                         ),
                         closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 2),
-                    )
+                    ),
                 ),
             ),
         )
@@ -231,19 +227,19 @@ class ParserTest {
                             expr = CallExpr(
                                 callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 2)),
                                 arguments = listOf(
-                                    LiteralExpr("foo called")
+                                    LiteralExpr("foo called"),
                                 ),
                                 closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 2),
-                            )
+                            ),
                         ),
                         ExprStmt(
                             expr = CallExpr(
                                 callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 3)),
                                 arguments = listOf(
-                                    LiteralExpr("yo")
+                                    LiteralExpr("yo"),
                                 ),
                                 closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 3),
-                            )
+                            ),
                         ),
                     ),
                 ),
@@ -251,10 +247,10 @@ class ParserTest {
                     expr = CallExpr(
                         callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 4)),
                         arguments = listOf(
-                            LiteralExpr("ok")
+                            LiteralExpr("ok"),
                         ),
                         closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 4),
-                    )
+                    ),
                 ),
             ),
         )

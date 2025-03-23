@@ -215,6 +215,7 @@ public class Scanner(
 
     private fun advance(ignore: Boolean = false): Char {
         if (ignore) start++
+        println("will try to read character at index $current, current character is '${src.getOrNull(current)}'")
         val currentChar = src[current]
         current++
         return currentChar
@@ -243,6 +244,7 @@ public class Scanner(
     }
 
     private fun string(startingQuote: Char) {
+        var endsWithQuote = true
         if (startingQuote == '\'') {
             var currentChar = peek()
             while (currentChar != '\'') {
@@ -252,14 +254,18 @@ public class Scanner(
             var currentChar = peek()
             while (currentChar != '"') {
                 currentChar = advance()
+                if (currentChar == '\n') {
+                    reportError("Unexpected newline in string literal", line)
+                    endsWithQuote = false
+                    break
+                }
             }
         }
 
-        // if (isAtEnd()) {
-        //     _onError("Unexpected string", line)
-        // }
-
-        val value = src.substring(start + 1, current - 1) // Trim the surrounding quotes
+        val value = src.substring(
+            startIndex = start + 1,
+            endIndex = if (endsWithQuote) current - 1 else current, // Trim the surrounding quotes
+        )
         addToken(TokenType.STRING, literal = value)
     }
 
