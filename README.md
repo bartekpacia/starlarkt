@@ -3,15 +3,24 @@
 Implementation of Starlark in pure Kotlin.
 
 > Starlark is strongly influenced by Python, Starlark syntax is
-> a strict subset of Python and Starlark semantics is almost a subset of
+> a strict subset of Python, and Starlark semantics is almost a subset of
 > that language.
 >
 > – Starlark spec
 
-## Objectives
+## Goals
 
 - works
-- proper Kotlin Multiplatform (no JVM dependencies)
+- passes upstream test suite even
+- pure Kotlin Multiplatform (no dependency on the JVM)
+- simplicity of implementation
+
+## Non-goals
+
+- performance
+
+  starlarkt is a tree-walk interpreter, and let's keep it this way.
+  [The Go implementation of Starlark is a bytecode virtual machine](https://github.com/google/starlark-go/blob/master/internal/compile/compile.go).
 
 ## Resources
 
@@ -39,13 +48,37 @@ Yes, the useful info is kinda all over the place.
 
 ## Development
 
-Build a native executable (on Mac M1):
+## Native executable
+
+Build a native executable (here, Apple Silicon):
 
 ```console
 $ ./gradlew :app:linkDebugExecutableMacosArm64
 ```
 
-Run tests (on JVM, because of more test-related features):
+Run it:
+
+```console
+$ ./app/build/bin/macosArm64/debugExecutable/starlarkt.kexe
+```
+
+### JVM
+
+Build a JVM jar and startup script:
+
+```console
+$ ./gradlew :app:installJvmDist
+```
+
+Run it:
+
+```console
+$ ./app/build/install/app-jvm/bin/app 
+```
+
+### Tests
+
+Run tests (on JVM, because it supports JUnit, which has more cool features than plain `kotlin.test`):
 
 ```console
 $ ./gradlew :interpreter:jvmTest

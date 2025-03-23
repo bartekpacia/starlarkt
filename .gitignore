@@ -6,5 +6,9 @@ build/
 
 .idea/**
 !.idea/vcs.xml
+!.idea/dictionaries/
+!.idea/dictionaries/**
+!.idea/runConfigurations/
+!.idea/runConfigurations/**
 
 .kotlin/

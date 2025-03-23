@@ -1,7 +1,6 @@
 package tech.pacia.starlarkt.interpreter
 
-import tech.pacia.starlarkt.interpreter.TokenType.IDENTIFIER
-import tech.pacia.starlarkt.interpreter.TokenType.PLUS
+import tech.pacia.starlarkt.interpreter.TokenType.*
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -16,24 +15,36 @@ class ParserTest {
 
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
         val tokens = scanner.scanTokens()
-        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
 
         val actual = parser.parse()
 
         val expected = File(
             statements = listOf(
-                PrintStmt(
-                    expr = BinaryExpr(
-                        left = LiteralExpr(2),
-                        operator = Token(PLUS, lexeme = "+", line = 1),
-                        right = LiteralExpr(4),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 1)),
+                        arguments = listOf(
+                            BinaryExpr(
+                                left = LiteralExpr(2),
+                                operator = Token(PLUS, lexeme = "+", line = 1),
+                                right = LiteralExpr(4),
+                            ),
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
                     ),
                 ),
-                PrintStmt(
-                    expr = BinaryExpr(
-                        left = LiteralExpr("hello "),
-                        operator = Token(PLUS, lexeme = "+", line = 2),
-                        right = LiteralExpr("world"),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 2)),
+                        arguments = listOf(
+                            BinaryExpr(
+                                left = LiteralExpr("hello "),
+                                operator = Token(PLUS, lexeme = "+", line = 2),
+                                right = LiteralExpr("world"),
+                            ),
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 2),
                     ),
                 ),
             ),
@@ -51,13 +62,21 @@ class ParserTest {
         """.trimMargin("|") + "\n"
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
         val tokens = scanner.scanTokens()
-        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
 
         val actual = parser.parse()
 
         val expected = File(
             statements = listOf(
-                PrintStmt(expr = LiteralExpr("hey")),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 1)),
+                        arguments = listOf(
+                            LiteralExpr("hey")
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
+                    ),
+                ),
             ),
         )
 
@@ -71,19 +90,25 @@ class ParserTest {
         """.trimMargin("|") + "\n"
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
         val tokens = scanner.scanTokens()
-        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
 
         val actual = parser.parse()
 
         val expected = File(
             statements = listOf(
-                PrintStmt(
-                    expr = VariableExpr(
-                        name = Token(
-                            type = IDENTIFIER,
-                            lexeme = "a",
-                            line = 1,
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 1)),
+                        arguments = listOf(
+                            VariableExpr(
+                                name = Token(
+                                    type = IDENTIFIER,
+                                    lexeme = "a",
+                                    line = 1,
+                                ),
+                            ),
                         ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
                     ),
                 ),
             ),
@@ -101,24 +126,36 @@ class ParserTest {
 
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
         val tokens = scanner.scanTokens()
-        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
 
         val actual = parser.parse()
 
         val expected = File(
             statements = listOf(
-                PrintStmt(
-                    expr = BinaryExpr(
-                        left = LiteralExpr(2),
-                        operator = Token(PLUS, lexeme = "+", line = 1),
-                        right = LiteralExpr(4),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 1)),
+                        arguments = listOf(
+                            BinaryExpr(
+                                left = LiteralExpr(2),
+                                operator = Token(PLUS, lexeme = "+", line = 1),
+                                right = LiteralExpr(4),
+                            ),
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
                     ),
                 ),
-                PrintStmt(
-                    expr = BinaryExpr(
-                        left = LiteralExpr("hello "),
-                        operator = Token(PLUS, lexeme = "+", line = 2),
-                        right = LiteralExpr("world"),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 2)),
+                        arguments = listOf(
+                            BinaryExpr(
+                                left = LiteralExpr("hello "),
+                                operator = Token(PLUS, lexeme = "+", line = 2),
+                                right = LiteralExpr("world"),
+                            ),
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 2),
                     ),
                 ),
             ),
@@ -137,7 +174,7 @@ class ParserTest {
 
         val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
         val tokens = scanner.scanTokens()
-        val parser = Parser(tokens, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
 
         val actual = parser.parse()
 
@@ -165,4 +202,59 @@ class ParserTest {
         assertEquals(expected, actual)
     }
 
+    @Test
+    fun `function statement`() {
+        val src = """
+        |def foo():
+        |  print("foo called")
+        |  print("yo")
+        |print("ok")
+        """.trimMargin("|") + "\n"
+
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val tokens = scanner.scanTokens()
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
+
+        val actual = parser.parse()
+
+        val expected = File(
+            statements = listOf(
+                DefStmt(
+                    name = Token(IDENTIFIER, lexeme = "foo", line = 1),
+                    params = emptyList(),
+                    body = listOf(
+                        ExprStmt(
+                            expr = CallExpr(
+                                callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 2)),
+                                arguments = listOf(
+                                    LiteralExpr("foo called"),
+                                ),
+                                closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 2),
+                            ),
+                        ),
+                        ExprStmt(
+                            expr = CallExpr(
+                                callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 3)),
+                                arguments = listOf(
+                                    LiteralExpr("yo"),
+                                ),
+                                closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 3),
+                            ),
+                        ),
+                    ),
+                ),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 4)),
+                        arguments = listOf(
+                            LiteralExpr("ok"),
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 4),
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(expected, actual)
+    }
 }

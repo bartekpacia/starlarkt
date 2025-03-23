@@ -2,13 +2,8 @@ package tech.pacia.starlarkt.interpreter
 
 public class Parser(
     private val tokens: List<Token>,
-    private val onError: (errorMessage: String) -> Unit,
+    private val onError: (errorMessage: String, cause: Throwable) -> Unit,
 ) {
-    /**
-     * A sentinel class used to unwind the parser in case it encounters invalid syntax.
-     */
-    private class ParseError(override val message: String) : RuntimeException()
-
     private var current = 0
 
     /**
@@ -18,7 +13,7 @@ public class Parser(
         try {
             return file()
         } catch (err: ParseError) {
-            onError(err.message)
+            onError(err.message, err)
         }
 
         return null
@@ -35,10 +30,36 @@ public class Parser(
     }
 
     private fun statement(): List<Stmt> {
+        if (match(TokenType.DEF)) return listOf(defStmt())
         if (match(TokenType.IF)) return listOf(ifStmt())
-        if (match(TokenType.PRINT)) return listOf(printStmt())
+        if (match(TokenType.RETURN)) return listOf(returnStmt())
+        if (match(TokenType.PASS)) return listOf(PassStmt(previous()))
 
         return simpleStmt()
+    }
+
+    private fun defStmt(): Stmt {
+        consume(TokenType.IDENTIFIER, "Expected function name after 'def'")
+        val name = previous()
+        consume(TokenType.LEFT_PAREN, "Expected '(' after function name")
+        val params = mutableListOf<Token>()
+        if (!check(TokenType.RIGHT_PAREN)) {
+            do {
+                val param = consume(TokenType.IDENTIFIER, "Expected parameter name")
+                params.add(param)
+            } while (match(TokenType.COMMA))
+        }
+        consume(TokenType.RIGHT_PAREN, "Expected ')' after parameter list")
+
+        consume(TokenType.COLON, "Expected ':' after parameter list")
+
+        val body = suite()
+
+        return DefStmt(
+            name = name,
+            params = params,
+            body = body,
+        )
     }
 
     private fun ifStmt(): Stmt {
@@ -64,8 +85,13 @@ public class Parser(
 
             val stmts = mutableListOf<Stmt>()
             while (peek().type != TokenType.DEDENT && peek().type != TokenType.EOF && peek().type != TokenType.NL) {
-                stmts.addAll(statement())
-                consume(TokenType.NL, "Expected newline after statement")
+                val statements = statement()
+                stmts.addAll(statements)
+
+                // Check if the current token is a newline before trying to consume it
+                if (check(TokenType.NL)) {
+                    consume(TokenType.NL, "Expected newline after statement")
+                }
             }
 
             consume(TokenType.DEDENT, "Expected outdent")
@@ -75,11 +101,10 @@ public class Parser(
         return simpleStmt()
     }
 
-    private fun printStmt(): Stmt {
-        consume(TokenType.LEFT_PAREN, "Expected '(' after print")
-        val value = expression()
-        consume(TokenType.RIGHT_PAREN, "Expected ')' after argument to print")
-        return PrintStmt(expr = value)
+    private fun returnStmt(): Stmt {
+        val keyword = previous()
+        val returnValue = if (!check(TokenType.NL)) expression() else null
+        return ReturnStmt(keyword = keyword, value = returnValue)
     }
 
     private fun simpleStmt(): List<Stmt> {
@@ -110,7 +135,7 @@ public class Parser(
                 return AssignStmt(name = expr.name, initializer = value)
             }
 
-            throw createParserError(equals, "Invalid assignment target")
+            throw ParseError(equals, "Invalid assignment target")
         }
 
         return ExprStmt(expr)
@@ -178,10 +203,40 @@ public class Parser(
             val right = expression()
             UnaryExpr(operator, right)
         } else {
-            primary()
+            call()
         }
 
         return expr
+    }
+
+    private fun call(): Expr {
+        var expr = primary()
+        while (true) {
+            if (match(TokenType.LEFT_PAREN)) {
+                expr = finishCall(callee = expr)
+            } else {
+                break
+            }
+        }
+
+        return expr
+    }
+
+    private fun finishCall(callee: Expr): Expr {
+        val args = mutableListOf<Expr>()
+        if (!check(TokenType.RIGHT_PAREN)) {
+            do {
+                args.add(expression())
+            } while (match(TokenType.COMMA))
+        }
+
+        val closingParen = consume(TokenType.RIGHT_PAREN, "Expected ')' after function call argument list")
+
+        return CallExpr(
+            callee = callee,
+            closingParen = closingParen,
+            arguments = args,
+        )
     }
 
     private fun primary(): Expr {
@@ -199,7 +254,7 @@ public class Parser(
             return expr
         }
 
-        throw createParserError(peek(), "Expected expression")
+        throw ParseError(peek(), "Expected expression")
     }
 
     /**
@@ -209,20 +264,7 @@ public class Parser(
      */
     private fun consume(tokenType: TokenType, failMessage: String): Token {
         if (check(tokenType)) return advance()
-        throw createParserError(peek(), failMessage)
-    }
-
-    private fun createParserError(token: Token, message: String): ParseError {
-        // Reports an error at the given token. It shows the token's location and the token itself.
-        val errorMessage = if (token.type == TokenType.EOF) {
-            "Parse error at end: $message"
-        } else {
-            val readableToken = if (token.type == TokenType.NL) "newline"
-            else if (token.type == TokenType.INDENT) "indent"
-            else token.lexeme
-            "Parse error at line ${token.line} at token '$readableToken': $message"
-        }
-        return ParseError(message = errorMessage)
+        throw ParseError(peek(), failMessage)
     }
 
     /**
@@ -241,9 +283,14 @@ public class Parser(
         return false
     }
 
-    private fun check(type: TokenType?): Boolean {
+    /**
+     * Returns `true` if the current token (that we are yet to consume) is of the given [tokenType].
+     *
+     * @see peek
+     */
+    private fun check(tokenType: TokenType?): Boolean {
         if (isAtEnd()) return false
-        return peek().type === type
+        return peek().type === tokenType
     }
 
     /**
@@ -272,5 +319,21 @@ public class Parser(
      */
     private fun previous(): Token {
         return tokens[current - 1]
+    }
+}
+
+/**
+ * A sentinel class used to unwind the parser in case it encounters invalid syntax.
+ */
+internal class ParseError(token: Token, message: String) : RuntimeException() {
+    override val message: String = if (token.type == TokenType.EOF) {
+        "Parse error at end: $message"
+    } else {
+        val readableToken = when (token.type) {
+            TokenType.NL -> "newline"
+            TokenType.INDENT -> "indent"
+            else -> token.lexeme
+        }
+        "Parse error at line ${token.line} at token '$readableToken': $message"
     }
 }

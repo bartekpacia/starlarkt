@@ -1,14 +1,13 @@
 package tech.pacia.starlarkt.interpreter
 
-internal class Environment(private val parent: Environment? = null) {
-
+public class Environment(private val parent: Environment? = null) {
     private val values: MutableMap<String, Any?> = mutableMapOf()
 
-    fun set(name: String, value: Any?) {
+    public fun set(name: String, value: Any?) {
         values[name] = value
     }
 
-    fun get(name: Token): Any? {
+    public fun get(name: Token): Any? {
         if (values.contains(name.lexeme)) {
             return values[name.lexeme]
         }
@@ -28,9 +27,23 @@ public class EvaluatorVisitor(
     private val onOutput: (text: String) -> Unit,
 ) : ExprVisitor<Any?>, StmtVisitor<Unit> {
 
-    private val environment = Environment()
+    public val globals: Environment = Environment()
+    private var environment = globals
 
     private var insidePrintStmt = false
+
+    init {
+        globals.set(
+            name = "print",
+            value = BuiltinFunction("print") { interpreter, actualParameters ->
+                insidePrintStmt = true
+                val valueToPrint = actualParameters.first()
+                onOutput(str(valueToPrint) + "\n")
+                insidePrintStmt = false
+                null
+            },
+        )
+    }
 
     public fun interpret(file: File) {
         try {
@@ -65,7 +78,7 @@ public class EvaluatorVisitor(
             TokenType.SLASH -> {
                 // Slash always results in a Float
                 if (left is Int && right is Int) left.toFloat() / right.toFloat()
-                else if (left is Float && right is Float) left / right.toFloat()
+                else if (left is Float && right is Float) left / right
                 else if (left is Int && right is Float) left / right
                 else if (left is Float && right is Int) left / right.toFloat()
                 else throw RuntimeError(
@@ -159,6 +172,18 @@ public class EvaluatorVisitor(
         }
     }
 
+    override fun visitCallExpr(expr: CallExpr?): Any? {
+        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+
+        val callee = evaluate(expr.callee)
+        if (callee !is StarCallable) {
+            throw RuntimeError(token = expr.closingParen, message = "Can only call functions")
+        }
+
+        val args = expr.arguments.map { evaluate(it) }
+        return callee.call(this, args)
+    }
+
     override fun visitGroupingExpr(expr: GroupingExpr?): Any? {
         if (expr == null) throw RuntimeError(token = null, "expression must not be null")
         return evaluate(expr.expr)
@@ -210,6 +235,18 @@ public class EvaluatorVisitor(
         stmt.accept(this)
     }
 
+    private fun executeBlock(statements: List<Stmt>, environment: Environment) {
+        val previousEnvironment = this.environment
+        try {
+            this.environment = environment
+            for (stmt in statements) {
+                execute(stmt)
+            }
+        } finally {
+            this.environment = previousEnvironment
+        }
+    }
+
     private fun evaluate(expr: Expr?): Any? {
         return expr?.accept(this)
     }
@@ -233,20 +270,51 @@ public class EvaluatorVisitor(
     override fun visitExprStmt(stmt: ExprStmt) {
         val evaluatedValue = evaluate(stmt.expr)
         if (!insidePrintStmt) {
-            onOutput(repr(evaluatedValue) + "\n")
+            val representation = repr(evaluatedValue)
+            if (representation != null) {
+                onOutput(repr(evaluatedValue) + "\n")
+            }
         }
-    }
-
-    override fun visitPrintStmt(stmt: PrintStmt) {
-        insidePrintStmt = true
-        val valueToPrint = evaluate(stmt.expr)
-        onOutput(str(valueToPrint) + "\n")
-        insidePrintStmt = false
     }
 
     override fun visitAssignStmt(stmt: AssignStmt) {
         val value = evaluate(stmt.initializer)
         environment.set(stmt.name.lexeme, value)
+    }
+
+    override fun visitDefStmt(stmt: DefStmt) {
+        val function = object : StarCallable {
+            override fun toString(): String = "<function ${stmt.name.lexeme}>"
+
+            override fun call(
+                interpreter: EvaluatorVisitor,
+                actualParameters: List<Any?>,
+            ): Any? {
+                val formalParameters = stmt.params
+                if (formalParameters.size != actualParameters.size) {
+                    throw RuntimeError(
+                        token = stmt.name,
+                        message = "Function ${stmt.name.lexeme} expects ${formalParameters.size} parameters, got ${actualParameters.size}",
+                    )
+                }
+
+                val newEnvironment = Environment(parent = environment)
+                for ((index, formalParameter) in formalParameters.withIndex()) {
+                    newEnvironment.set(formalParameter.lexeme, actualParameters[index])
+                }
+                try {
+                    interpreter.executeBlock(statements = stmt.body, environment = newEnvironment)
+                } catch (`return`: Return) {
+                    return `return`.value
+                }
+                return null
+            }
+        }
+
+        environment.set(
+            name = stmt.name.lexeme,
+            value = function,
+        )
     }
 
     override fun visitIfStmt(stmt: IfStmt) {
@@ -261,21 +329,30 @@ public class EvaluatorVisitor(
             }
         }
     }
+
+    override fun visitReturnStmt(stmt: ReturnStmt) {
+        val value = if (stmt.value != null) evaluate(stmt.value) else null
+        throw Return(value)
+    }
+
+    override fun visitPassStmt(stmt: PassStmt) {}
 }
 
-public fun repr(value: Any?): String {
-    if (value == null) return "None"
+internal fun repr(value: Any?): String? {
+    if (value == null) return null
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
     if (value is String) return "'$value'"
+    if (value is Boolean) return if (value) "True" else "False"
     return value.toString()
 }
 
-public fun str(value: Any?): String {
+internal fun str(value: Any?): String {
     if (value == null) return "None"
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
     if (value is String) return value
+    if (value is Boolean) return if (value) "True" else "False"
     return value.toString()
 }
 
@@ -283,3 +360,25 @@ public class RuntimeError(
     public val token: Token? = null,
     public override val message: String,
 ) : RuntimeException(message)
+
+/**
+ * Sentinel exception which represents returning from a function call.
+ */
+internal class Return(
+    val value: Any?,
+) : RuntimeException()
+
+internal interface StarCallable {
+    fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any?
+}
+
+public class BuiltinFunction(
+    private val name: String,
+    private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
+) : StarCallable {
+    override fun toString(): String = "<built-in function $name>"
+
+    override fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any? {
+        return implementation(interpreter, actualParameters)
+    }
+}

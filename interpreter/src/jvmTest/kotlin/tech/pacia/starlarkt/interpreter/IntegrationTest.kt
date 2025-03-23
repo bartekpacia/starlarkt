@@ -2,8 +2,8 @@ package tech.pacia.starlarkt.interpreter
 
 import kotlinx.io.files.Path
 import org.junit.Rule
-import org.junit.Test
 import org.junit.rules.TestName
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -15,27 +15,25 @@ abstract class BaseIntegrationTest {
 
     fun doTest() {
         val testFilePath = Path("/samples", testDataPath.toString(), "${testName.methodName}.star")
-        val content = this::class.java.getResourceAsStream(testFilePath.toString())
-            ?.bufferedReader()
-            ?.use { it.readText() }
+        val content =
+            this::class.java.getResourceAsStream(testFilePath.toString())?.bufferedReader()?.use { it.readText() }
 
         if (content == null) throw IllegalStateException("File not found: $testFilePath")
 
         var expectedLexicalError = ""
         var expectedSyntaxError = ""
         var expectedRuntimeError = ""
-        val expectedOutput = content.split('\n')
-            .filter { line -> line.startsWith('#') }
-            .map { line -> line.removePrefix("# ") }
-            .onEach { line ->
-                if (line.startsWith("lexical-error")) {
-                    expectedLexicalError += line.substringAfter(": ")
-                } else if (line.startsWith("syntax-error")) {
-                    expectedSyntaxError += line.substringAfter(": ")
-                } else if (line.startsWith("runtime-error")) {
-                    expectedRuntimeError += line.substringAfter(": ")
-                }
-            }.joinToString("\n") { line -> line.substringAfter(": ") }
+        val expectedOutput =
+            content.split('\n').filter { line -> line.startsWith('#') }.map { line -> line.removePrefix("# ") }
+                .onEach { line ->
+                    if (line.startsWith("lexical-error")) {
+                        expectedLexicalError += line.substringAfter(": ")
+                    } else if (line.startsWith("syntax-error")) {
+                        expectedSyntaxError += line.substringAfter(": ")
+                    } else if (line.startsWith("runtime-error")) {
+                        expectedRuntimeError += line.substringAfter(": ")
+                    }
+                }.joinToString("\n") { line -> line.substringAfter(": ") }
 
         val scanner = Scanner(
             src = content,
@@ -52,7 +50,7 @@ abstract class BaseIntegrationTest {
         val tokens = scan()
         val parser = Parser(
             tokens = tokens,
-            onError = { errorMessage -> throw AssertionError(errorMessage) },
+            onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) },
         )
         val parse: () -> File? = { parser.parse() }
 
@@ -138,6 +136,9 @@ class IntegrationTest : BaseIntegrationTest() {
     fun expr_13_runtime_err() = doTest()
 
     @Test
+    fun illegal_token() = doTest()
+
+    @Test
     fun int_compare_1() = doTest()
 
     @Test
@@ -156,6 +157,9 @@ class IntegrationTest : BaseIntegrationTest() {
     fun print_multiple() = doTest()
 
     @Test
+    fun print_multiple_same_line() = doTest()
+
+    @Test
     fun print_quote_double() = doTest()
 
     @Test
@@ -166,6 +170,9 @@ class IntegrationTest : BaseIntegrationTest() {
 
     @Test
     fun str_multiply() = doTest()
+
+    @Test
+    fun str_unfinished() = doTest()
 }
 
 /**
@@ -180,6 +187,9 @@ class IndentsTest : BaseIntegrationTest() {
 
     @Test
     fun broken_unexpected_indent() = doTest()
+
+    @Test
+    fun pass() = doTest()
 
     @Test
     fun tabs_and_spaces_mixed() = doTest()
@@ -199,4 +209,44 @@ class IfTest : BaseIntegrationTest() {
 
     @Test
     fun single_if_str() = doTest()
+}
+
+class CallTest : BaseIntegrationTest() {
+    override val testDataPath = Path("call")
+
+    @Test
+    fun call_1() = doTest()
+
+    @Test
+    fun call_2() = doTest()
+
+    @Test
+    fun call_3() = doTest()
+
+    @Test
+    fun call_4() = doTest()
+
+    @Test
+    fun call_5_arg() = doTest()
+
+    @Test
+    fun call_6_args_too_few() = doTest()
+
+    @Test
+    fun call_7_args_too_many() = doTest()
+
+    @Test
+    fun call_fibonacci() = doTest()
+
+    @Test
+    fun call_string() = doTest()
+
+    @Test
+    fun function_to_string_1() = doTest()
+
+    @Test
+    fun function_to_string_2() = doTest()
+
+    @Test
+    fun functions_compare() = doTest()
 }

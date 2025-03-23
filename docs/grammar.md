@@ -26,6 +26,8 @@ New grammar:
 ```renderscript
 File        = (Statement | "\n")* eof .
 Statement   = (IfStmt | SimpleStmt | PrintStmt ) .
+DefStmt     = "def" identifier "(" (Parameters (",")? )? ")" ":" BlockStmt .
+Parameters  = Parameter ("," Parameter)*
 IfStmt      = "if" Expression ":" BlockStmt .
 BlockStmt   = "\n" ident Statement 
 PrintStmt   = "print" "(" Expression ")" "\n" . # hacky hacky!
@@ -42,9 +44,10 @@ Equality    = Comparison ( ( "!=" | "==" ) Comparison )* .
 Comparison  = Term ( ( ">" | ">=" | "<" | "<=" ) Term )* .
 Term        = Factor ( ( "-" | "+" ) Factor )* .
 Factor      = Unary ( ( "/" | "*" ) Unary )* .
-Unary       = ( "-" | "not" ) Expression
-            | Primary ;
-Primary     = INT | FLOAT | STRING | IDENT | "(" Expression ")" ; 
+Unary       = ( "-" | "not" ) Unary
+            | Call ;
+Call        = Primary ( "(" arguments? ")" | Expression ;
+Primary     = INT | FLOAT | STRING | IDENT | "(" Expression ")" ;
 ```
 
 Starlark's grammar says:

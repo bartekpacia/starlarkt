@@ -1,16 +1,19 @@
 package tech.pacia.starlarkt.interpreter
 
+public data class File(
+    public val statements: List<Stmt>,
+)
+
+//region Expressions
+
 public interface ExprVisitor<R> {
     public fun visitBinaryExpr(expr: BinaryExpr?): R
+    public fun visitCallExpr(expr: CallExpr?): R
     public fun visitGroupingExpr(expr: GroupingExpr?): R
     public fun visitLiteralExpr(expr: LiteralExpr?): R
     public fun visitUnaryExpr(expr: UnaryExpr?): R
     public fun visitVariableExpr(expr: VariableExpr?): R
 }
-
-public data class File(
-    public val statements: List<Stmt>,
-)
 
 public abstract class Expr {
     public abstract fun <R> accept(visitor: ExprVisitor<R>): R
@@ -23,6 +26,16 @@ public data class BinaryExpr(
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitBinaryExpr(this)
+    }
+}
+
+public data class CallExpr(
+    public val callee: Expr,
+    public val closingParen: Token,
+    public val arguments: List<Expr>,
+) : Expr() {
+    override fun <R> accept(visitor: ExprVisitor<R>): R {
+        return visitor.visitCallExpr(this)
     }
 }
 
@@ -51,7 +64,7 @@ public data class UnaryExpr(
     }
 }
 
-// TODO(bartekpacia): Rename to VariableRefExpr, or IdentifierRefExpr?
+// TODO: Rename to VariableRefExpr, or IdentifierRefExpr?
 public data class VariableExpr(
     public var name: Token,
 ) : Expr() {
@@ -60,15 +73,34 @@ public data class VariableExpr(
     }
 }
 
+//endregion
+
+//region Statements
+
 public interface StmtVisitor<R> {
     public fun visitExprStmt(stmt: ExprStmt): R
-    public fun visitPrintStmt(stmt: PrintStmt): R
     public fun visitAssignStmt(stmt: AssignStmt): R
+    public fun visitDefStmt(stmt: DefStmt): R
     public fun visitIfStmt(stmt: IfStmt): R
+    public fun visitReturnStmt(stmt: ReturnStmt): R
+    public fun visitPassStmt(stmt: PassStmt): R
 }
 
 public abstract class Stmt {
     public abstract fun <R> accept(visitor: StmtVisitor<R>): R
+}
+
+/**
+ * See [Function definitions](https://github.com/google/starlark-go/blob/master/doc/spec.md#function-definitions).
+ */
+public data class DefStmt(
+    public val name: Token,
+    public val params: List<Token>,
+    public val body: List<Stmt>,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitDefStmt(this)
+    }
 }
 
 public data class IfStmt(
@@ -99,10 +131,22 @@ public data class ExprStmt(
     }
 }
 
-public data class PrintStmt(
-    public var expr: Expr,
+public data class ReturnStmt(
+    public val keyword: Token,
+    public val value: Expr?,
 ) : Stmt() {
     override fun <R> accept(visitor: StmtVisitor<R>): R {
-        return visitor.visitPrintStmt(this)
+        return visitor.visitReturnStmt(this)
     }
 }
+
+public data class PassStmt(
+    public val keyword: Token,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitPassStmt(this)
+    }
+}
+
+
+//endregion

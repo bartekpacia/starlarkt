@@ -1,9 +1,11 @@
 package tech.pacia.starlarkt.app
 
+import kotlinx.datetime.Clock
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
+import tech.pacia.starlarkt.interpreter.BuiltinFunction
 import tech.pacia.starlarkt.interpreter.EvaluatorVisitor
 import tech.pacia.starlarkt.interpreter.Parser
 import tech.pacia.starlarkt.interpreter.Scanner
@@ -53,14 +55,13 @@ private fun run(src: String) {
 
     val parser = Parser(
         tokens = tokens,
-        onError = { message: String ->
+        onError = { message: String, _ ->
             println(message)
             hadError = true
-        }
+        },
     )
     val program = parser.parse()
     if (hadError) {
-        println("had error")
         return
     }
     if (program == null) throw IllegalStateException("hadError = false but parser returned null. Something is not right.")
@@ -71,6 +72,14 @@ private fun run(src: String) {
             hadError = true
         },
         onOutput = ::print,
+    )
+    evaluator.globals.set(
+        name = "time", value = BuiltinFunction(
+            name = "time",
+            implementation = { _, _ ->
+                Clock.System.now().epochSeconds
+            },
+        )
     )
 
     evaluator.interpret(program)
