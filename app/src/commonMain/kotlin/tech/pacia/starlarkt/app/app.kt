@@ -56,7 +56,7 @@ private fun run(src: String) {
         onError = { message: String, _ ->
             println(message)
             hadError = true
-        }
+        },
     )
     val program = parser.parse()
     if (hadError) {

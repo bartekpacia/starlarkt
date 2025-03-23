@@ -333,6 +333,7 @@ internal fun repr(value: Any?): String? {
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
     if (value is String) return "'$value'"
+    if (value is Boolean) return if (value) "True" else "False"
     return value.toString()
 }
 
@@ -341,6 +342,7 @@ internal fun str(value: Any?): String {
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
     if (value is String) return value
+    if (value is Boolean) return if (value) "True" else "False"
     return value.toString()
 }
 
