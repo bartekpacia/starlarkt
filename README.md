@@ -8,10 +8,19 @@ Implementation of Starlark in pure Kotlin.
 >
 > – Starlark spec
 
-## Objectives
+## Goals
 
 - works
-- proper Kotlin Multiplatform (no JVM dependencies)
+- passes upstream test suite even
+- pure Kotlin Multiplatform (no dependency on the JVM)
+- simplicity of implementation
+
+## Non-goals
+
+- performance
+
+  starlarkt is a tree-walk interpreter, and let's keep it this way.
+  [The Go implementation of Starlark is a bytecode virtual machine](https://github.com/google/starlark-go/blob/master/internal/compile/compile.go).
 
 ## Resources
 
