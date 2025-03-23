@@ -65,7 +65,7 @@ public class EvaluatorVisitor(
             TokenType.SLASH -> {
                 // Slash always results in a Float
                 if (left is Int && right is Int) left.toFloat() / right.toFloat()
-                else if (left is Float && right is Float) left / right.toFloat()
+                else if (left is Float && right is Float) left / right
                 else if (left is Int && right is Float) left / right
                 else if (left is Float && right is Int) left / right.toFloat()
                 else throw RuntimeError(

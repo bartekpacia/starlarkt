@@ -159,6 +159,10 @@ class IntegrationTest : BaseIntegrationTest() {
     @Test
     fun print_multiple() = doTest()
 
+    @Ignore
+    @Test
+    fun print_multiple_same_line() = doTest()
+
     @Test
     fun print_quote_double() = doTest()
 

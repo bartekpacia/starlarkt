@@ -64,7 +64,7 @@ public data class UnaryExpr(
     }
 }
 
-// TODO(bartekpacia): Rename to VariableRefExpr, or IdentifierRefExpr?
+// TODO: Rename to VariableRefExpr, or IdentifierRefExpr?
 public data class VariableExpr(
     public var name: Token,
 ) : Expr() {
