@@ -2,6 +2,7 @@ package tech.pacia.starlarkt.interpreter
 
 import tech.pacia.starlarkt.interpreter.TokenType.IDENTIFIER
 import tech.pacia.starlarkt.interpreter.TokenType.PLUS
+import tech.pacia.starlarkt.interpreter.TokenType.RIGHT_PAREN
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -22,24 +23,38 @@ class ParserTest {
 
         val expected = File(
             statements = listOf(
-                PrintStmt(
-                    expr = BinaryExpr(
-                        left = LiteralExpr(2),
-                        operator = Token(PLUS, lexeme = "+", line = 1),
-                        right = LiteralExpr(4),
-                    ),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 1)),
+                        arguments = listOf(
+                            BinaryExpr(
+                                left = LiteralExpr(2),
+                                operator = Token(PLUS, lexeme = "+", line = 1),
+                                right = LiteralExpr(4),
+                            ),
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
+                    )
                 ),
-                PrintStmt(
-                    expr = BinaryExpr(
-                        left = LiteralExpr("hello "),
-                        operator = Token(PLUS, lexeme = "+", line = 2),
-                        right = LiteralExpr("world"),
-                    ),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 2)),
+                        arguments = listOf(
+                            BinaryExpr(
+                                left = LiteralExpr("hello "),
+                                operator = Token(PLUS, lexeme = "+", line = 2),
+                                right = LiteralExpr("world"),
+                            ),
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 2),
+                    )
                 ),
             ),
         )
 
-        assertEquals(expected, actual)
+        assertEquals(
+            expected, actual
+        )
     }
 
     @Test
@@ -57,7 +72,15 @@ class ParserTest {
 
         val expected = File(
             statements = listOf(
-                PrintStmt(expr = LiteralExpr("hey")),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 1)),
+                        arguments = listOf(
+                            LiteralExpr("hey")
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
+                    )
+                ),
             ),
         )
 
@@ -77,14 +100,20 @@ class ParserTest {
 
         val expected = File(
             statements = listOf(
-                PrintStmt(
-                    expr = VariableExpr(
-                        name = Token(
-                            type = IDENTIFIER,
-                            lexeme = "a",
-                            line = 1,
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 1)),
+                        arguments = listOf(
+                            VariableExpr(
+                                name = Token(
+                                    type = IDENTIFIER,
+                                    lexeme = "a",
+                                    line = 1,
+                                ),
+                            )
                         ),
-                    ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
+                    )
                 ),
             ),
         )
@@ -107,19 +136,31 @@ class ParserTest {
 
         val expected = File(
             statements = listOf(
-                PrintStmt(
-                    expr = BinaryExpr(
-                        left = LiteralExpr(2),
-                        operator = Token(PLUS, lexeme = "+", line = 1),
-                        right = LiteralExpr(4),
-                    ),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 1)),
+                        arguments = listOf(
+                            BinaryExpr(
+                                left = LiteralExpr(2),
+                                operator = Token(PLUS, lexeme = "+", line = 1),
+                                right = LiteralExpr(4),
+                            ),
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 1),
+                    )
                 ),
-                PrintStmt(
-                    expr = BinaryExpr(
-                        left = LiteralExpr("hello "),
-                        operator = Token(PLUS, lexeme = "+", line = 2),
-                        right = LiteralExpr("world"),
-                    ),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 2)),
+                        arguments = listOf(
+                            BinaryExpr(
+                                left = LiteralExpr("hello "),
+                                operator = Token(PLUS, lexeme = "+", line = 2),
+                                right = LiteralExpr("world"),
+                            ),
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 2),
+                    )
                 ),
             ),
         )
@@ -186,11 +227,35 @@ class ParserTest {
                     name = Token(IDENTIFIER, lexeme = "foo", line = 1),
                     params = emptyList(),
                     body = listOf(
-                        PrintStmt(expr = LiteralExpr("foo called")),
-                        PrintStmt(expr = LiteralExpr("yo")),
+                        ExprStmt(
+                            expr = CallExpr(
+                                callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 2)),
+                                arguments = listOf(
+                                    LiteralExpr("foo called")
+                                ),
+                                closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 2),
+                            )
+                        ),
+                        ExprStmt(
+                            expr = CallExpr(
+                                callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 3)),
+                                arguments = listOf(
+                                    LiteralExpr("yo")
+                                ),
+                                closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 3),
+                            )
+                        ),
                     ),
                 ),
-                PrintStmt(expr = LiteralExpr("ok")),
+                ExprStmt(
+                    expr = CallExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "print", line = 4)),
+                        arguments = listOf(
+                            LiteralExpr("ok")
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 4),
+                    )
+                ),
             ),
         )
 

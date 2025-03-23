@@ -79,7 +79,6 @@ public data class VariableExpr(
 
 public interface StmtVisitor<R> {
     public fun visitExprStmt(stmt: ExprStmt): R
-    public fun visitPrintStmt(stmt: PrintStmt): R
     public fun visitAssignStmt(stmt: AssignStmt): R
     public fun visitDefStmt(stmt: DefStmt): R
     public fun visitReturnStmt(stmt: ReturnStmt): R
@@ -125,14 +124,6 @@ public data class ExprStmt(
 ) : Stmt() {
     override fun <R> accept(visitor: StmtVisitor<R>): R {
         return visitor.visitExprStmt(this)
-    }
-}
-
-public data class PrintStmt(
-    public var expr: Expr,
-) : Stmt() {
-    override fun <R> accept(visitor: StmtVisitor<R>): R {
-        return visitor.visitPrintStmt(this)
     }
 }
 

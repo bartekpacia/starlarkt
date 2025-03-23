@@ -32,7 +32,6 @@ public class Parser(
     private fun statement(): List<Stmt> {
         if (match(TokenType.DEF)) return listOf(defStmt())
         if (match(TokenType.IF)) return listOf(ifStmt())
-        if (match(TokenType.PRINT)) return listOf(printStmt())
         if (match(TokenType.RETURN)) return listOf(returnStmt())
 
         return simpleStmt()
@@ -99,13 +98,6 @@ public class Parser(
         }
 
         return simpleStmt()
-    }
-
-    private fun printStmt(): Stmt {
-        consume(TokenType.LEFT_PAREN, "Expected '(' after print")
-        val value = expression()
-        consume(TokenType.RIGHT_PAREN, "Expected ')' after argument to print")
-        return PrintStmt(expr = value)
     }
 
     private fun returnStmt(): Stmt {
@@ -220,7 +212,7 @@ public class Parser(
         var expr = primary()
         while (true) {
             if (match(TokenType.LEFT_PAREN)) {
-                expr = finishCall(expr)
+                expr = finishCall(callee = expr)
             } else {
                 break
             }

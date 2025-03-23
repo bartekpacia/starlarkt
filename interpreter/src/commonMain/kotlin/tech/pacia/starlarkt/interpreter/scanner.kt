@@ -24,7 +24,7 @@ public enum class TokenType {
     INT, FLOAT, STRING, IDENTIFIER,
 
     // Keywords
-    AND, BREAK, CONTINUE, DEF, ELIF, ELSE, FOR, IF, IN, LAMBDA, LOAD, NOT, OR, PASS, RETURN, WHILE, PRINT,
+    AND, BREAK, CONTINUE, DEF, ELIF, ELSE, FOR, IF, IN, LAMBDA, LOAD, NOT, OR, PASS, RETURN, WHILE,
 
     INDENT, DEDENT, EOF,
 }
@@ -72,7 +72,6 @@ private val keywords: Map<String, TokenType> = mapOf(
     "pass" to TokenType.PASS,
     "return" to TokenType.RETURN,
     "while" to TokenType.WHILE, // see some discussion about while loops in #4
-    "print" to TokenType.PRINT, // TODO: remove this hack. print should not be special
     // None, True, and False are identifiers, not keywords (and they can be reassigned)
 )
 

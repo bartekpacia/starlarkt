@@ -1,14 +1,13 @@
 package tech.pacia.starlarkt.interpreter
 
-internal class Environment(private val parent: Environment? = null) {
-
+public class Environment(private val parent: Environment? = null) {
     private val values: MutableMap<String, Any?> = mutableMapOf()
 
-    fun set(name: String, value: Any?) {
+    public fun set(name: String, value: Any?) {
         values[name] = value
     }
 
-    fun get(name: Token): Any? {
+    public fun get(name: Token): Any? {
         if (values.contains(name.lexeme)) {
             return values[name.lexeme]
         }
@@ -28,9 +27,25 @@ public class EvaluatorVisitor(
     private val onOutput: (text: String) -> Unit,
 ) : ExprVisitor<Any?>, StmtVisitor<Unit> {
 
-    private var environment = Environment()
+    public val globals: Environment = Environment()
+    private var environment = globals
 
     private var insidePrintStmt = false
+
+    init {
+        globals.set("print", object : StarCallable {
+            override fun call(
+                interpreter: EvaluatorVisitor,
+                args: List<Any?>,
+            ): Any? {
+                insidePrintStmt = true
+                val valueToPrint = args.first()
+                onOutput(str(valueToPrint) + "\n")
+                insidePrintStmt = false
+                return null
+            }
+        })
+    }
 
     public fun interpret(file: File) {
         try {
@@ -262,13 +277,6 @@ public class EvaluatorVisitor(
                 onOutput(repr(evaluatedValue) + "\n")
             }
         }
-    }
-
-    override fun visitPrintStmt(stmt: PrintStmt) {
-        insidePrintStmt = true
-        val valueToPrint = evaluate(stmt.expr)
-        onOutput(str(valueToPrint) + "\n")
-        insidePrintStmt = false
     }
 
     override fun visitAssignStmt(stmt: AssignStmt) {

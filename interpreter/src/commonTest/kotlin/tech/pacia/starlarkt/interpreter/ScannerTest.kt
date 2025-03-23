@@ -13,7 +13,6 @@ import tech.pacia.starlarkt.interpreter.TokenType.LEFT_PAREN
 import tech.pacia.starlarkt.interpreter.TokenType.NL
 import tech.pacia.starlarkt.interpreter.TokenType.NOT
 import tech.pacia.starlarkt.interpreter.TokenType.PLUS
-import tech.pacia.starlarkt.interpreter.TokenType.PRINT
 import tech.pacia.starlarkt.interpreter.TokenType.RIGHT_PAREN
 import tech.pacia.starlarkt.interpreter.TokenType.STRING
 import kotlin.test.Test
@@ -42,7 +41,7 @@ class ScannerTest {
     fun `simple print`() {
         val src = "print('hey')\n"
         val expected = listOf(
-            Token(PRINT, lexeme = "print", line = 1),
+            Token(IDENTIFIER, lexeme = "print", line = 1),
             Token(LEFT_PAREN, lexeme = "(", line = 1),
             Token(STRING, lexeme = "'hey'", literal = "hey", line = 1),
             Token(RIGHT_PAREN, lexeme = ")", line = 1),
@@ -85,7 +84,7 @@ class ScannerTest {
         |# hello
         """.trimMargin("|") + "\n"
         val expected = listOf(
-            Token(PRINT, lexeme = "print", line = 1),
+            Token(IDENTIFIER, lexeme = "print", line = 1),
             Token(LEFT_PAREN, lexeme = "(", line = 1),
             Token(STRING, lexeme = "'hey'", literal = "hey", line = 1),
             Token(RIGHT_PAREN, lexeme = ")", line = 1),
@@ -159,14 +158,14 @@ class ScannerTest {
             Token(NL, lexeme = "\n", line = 2),
 
             Token(INDENT, lexeme = "    ", line = 3),
-            Token(PRINT, lexeme = "print", line = 3),
+            Token(IDENTIFIER, lexeme = "print", line = 3),
             Token(LEFT_PAREN, lexeme = "(", line = 3),
             Token(STRING, lexeme = "'a is one'", literal = "a is one", line = 3),
             Token(RIGHT_PAREN, lexeme = ")", line = 3),
             Token(NL, lexeme = "\n", line = 3),
 
             Token(DEDENT, lexeme = "", line = 4),
-            Token(PRINT, lexeme = "print", line = 4),
+            Token(IDENTIFIER, lexeme = "print", line = 4),
             Token(LEFT_PAREN, lexeme = "(", line = 4),
             Token(STRING, lexeme = "'done'", literal = "done", line = 4),
             Token(RIGHT_PAREN, lexeme = ")", line = 4),
@@ -179,7 +178,7 @@ class ScannerTest {
             Token(NL, lexeme = "\n", line = 5),
 
             Token(INDENT, lexeme = "    ", line = 6),
-            Token(PRINT, lexeme = "print", line = 6),
+            Token(IDENTIFIER, lexeme = "print", line = 6),
             Token(LEFT_PAREN, lexeme = "(", line = 6),
             Token(STRING, lexeme = "'a is not one'", literal = "a is not one", line = 6),
             Token(RIGHT_PAREN, lexeme = ")", line = 6),
@@ -220,7 +219,7 @@ class ScannerTest {
             Token(NL, lexeme = "\n", line = 2),
 
             Token(INDENT, lexeme = "    ", line = 3),
-            Token(PRINT, lexeme = "print", line = 3),
+            Token(IDENTIFIER, lexeme = "print", line = 3),
             Token(LEFT_PAREN, lexeme = "(", line = 3),
             Token(STRING, lexeme = "'a is truthy'", literal = "a is truthy", line = 3),
             Token(RIGHT_PAREN, lexeme = ")", line = 3),
@@ -234,7 +233,7 @@ class ScannerTest {
             Token(NL, lexeme = "\n", line = 4),
 
             Token(INDENT, lexeme = "    ", line = 5),
-            Token(PRINT, lexeme = "print", line = 5),
+            Token(IDENTIFIER, lexeme = "print", line = 5),
             Token(LEFT_PAREN, lexeme = "(", line = 5),
             Token(STRING, lexeme = "'a is two'", literal = "a is two", line = 5),
             Token(RIGHT_PAREN, lexeme = ")", line = 5),
@@ -242,7 +241,7 @@ class ScannerTest {
 
             Token(DEDENT, lexeme = "", line = 8),
             Token(DEDENT, lexeme = "", line = 8),
-            Token(PRINT, lexeme = "print", line = 8),
+            Token(IDENTIFIER, lexeme = "print", line = 8),
             Token(LEFT_PAREN, lexeme = "(", line = 8),
             Token(STRING, lexeme = "'done'", literal = "done", line = 8),
             Token(RIGHT_PAREN, lexeme = ")", line = 8),
