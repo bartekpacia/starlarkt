@@ -81,14 +81,18 @@ public interface StmtVisitor<R> {
     public fun visitExprStmt(stmt: ExprStmt): R
     public fun visitAssignStmt(stmt: AssignStmt): R
     public fun visitDefStmt(stmt: DefStmt): R
-    public fun visitReturnStmt(stmt: ReturnStmt): R
     public fun visitIfStmt(stmt: IfStmt): R
+    public fun visitReturnStmt(stmt: ReturnStmt): R
+    public fun visitPassStmt(stmt: PassStmt): R
 }
 
 public abstract class Stmt {
     public abstract fun <R> accept(visitor: StmtVisitor<R>): R
 }
 
+/**
+ * See [Function definitions](https://github.com/google/starlark-go/blob/master/doc/spec.md#function-definitions).
+ */
 public data class DefStmt(
     public val name: Token,
     public val params: List<Token>,
@@ -133,6 +137,14 @@ public data class ReturnStmt(
 ) : Stmt() {
     override fun <R> accept(visitor: StmtVisitor<R>): R {
         return visitor.visitReturnStmt(this)
+    }
+}
+
+public data class PassStmt(
+    public val keyword: Token,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitPassStmt(this)
     }
 }
 

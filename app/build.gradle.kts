@@ -38,6 +38,7 @@ kotlin {
                 implementation(projects.interpreter)
 
                 implementation(libs.kotlinx.io)
+                implementation(libs.kotlinx.datetime)
             }
         }
 

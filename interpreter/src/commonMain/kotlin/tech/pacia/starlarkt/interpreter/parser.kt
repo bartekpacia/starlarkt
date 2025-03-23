@@ -33,6 +33,7 @@ public class Parser(
         if (match(TokenType.DEF)) return listOf(defStmt())
         if (match(TokenType.IF)) return listOf(ifStmt())
         if (match(TokenType.RETURN)) return listOf(returnStmt())
+        if (match(TokenType.PASS)) return listOf(PassStmt(previous()))
 
         return simpleStmt()
     }

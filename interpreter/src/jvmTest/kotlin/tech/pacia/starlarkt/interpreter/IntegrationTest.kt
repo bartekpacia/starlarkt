@@ -189,6 +189,9 @@ class IndentsTest : BaseIntegrationTest() {
     fun broken_unexpected_indent() = doTest()
 
     @Test
+    fun pass() = doTest()
+
+    @Test
     fun tabs_and_spaces_mixed() = doTest()
 }
 
@@ -237,4 +240,13 @@ class CallTest : BaseIntegrationTest() {
 
     @Test
     fun call_string() = doTest()
+
+    @Test
+    fun function_to_string_1() = doTest()
+
+    @Test
+    fun function_to_string_2() = doTest()
+
+    @Test
+    fun functions_compare() = doTest()
 }

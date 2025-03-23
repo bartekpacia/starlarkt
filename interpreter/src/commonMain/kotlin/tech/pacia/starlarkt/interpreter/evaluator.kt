@@ -33,18 +33,16 @@ public class EvaluatorVisitor(
     private var insidePrintStmt = false
 
     init {
-        globals.set("print", object : StarCallable {
-            override fun call(
-                interpreter: EvaluatorVisitor,
-                actualParameters: List<Any?>,
-            ): Any? {
+        globals.set(
+            name = "print",
+            value = BuiltinFunction("print") { interpreter, actualParameters ->
                 insidePrintStmt = true
                 val valueToPrint = actualParameters.first()
                 onOutput(str(valueToPrint) + "\n")
                 insidePrintStmt = false
-                return null
-            }
-        })
+                null
+            },
+        )
     }
 
     public fun interpret(file: File) {
@@ -286,6 +284,8 @@ public class EvaluatorVisitor(
 
     override fun visitDefStmt(stmt: DefStmt) {
         val function = object : StarCallable {
+            override fun toString(): String = "<function ${stmt.name.lexeme}>"
+
             override fun call(
                 interpreter: EvaluatorVisitor,
                 actualParameters: List<Any?>,
@@ -334,6 +334,8 @@ public class EvaluatorVisitor(
         val value = if (stmt.value != null) evaluate(stmt.value) else null
         throw Return(value)
     }
+
+    override fun visitPassStmt(stmt: PassStmt) {}
 }
 
 internal fun repr(value: Any?): String? {
@@ -362,10 +364,21 @@ public class RuntimeError(
 /**
  * Sentinel exception which represents returning from a function call.
  */
-public class Return(
-    public val value: Any?,
+internal class Return(
+    val value: Any?,
 ) : RuntimeException()
 
 internal interface StarCallable {
     fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any?
+}
+
+public class BuiltinFunction(
+    private val name: String,
+    private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
+) : StarCallable {
+    override fun toString(): String = "<built-in function $name>"
+
+    override fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any? {
+        return implementation(interpreter, actualParameters)
+    }
 }
