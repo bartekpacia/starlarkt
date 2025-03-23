@@ -21,5 +21,14 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - name: Run tests
-        run: ./gradlew :interpreter:check
+      - name: Run tests (native)
+        run: ./gradlew :interpreter:linuxX64Test
+
+      - name: Run tests (JVM)
+        run: ./gradlew :interpreter:jvmTest
+
+      - name: Build executable (native)
+        run: ./gradlew :app:installDist
+
+      - name: Build executable (JVM)
+        run: ./gradlew :app:installJvmDist
