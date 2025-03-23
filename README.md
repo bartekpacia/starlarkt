@@ -48,7 +48,7 @@ Yes, the useful info is kinda all over the place.
 
 ## Development
 
-## Native executable
+### Native executable
 
 Build a native executable (here, Apple Silicon):
 
