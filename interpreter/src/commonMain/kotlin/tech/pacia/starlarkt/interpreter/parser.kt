@@ -4,11 +4,6 @@ public class Parser(
     private val tokens: List<Token>,
     private val onError: (errorMessage: String, cause: Throwable) -> Unit,
 ) {
-    /**
-     * A sentinel class used to unwind the parser in case it encounters invalid syntax.
-     */
-    private class ParseError(override val message: String) : RuntimeException()
-
     private var current = 0
 
     /**
@@ -90,8 +85,13 @@ public class Parser(
 
             val stmts = mutableListOf<Stmt>()
             while (peek().type != TokenType.DEDENT && peek().type != TokenType.EOF && peek().type != TokenType.NL) {
-                stmts.addAll(statement())
-                consume(TokenType.NL, "Expected newline after statement")
+                val statements = statement()
+                stmts.addAll(statements)
+
+                // Check if the current token is a newline before trying to consume it
+                if (check(TokenType.NL)) {
+                    consume(TokenType.NL, "Expected newline after statement")
+                }
             }
 
             consume(TokenType.DEDENT, "Expected outdent")
@@ -142,7 +142,7 @@ public class Parser(
                 return AssignStmt(name = expr.name, initializer = value)
             }
 
-            throw createParserError(equals, "Invalid assignment target")
+            throw ParseError(equals, "Invalid assignment target")
         }
 
         return ExprStmt(expr)
@@ -261,7 +261,7 @@ public class Parser(
             return expr
         }
 
-        throw createParserError(peek(), "Expected expression")
+        throw ParseError(peek(), "Expected expression")
     }
 
     /**
@@ -271,20 +271,7 @@ public class Parser(
      */
     private fun consume(tokenType: TokenType, failMessage: String): Token {
         if (check(tokenType)) return advance()
-        throw createParserError(peek(), failMessage)
-    }
-
-    private fun createParserError(token: Token, message: String): ParseError {
-        // Reports an error at the given token. It shows the token's location and the token itself.
-        val errorMessage = if (token.type == TokenType.EOF) {
-            "Parse error at end: $message"
-        } else {
-            val readableToken = if (token.type == TokenType.NL) "newline"
-            else if (token.type == TokenType.INDENT) "indent"
-            else token.lexeme
-            "Parse error at line ${token.line} at token '$readableToken': $message"
-        }
-        return ParseError(message = errorMessage)
+        throw ParseError(peek(), failMessage)
     }
 
     /**
@@ -339,5 +326,21 @@ public class Parser(
      */
     private fun previous(): Token {
         return tokens[current - 1]
+    }
+}
+
+/**
+ * A sentinel class used to unwind the parser in case it encounters invalid syntax.
+ */
+internal class ParseError(token: Token, message: String) : RuntimeException() {
+    override val message: String = if (token.type == TokenType.EOF) {
+        "Parse error at end: $message"
+    } else {
+        val readableToken = when (token.type) {
+            TokenType.NL -> "newline"
+            TokenType.INDENT -> "indent"
+            else -> token.lexeme
+        }
+        "Parse error at line ${token.line} at token '$readableToken': $message"
     }
 }

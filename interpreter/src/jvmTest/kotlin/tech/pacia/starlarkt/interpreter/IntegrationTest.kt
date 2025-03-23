@@ -2,8 +2,9 @@ package tech.pacia.starlarkt.interpreter
 
 import kotlinx.io.files.Path
 import org.junit.Rule
-import org.junit.Test
 import org.junit.rules.TestName
+import kotlin.test.Ignore
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
