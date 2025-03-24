@@ -323,10 +323,21 @@ public class EvaluatorVisitor(
             for (stmt in stmt.thenBranch) {
                 execute(stmt)
             }
-        } else {
-            for (stmt in stmt.elseBranch ?: emptyList()) {
-                execute(stmt)
+            return
+        }
+
+        for ((condition, branch) in stmt.elifBranches) {
+            val evalResult = evaluate(condition)
+            if (isTruthy(evalResult)) {
+                for (stmt in branch) {
+                    execute(stmt)
+                }
+                return
             }
+        }
+
+        for (stmt in stmt.elseBranch ?: emptyList()) {
+            execute(stmt)
         }
     }
 

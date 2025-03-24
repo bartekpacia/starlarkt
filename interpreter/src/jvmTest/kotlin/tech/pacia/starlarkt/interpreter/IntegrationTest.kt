@@ -199,6 +199,9 @@ class IfTest : BaseIntegrationTest() {
     override val testDataPath = Path("if")
 
     @Test
+    fun if_elif_else() = doTest()
+
+    @Test
     fun if_else() = doTest()
 
     @Test

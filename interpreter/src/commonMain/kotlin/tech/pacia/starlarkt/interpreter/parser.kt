@@ -67,6 +67,14 @@ public class Parser(
         consume(TokenType.COLON, "Expected ':' after 'if' statement condition")
         val thenBody = suite()
 
+        val elifBranches = mutableListOf<Pair<Expr, List<Stmt>>>()
+        while (match(TokenType.ELIF)) {
+            val condition = expression()
+            consume(TokenType.COLON, "Expected ':' after 'elif' statement condition")
+            val elifBody = suite()
+            elifBranches.add(Pair(condition, elifBody))
+        }
+
         val elseBody = if (match(TokenType.ELSE)) {
             consume(TokenType.COLON, "Expected ':' after 'else' statement condition")
             suite()
@@ -75,6 +83,7 @@ public class Parser(
         return IfStmt(
             condition = condition,
             thenBranch = thenBody,
+            elifBranches = elifBranches,
             elseBranch = elseBody,
         )
     }
