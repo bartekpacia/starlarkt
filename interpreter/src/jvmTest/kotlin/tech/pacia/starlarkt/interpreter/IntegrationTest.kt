@@ -4,9 +4,13 @@ import kotlinx.io.files.Path
 import org.junit.Rule
 import org.junit.rules.TestName
 import kotlin.test.Ignore
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.fail
+
 
 abstract class BaseIntegrationTest {
     @get:Rule
@@ -77,6 +81,40 @@ abstract class BaseIntegrationTest {
 
         evaluate()
         assertEquals(expectedOutput, actualOutput.toString())
+    }
+}
+
+@RunWith(Parameterized::class)
+abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
+//    val filename: String
+//
+//    constructor(filename: String) {
+//        this.filename = filename
+//    }
+//
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun data(klass: Class<*>): MutableCollection<Array<Any>> {
+            val testCase: Any? = klass.newInstance()
+            if (testCase !is FileBasedTestCaseHelper) {
+                fail("Parameterized test should implement FileBasedTestCaseHelper")
+            }
+            
+            val testFilePath = Path("/samples", testCase.testDataPath.toString(), "${testName.methodName}.star")
+            
+            
+        val content =
+            this::class.java.getResourceAsStream(testFilePath.toString())?.bufferedReader()?.use { it.readText() }
+            
+            
+            return 
+        }
+    }
+
+    @Test
+    fun doSingleTest(){
+        
     }
 }
 
@@ -253,6 +291,9 @@ class CallTest : BaseIntegrationTest() {
 
     @Test
     fun call_7_args_too_many() = doTest()
+
+    @Test
+    fun call_8_named() = doTest()
 
     @Test
     fun call_fibonacci() = doTest()
