@@ -12,6 +12,20 @@ import tech.pacia.starlarkt.interpreter.Scanner
 
 val fs = SystemFileSystem
 
+val evaluator = EvaluatorVisitor(
+    onRuntimeError = ::println,
+    onOutput = ::print,
+).apply {
+    globals.set(
+        name = "time", value = BuiltinFunction(
+            name = "time",
+            implementation = { _, _ ->
+                Clock.System.now().epochSeconds
+            },
+        )
+    )
+}
+
 var hadError = false
 
 fun execute(args: Array<String>) {
@@ -65,22 +79,6 @@ private fun run(src: String) {
         return
     }
     if (program == null) throw IllegalStateException("hadError = false but parser returned null. Something is not right.")
-
-    val evaluator = EvaluatorVisitor(
-        onRuntimeError = { message: String ->
-            println(message)
-            hadError = true
-        },
-        onOutput = ::print,
-    )
-    evaluator.globals.set(
-        name = "time", value = BuiltinFunction(
-            name = "time",
-            implementation = { _, _ ->
-                Clock.System.now().epochSeconds
-            },
-        )
-    )
 
     evaluator.interpret(program)
 }
