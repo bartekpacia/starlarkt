@@ -1,5 +1,7 @@
 package tech.pacia.starlarkt.interpreter
 
+import kotlin.math.floor
+
 public class Environment(private val parent: Environment? = null) {
     private val values: MutableMap<String, Any?> = mutableMapOf()
 
@@ -164,6 +166,29 @@ public class EvaluatorVisitor(
                 else throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator '<=' (less-equal)",
+                )
+            }
+
+            TokenType.PERCENT -> {
+                // FIXME: dividing by 0 should throw RuntimeError, not return Infinity
+                if (left is Int && right is Int) left % right
+                else if (left is Float && right is Float) left % right
+                else if (left is Int && right is Float) left % right
+                else if (left is Float && right is Int) left % right
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '%' (modulo)",
+                )
+            }
+
+            TokenType.SLASH_SLASH -> {
+                if (left is Int && right is Int) left.floorDiv(right)
+                else if (left is Float && right is Float) floor(left / right)
+                else if (left is Int && right is Float) floor(left / right)
+                else if (left is Float && right is Int) floor(left / right)
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '//' (floor-div)",
                 )
             }
 

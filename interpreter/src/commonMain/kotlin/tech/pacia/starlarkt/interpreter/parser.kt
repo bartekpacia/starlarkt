@@ -215,7 +215,7 @@ public class Parser(
     private fun factor(): Expr {
         var expr = unary()
 
-        while (match(TokenType.SLASH, TokenType.STAR)) {
+        while (match(TokenType.STAR, TokenType.PERCENT, TokenType.SLASH, TokenType.SLASH_SLASH)) {
             val operator = previous()
             val right = factor()
             expr = BinaryExpr(expr, operator, right)
