@@ -244,27 +244,19 @@ public class Scanner(
 
     private fun string(startingQuote: Char) {
         var endsWithQuote = true
-        if (startingQuote == '\'') {
-            var currentChar = peek()
-            while (currentChar != '\'') {
-                currentChar = advance()
-            }
-        } else if (startingQuote == '"') {
-            var currentChar = peek()
-            while (currentChar != '"') {
-                currentChar = advance()
-                if (currentChar == '\n') {
-                    reportError("Unexpected newline in string literal", line)
-                    endsWithQuote = false
-                    break
-                }
+        while (true) {
+            val char = advance()
+            if (char == startingQuote) break
+            if (char == '\n') {
+                reportError("Unexpected newline in string literal", line)
+                endsWithQuote = false
+                break
             }
         }
 
-        val value = src.substring(
-            startIndex = start + 1,
-            endIndex = if (endsWithQuote) current - 1 else current, // Trim the surrounding quotes
-        )
+        val startIndex = start + 1
+        val endIndex = if (endsWithQuote) current - 1 else current // Trim the surrounding quotes
+        val value = src.substring(startIndex, endIndex)
         addToken(TokenType.STRING, literal = value)
     }
 
