@@ -42,7 +42,7 @@ class ScannerTest {
     }
 
     @Test
-    fun `empty string (single quotes)`() {
+    fun `empty string with single quotes`() {
         val src = "print('')\n"
         val expected = listOf(
             Token(IDENTIFIER, lexeme = "print", line = 1),
@@ -60,7 +60,7 @@ class ScannerTest {
     }
 
     @Test
-    fun `empty string (double quotes)`() {
+    fun `empty string with double quotes`() {
         val src = "print(\"\")\n"
         val expected = listOf(
             Token(IDENTIFIER, lexeme = "print", line = 1),
