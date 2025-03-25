@@ -170,6 +170,9 @@ class IntegrationTest : BaseIntegrationTest() {
     fun str_concat() = doTest()
 
     @Test
+    fun str_interpolation() = doTest()
+
+    @Test
     fun str_multiply() = doTest()
 
     @Test

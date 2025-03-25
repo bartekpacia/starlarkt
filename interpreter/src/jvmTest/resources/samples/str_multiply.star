@@ -1,4 +1,4 @@
 "foo" * 3
 
-# 'foofoofoo'
+# "foofoofoo"
 # 
