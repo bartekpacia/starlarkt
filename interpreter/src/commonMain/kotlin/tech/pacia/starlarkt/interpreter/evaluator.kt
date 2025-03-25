@@ -175,6 +175,7 @@ public class EvaluatorVisitor(
                 else if (left is Float && right is Float) left % right
                 else if (left is Int && right is Float) left % right
                 else if (left is Float && right is Int) left % right
+                else if (left is String && right is String) left.replaceFirst("%s", right) // TODO: implement proper String.format()
                 else throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator '%' (modulo)",
@@ -393,7 +394,7 @@ internal fun repr(value: Any?): String? {
     if (value == null) return null
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
-    if (value is String) return "'$value'"
+    if (value is String) return "\"$value\""
     if (value is Boolean) return if (value) "True" else "False"
     return value.toString()
 }
