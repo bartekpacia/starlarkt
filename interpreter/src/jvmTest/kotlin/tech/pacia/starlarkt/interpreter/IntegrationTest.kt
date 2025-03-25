@@ -3,6 +3,7 @@ package tech.pacia.starlarkt.interpreter
 import kotlinx.io.files.Path
 import org.junit.Rule
 import org.junit.rules.TestName
+import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -261,4 +262,18 @@ class CallTest : BaseIntegrationTest() {
 
     @Test
     fun functions_compare() = doTest()
+}
+
+class MathTest : BaseIntegrationTest() {
+    override val testDataPath = Path("math")
+
+    @Test
+    fun floor_div() = doTest()
+
+    @Test
+    fun modulo() = doTest()
+
+    @Ignore
+    @Test
+    fun modulo_by_zero_fp() = doTest()
 }
