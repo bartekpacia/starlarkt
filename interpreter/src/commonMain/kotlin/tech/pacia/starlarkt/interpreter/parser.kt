@@ -151,13 +151,25 @@ public class Parser(
     }
 
     private fun expression(): Expr {
-        return equality()
+        return or()
     }
 
-    private fun equality(): Expr {
+    private fun or(): Expr {
+        var expr = and()
+
+        while (match(TokenType.OR)) {
+            val operator = previous()
+            val right = and()
+            expr = BinaryExpr(expr, operator, right)
+        }
+
+        return expr
+    }
+
+    private fun and(): Expr {
         var expr = comparison()
 
-        while (match(TokenType.EQUAL_EQUAL, TokenType.NOT_EQUAL)) {
+        while (match(TokenType.AND)) {
             val operator = previous()
             val right = comparison()
             expr = BinaryExpr(expr, operator, right)
@@ -169,7 +181,17 @@ public class Parser(
     private fun comparison(): Expr {
         var expr = term()
 
-        while (match(TokenType.GREATER, TokenType.GREATER_EQUAL, TokenType.LESS, TokenType.LESS_EQUAL)) {
+        while (match(
+                TokenType.EQUAL_EQUAL,
+                TokenType.NOT_EQUAL,
+                TokenType.LESS,
+                TokenType.GREATER,
+                TokenType.LESS_EQUAL,
+                TokenType.GREATER_EQUAL,
+                TokenType.IN,
+                // TokenType.NOT, // TODO: handle 'not in'
+            )
+        ) {
             val operator = previous()
             val right = term()
             expr = BinaryExpr(expr, operator, right)

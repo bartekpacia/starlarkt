@@ -19,6 +19,9 @@ public abstract class Expr {
     public abstract fun <R> accept(visitor: ExprVisitor<R>): R
 }
 
+/**
+ * See [Binary operators precedence](https://github.com/bazelbuild/starlark/blob/master/spec.md#binary-operators).
+ */
 public data class BinaryExpr(
     public val left: Expr,
     public val operator: Token,
@@ -29,6 +32,9 @@ public data class BinaryExpr(
     }
 }
 
+/**
+ * See [Functions](https://github.com/bazelbuild/starlark/blob/master/spec.md#functions).
+ */
 public data class CallExpr(
     public val callee: Expr,
     public val closingParen: Token,

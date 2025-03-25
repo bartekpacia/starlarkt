@@ -205,6 +205,15 @@ class IfTest : BaseIntegrationTest() {
     fun if_else() = doTest()
 
     @Test
+    fun if_logical_and() = doTest()
+
+    @Test
+    fun if_logical_mixed() = doTest()
+
+    @Test
+    fun if_logical_or() = doTest()
+
+    @Test
     fun single_if_bool() = doTest()
 
     @Test
