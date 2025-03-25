@@ -199,10 +199,16 @@ class IfTest : BaseIntegrationTest() {
     override val testDataPath = Path("if")
 
     @Test
+    fun if_and() = doTest()
+
+    @Test
     fun if_elif_else() = doTest()
 
     @Test
     fun if_else() = doTest()
+
+    @Test
+    fun if_or() = doTest()
 
     @Test
     fun single_if_bool() = doTest()
@@ -237,6 +243,12 @@ class CallTest : BaseIntegrationTest() {
 
     @Test
     fun call_7_args_too_many() = doTest()
+
+    @Test
+    fun call_8_named() = doTest()
+
+    @Test
+    fun call_9_positional_and_named() = doTest()
 
     @Test
     fun call_fibonacci() = doTest()
