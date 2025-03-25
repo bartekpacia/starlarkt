@@ -1,20 +1,6 @@
 package tech.pacia.starlarkt.interpreter
 
-import tech.pacia.starlarkt.interpreter.TokenType.COLON
-import tech.pacia.starlarkt.interpreter.TokenType.DEDENT
-import tech.pacia.starlarkt.interpreter.TokenType.EOF
-import tech.pacia.starlarkt.interpreter.TokenType.EQUAL
-import tech.pacia.starlarkt.interpreter.TokenType.EQUAL_EQUAL
-import tech.pacia.starlarkt.interpreter.TokenType.IDENTIFIER
-import tech.pacia.starlarkt.interpreter.TokenType.IF
-import tech.pacia.starlarkt.interpreter.TokenType.INDENT
-import tech.pacia.starlarkt.interpreter.TokenType.INT
-import tech.pacia.starlarkt.interpreter.TokenType.LEFT_PAREN
-import tech.pacia.starlarkt.interpreter.TokenType.NL
-import tech.pacia.starlarkt.interpreter.TokenType.NOT
-import tech.pacia.starlarkt.interpreter.TokenType.PLUS
-import tech.pacia.starlarkt.interpreter.TokenType.RIGHT_PAREN
-import tech.pacia.starlarkt.interpreter.TokenType.STRING
+import tech.pacia.starlarkt.interpreter.TokenType.*
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 
@@ -44,6 +30,42 @@ class ScannerTest {
             Token(IDENTIFIER, lexeme = "print", line = 1),
             Token(LEFT_PAREN, lexeme = "(", line = 1),
             Token(STRING, lexeme = "'hey'", literal = "hey", line = 1),
+            Token(RIGHT_PAREN, lexeme = ")", line = 1),
+            Token(NL, lexeme = "\n", line = 1),
+            Token(EOF, lexeme = "", line = 2),
+        )
+
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val actual = scanner.scanTokens()
+
+        assertContentEquals(expected, actual)
+    }
+
+    @Test
+    fun `empty string (single quotes)`() {
+        val src = "print('')\n"
+        val expected = listOf(
+            Token(IDENTIFIER, lexeme = "print", line = 1),
+            Token(LEFT_PAREN, lexeme = "(", line = 1),
+            Token(STRING, lexeme = "''", literal = "", line = 1),
+            Token(RIGHT_PAREN, lexeme = ")", line = 1),
+            Token(NL, lexeme = "\n", line = 1),
+            Token(EOF, lexeme = "", line = 2),
+        )
+
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val actual = scanner.scanTokens()
+
+        assertContentEquals(expected, actual)
+    }
+
+    @Test
+    fun `empty string (double quotes)`() {
+        val src = "print(\"\")\n"
+        val expected = listOf(
+            Token(IDENTIFIER, lexeme = "print", line = 1),
+            Token(LEFT_PAREN, lexeme = "(", line = 1),
+            Token(STRING, lexeme = "\"\"", literal = "", line = 1),
             Token(RIGHT_PAREN, lexeme = ")", line = 1),
             Token(NL, lexeme = "\n", line = 1),
             Token(EOF, lexeme = "", line = 2),

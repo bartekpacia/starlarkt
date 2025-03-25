@@ -7,5 +7,12 @@ if False or False or False:
 if False and False:
     print('grr')
 
+if 'ok' and "":
+    print("bad")
+
+if "" and "":
+    print("good") 
+
 # nice
+# good
 # 
