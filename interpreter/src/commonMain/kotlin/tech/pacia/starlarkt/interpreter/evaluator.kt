@@ -64,6 +64,18 @@ public class EvaluatorVisitor(
         val left: Any? = evaluate(expr.left)
         val right: Any? = evaluate(expr.right)
         return when (expr.operator.type) {
+            TokenType.OR -> {
+                if (isTruthy(left)) true
+                else if (isTruthy(right)) true
+                else false
+            }
+
+            TokenType.AND -> {
+                if (!isTruthy(left)) false
+                else if (!isTruthy(right)) false
+                else true
+            }
+
             TokenType.MINUS -> {
                 if (left is Int && right is Int) left - right
                 else if (left is Float && right is Float) left - right
@@ -258,6 +270,9 @@ public class EvaluatorVisitor(
         if (obj == null) return false
         if (obj is Boolean) return obj
         if (obj is String) return obj.isEmpty()
+        if (obj is Expr) return isTruthy(evaluate(obj))
+        if (obj is Int) return obj != 0
+        if (obj is Float) return obj != 0.0f
         return true
     }
 
