@@ -32,6 +32,7 @@ public class Parser(
     private fun statement(): List<Stmt> {
         if (match(TokenType.DEF)) return listOf(defStmt())
         if (match(TokenType.IF)) return listOf(ifStmt())
+        if (match(TokenType.WHILE)) return listOf(whileStmt())
         if (match(TokenType.RETURN)) return listOf(returnStmt())
         if (match(TokenType.PASS)) return listOf(PassStmt(previous()))
 
@@ -85,6 +86,17 @@ public class Parser(
             thenBranch = thenBody,
             elifBranches = elifBranches,
             elseBranch = elseBody,
+        )
+    }
+
+    private fun whileStmt(): Stmt {
+        val condition = expression()
+        consume(TokenType.COLON, "Expected ':' after 'while' statement condition")
+        val body = suite()
+
+        return WhileStmt(
+            condition = condition,
+            body = body,
         )
     }
 
@@ -350,6 +362,15 @@ public class Parser(
      */
     private fun previous(): Token {
         return tokens[current - 1]
+    }
+}
+
+public data class WhileStmt(
+    public val condition: Expr,
+    public val body: List<Stmt>,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitWhileStmt(this)
     }
 }
 

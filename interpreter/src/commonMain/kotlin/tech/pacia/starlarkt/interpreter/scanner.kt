@@ -1,5 +1,7 @@
 package tech.pacia.starlarkt.interpreter
 
+import tech.pacia.starlarkt.interpreter.TokenType.*
+
 /**
  * The contents of a Starlark file are broken into a sequence of tokens.
  * There are five kinds of tokens:
@@ -15,10 +17,10 @@ package tech.pacia.starlarkt.interpreter
  */
 public enum class TokenType {
     // Single-character tokens
-    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH, SLASH_SLASH, STAR, PERCENT, SEMI, COLON, NL,
+    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH, STAR, PERCENT, SEMI, COLON, NL,
 
     // Multi-character tokens
-    EQUAL, NOT_EQUAL, EQUAL_EQUAL, GREATER, GREATER_EQUAL, LESS, LESS_EQUAL,
+    EQUAL, NOT_EQUAL, EQUAL_EQUAL, GREATER, GREATER_EQUAL, LESS, LESS_EQUAL, SLASH_SLASH, PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL, SLASH_SLASH_EQUAL,
 
     // Literals
     INT, FLOAT, STRING, IDENTIFIER,
@@ -56,28 +58,28 @@ public data class Token(
 }
 
 private val keywords: Map<String, TokenType> = mapOf(
-    "and" to TokenType.AND,
-    "break" to TokenType.BREAK,
-    "continue" to TokenType.CONTINUE,
-    "def" to TokenType.DEF,
-    "elif" to TokenType.ELIF,
-    "else" to TokenType.ELSE,
-    "for" to TokenType.FOR,
-    "if" to TokenType.IF,
-    "in" to TokenType.IN,
-    "lambda" to TokenType.LAMBDA,
-    "load" to TokenType.LOAD,
-    "not" to TokenType.NOT,
-    "or" to TokenType.OR,
-    "pass" to TokenType.PASS,
-    "return" to TokenType.RETURN,
-    "while" to TokenType.WHILE, // see some discussion about while loops in #4
+    "and" to AND,
+    "break" to BREAK,
+    "continue" to CONTINUE,
+    "def" to DEF,
+    "elif" to ELIF,
+    "else" to ELSE,
+    "for" to FOR,
+    "if" to IF,
+    "in" to IN,
+    "lambda" to LAMBDA,
+    "load" to LOAD,
+    "not" to NOT,
+    "or" to OR,
+    "pass" to PASS,
+    "return" to RETURN,
+    "while" to WHILE, // see some discussion about while loops in #4
     // None, True, and False are identifiers, not keywords (and they can be reassigned)
 )
 
 private val restrictedKeywords: Set<String> = setOf(
     "as", "assert", "async", "await", "class", "del", "except", "finally", "from",
-    "global", "import", "is", "nonlocal", "raise", "try", "while", "with", "yield",
+    "global", "import", "is", "nonlocal", "raise", "try", "with", "yield",
 )
 
 /**
@@ -121,10 +123,10 @@ public class Scanner(
         // Generate remaining outdents
         while (dents.last() > 0) {
             dents.removeLast()
-            addToken(TokenType.DEDENT, lexeme = "")
+            addToken(DEDENT, lexeme = "")
         }
 
-        tokens.add(Token(TokenType.EOF, "", null, line))
+        tokens.add(Token(EOF, "", null, line))
         return tokens
     }
 
@@ -142,7 +144,7 @@ public class Scanner(
             return
         } else if (c == '\n') {
             // if (src[current - 2] != '\n') addToken(NL)
-            if (tokens.lastOrNull()?.type != TokenType.NL) addToken(TokenType.NL)
+            if (tokens.lastOrNull()?.type != NL) addToken(NL)
             line++
             leadingSpaces = 0
             return
@@ -155,7 +157,7 @@ public class Scanner(
                 // nothing happens
             } else if (leadingSpaces > prevIndent) {
                 dents.add(leadingSpaces)
-                addToken(TokenType.INDENT, lexeme = "    ")
+                addToken(INDENT, lexeme = "    ")
             } else if (leadingSpaces < prevIndent) {
                 // Assert that one of the indents on the stack matches the current outdent we've just encountered
                 if (dents.none { it == leadingSpaces }) {
@@ -165,38 +167,53 @@ public class Scanner(
 
                 while (dents.last() > leadingSpaces) {
                     dents.removeLast()
-                    addToken(TokenType.DEDENT, lexeme = "")
+                    addToken(DEDENT, lexeme = "")
                 }
             }
         }
 
         leadingSpaces = -1 // Set a sentinel value to signal that leading whitespace in line has been consumed
 
-        if (c == '(') addToken(TokenType.LEFT_PAREN)
-        else if (c == ')') addToken(TokenType.RIGHT_PAREN)
-        else if (c == '{') addToken(TokenType.LEFT_BRACE)
-        else if (c == '}') addToken(TokenType.RIGHT_BRACE)
-        else if (c == '[') addToken(TokenType.LEFT_BRACKET)
-        else if (c == ']') addToken(TokenType.RIGHT_BRACKET)
-        else if (c == ',') addToken(TokenType.COMMA)
-        else if (c == '.') addToken(TokenType.DOT)
-        else if (c == '-') addToken(TokenType.MINUS)
-        else if (c == '+') addToken(TokenType.PLUS)
-        else if (c == ';') addToken(TokenType.SEMI)
-        else if (c == '*') addToken(TokenType.STAR)
-        else if (c == '%') addToken(TokenType.PERCENT)
+        if (c == '(') addToken(LEFT_PAREN)
+        else if (c == ')') addToken(RIGHT_PAREN)
+        else if (c == '{') addToken(LEFT_BRACE)
+        else if (c == '}') addToken(RIGHT_BRACE)
+        else if (c == '[') addToken(LEFT_BRACKET)
+        else if (c == ']') addToken(RIGHT_BRACKET)
+        else if (c == ',') addToken(COMMA)
+        else if (c == '.') addToken(DOT)
+        else if (c == '-') {
+            if (match('=')) addToken(MINUS_EQUAL)
+            else addToken(MINUS)
+        } else if (c == '+') {
+            if (match('=')) addToken(PLUS_EQUAL)
+            else addToken(PLUS)
+        } else if (c == ';') addToken(SEMI)
+        else if (c == '*') {
+            if (match('=')) addToken(STAR_EQUAL)
+            else addToken(STAR)
+        } else if (c == '%') addToken(PERCENT)
         else if (c == '/') {
-            if (match('/')) addToken(TokenType.SLASH_SLASH)
-            else addToken(TokenType.SLASH)
-        } else if (c == ':') addToken(TokenType.COLON)
+            if (match('/')) {
+                if (match('=')) addToken(SLASH_SLASH_EQUAL)
+                else addToken(SLASH_SLASH)
+            } else if (match('=')) addToken(SLASH_EQUAL)
+            else addToken(SLASH)
+        } else if (c == ':') addToken(COLON)
         else if (c == '!') {
             // In Starlark, the '!' doesn't negate. It's only used for inequality comparison.
-            if (match('=')) addToken(TokenType.NOT_EQUAL)
+            if (match('=')) addToken(NOT_EQUAL)
             else reportError("Unexpected character '$c' (expected '='", line)
-        } else if (c == '=') addToken(if (match('=')) TokenType.EQUAL_EQUAL else TokenType.EQUAL)
-        else if (c == '<') addToken(if (match('=')) TokenType.LESS_EQUAL else TokenType.LESS)
-        else if (c == '>') addToken(if (match('=')) TokenType.GREATER_EQUAL else TokenType.GREATER)
-        else if (c == '#') {
+        } else if (c == '=') {
+            if (match('=')) addToken(EQUAL_EQUAL)
+            else addToken(EQUAL)
+        } else if (c == '<') {
+            if (match('=')) addToken(LESS_EQUAL)
+            else addToken(LESS)
+        } else if (c == '>') {
+            if (match('=')) addToken(GREATER_EQUAL)
+            else addToken(GREATER)
+        } else if (c == '#') {
             // Consume to the end of the line
             while (peek() != '\n') {
                 advance(ignore = true)
@@ -260,7 +277,7 @@ public class Scanner(
         val startIndex = start + 1
         val endIndex = if (endsWithQuote) current - 1 else current // Trim the surrounding quotes
         val value = src.substring(startIndex, endIndex)
-        addToken(TokenType.STRING, literal = value)
+        addToken(STRING, literal = value)
     }
 
     private fun number() {
@@ -280,9 +297,9 @@ public class Scanner(
         }
 
         if (isFloat) {
-            addToken(TokenType.FLOAT, literal = src.substring(start, current).toFloat())
+            addToken(FLOAT, literal = src.substring(start, current).toFloat())
         } else {
-            addToken(TokenType.INT, literal = src.substring(start, current).toInt())
+            addToken(INT, literal = src.substring(start, current).toInt())
         }
     }
 
@@ -295,7 +312,7 @@ public class Scanner(
             message = "Restricted keyword '$text' cannot be used as an identifier",
         )
 
-        val tokenType = keywords[text] ?: TokenType.IDENTIFIER // If not a keyword, then it's an identifier
+        val tokenType = keywords[text] ?: IDENTIFIER // If not a keyword, then it's an identifier
         addToken(tokenType)
     }
 }

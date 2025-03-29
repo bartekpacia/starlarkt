@@ -218,6 +218,9 @@ class IfTest : BaseIntegrationTest() {
     fun if_logical_or() = doTest()
 
     @Test
+    fun if_nested_assign() = doTest()
+
+    @Test
     fun single_if_bool() = doTest()
 
     @Test
@@ -267,8 +270,25 @@ class CallTest : BaseIntegrationTest() {
     fun functions_compare() = doTest()
 }
 
+class LoopsTest : BaseIntegrationTest() {
+    override val testDataPath = Path("loops")
+
+    @Test
+    fun while_1() = doTest()
+
+    @Test
+    fun while_2() = doTest()
+
+    @Test
+    fun while_fizz_buzz() = doTest()
+}
+
 class MathTest : BaseIntegrationTest() {
     override val testDataPath = Path("math")
+
+    @Ignore // TODO: Implement
+    @Test
+    fun augmented_ops() = doTest()
 
     @Test
     fun floor_div() = doTest()
