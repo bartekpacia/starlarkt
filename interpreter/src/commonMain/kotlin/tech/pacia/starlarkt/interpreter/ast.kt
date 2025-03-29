@@ -87,6 +87,7 @@ public interface StmtVisitor<R> {
     public fun visitExprStmt(stmt: ExprStmt): R
     public fun visitAssignStmt(stmt: AssignStmt): R
     public fun visitDefStmt(stmt: DefStmt): R
+    public fun visitWhileStmt(stmt: WhileStmt): R
     public fun visitIfStmt(stmt: IfStmt): R
     public fun visitReturnStmt(stmt: ReturnStmt): R
     public fun visitPassStmt(stmt: PassStmt): R

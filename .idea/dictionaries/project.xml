@@ -5,6 +5,7 @@
       <w>repr</w>
       <w>starlark</w>
       <w>starlarkt</w>
+      <w>varname</w>
     </words>
   </dictionary>
 </component>

@@ -2,7 +2,7 @@ package tech.pacia.starlarkt.interpreter
 
 import kotlin.math.floor
 
-public class Environment(private val parent: Environment? = null) {
+public class Environment(public val parent: Environment? = null) {
     private val values: MutableMap<String, Any?> = mutableMapOf()
 
     public fun set(name: String, value: Any?) {
@@ -18,6 +18,8 @@ public class Environment(private val parent: Environment? = null) {
 
         throw RuntimeError(name, "Variable '${name.lexeme}' is not a valid variable")
     }
+
+    public fun has(name: String): Boolean = values.contains(name)
 }
 
 /**
@@ -175,7 +177,9 @@ public class EvaluatorVisitor(
                 else if (left is Float && right is Float) left % right
                 else if (left is Int && right is Float) left % right
                 else if (left is Float && right is Int) left % right
-                else if (left is String && right is String) left.replaceFirst("%s", right) // TODO: implement proper String.format()
+                else if (left is String && right is String) left.replaceFirst(
+                    "%s", right
+                ) // TODO: implement proper String.format()
                 else throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator '%' (modulo)",
@@ -320,7 +324,20 @@ public class EvaluatorVisitor(
 
     override fun visitAssignStmt(stmt: AssignStmt) {
         val value = evaluate(stmt.initializer)
-        environment.set(stmt.name.lexeme, value)
+        val varname = stmt.name.lexeme
+
+        // First, see if the target variable is already present in one of the parent scopes
+        var parentEnv = environment.parent
+        while (parentEnv != null) {
+            if (parentEnv.has(varname)) {
+                parentEnv.set(varname, value)
+                return
+            }
+
+            parentEnv = parentEnv.parent
+        }
+
+        environment.set(varname, value)
     }
 
     override fun visitDefStmt(stmt: DefStmt) {
@@ -379,6 +396,18 @@ public class EvaluatorVisitor(
 
         for (stmt in stmt.elseBranch ?: emptyList()) {
             execute(stmt)
+        }
+    }
+
+    override fun visitWhileStmt(stmt: WhileStmt) {
+        var evalResult = evaluate(stmt.condition)
+        while (isTruthy(evalResult)) {
+            try {
+                executeBlock(stmt.body, environment)
+            } catch (_: Return) {
+                return
+            }
+            evalResult = evaluate(stmt.condition)
         }
     }
 
