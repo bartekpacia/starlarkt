@@ -315,25 +315,6 @@ public class EvaluatorVisitor(
         return expr?.accept(this)
     }
 
-    /**
-     * Follows Python's notion of truthiness and falsiness.
-     */
-    private fun isTruthy(obj: Any?): Boolean {
-        if (obj == null) return false
-        if (obj is Boolean) return obj
-        if (obj is String) return obj.isEmpty()
-        if (obj is Expr) return isTruthy(evaluate(obj))
-        if (obj is Int) return obj != 0
-        if (obj is Float) return obj != 0.0f
-        return true
-    }
-
-    private fun isEqual(left: Any?, right: Any?): Boolean {
-        if (left == null && right == null) return true
-        if (left == null) return false
-        return left == right
-    }
-
     override fun visitExprStmt(stmt: ExprStmt) {
         val evaluatedValue = evaluate(stmt.expr)
         if (!insidePrintStmt) {
@@ -441,7 +422,10 @@ public class EvaluatorVisitor(
     override fun visitPassStmt(stmt: PassStmt) {}
 }
 
-internal fun repr(value: Any?): String? {
+/**
+ * See [object.__repr__](https://docs.python.org/3/reference/datamodel.html#object.__repr__).
+ */
+private fun repr(value: Any?): String? {
     if (value == null) return null
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
@@ -450,6 +434,9 @@ internal fun repr(value: Any?): String? {
     return value.toString()
 }
 
+/**
+ * See [object.__str__](https://docs.python.org/3/reference/datamodel.html#object.__str__).
+ */
 internal fun str(value: Any?): String {
     if (value == null) return "None"
     if (value is Int) return value.toString()
@@ -457,6 +444,24 @@ internal fun str(value: Any?): String {
     if (value is String) return value
     if (value is Boolean) return if (value) "True" else "False"
     return value.toString()
+}
+
+/**
+ * Follows Python's notion of truthiness and falsiness.
+ */
+internal fun isTruthy(obj: Any?): Boolean {
+    if (obj == null) return false
+    if (obj is Boolean) return obj
+    if (obj is String) return obj.isEmpty()
+    if (obj is Int) return obj != 0
+    if (obj is Float) return obj != 0.0f
+    return true
+}
+
+internal fun isEqual(left: Any?, right: Any?): Boolean {
+    if (left == null && right == null) return true
+    if (left == null) return false
+    return left == right
 }
 
 public class RuntimeError(
@@ -467,7 +472,7 @@ public class RuntimeError(
 /**
  * Sentinel exception which represents returning from a function call.
  */
-internal class Return(
+private class Return(
     val value: Any?,
 ) : RuntimeException()
 
