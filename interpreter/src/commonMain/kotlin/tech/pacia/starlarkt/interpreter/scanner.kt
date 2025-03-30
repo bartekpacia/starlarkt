@@ -20,7 +20,7 @@ public enum class TokenType {
     LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH, STAR, PERCENT, SEMI, COLON, NL,
 
     // Multi-character tokens
-    EQUAL, NOT_EQUAL, EQUAL_EQUAL, GREATER, GREATER_EQUAL, LESS, LESS_EQUAL, SLASH_SLASH, PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL, SLASH_SLASH_EQUAL,
+    EQUAL, NOT_EQUAL, EQUAL_EQUAL, GREATER, GREATER_GREATER, GREATER_EQUAL, LESS, LESS_LESS, LESS_EQUAL, SLASH_SLASH, PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL, SLASH_SLASH_EQUAL,
 
     // Literals
     INT, FLOAT, STRING, IDENTIFIER,
@@ -209,9 +209,11 @@ public class Scanner(
             else addToken(EQUAL)
         } else if (c == '<') {
             if (match('=')) addToken(LESS_EQUAL)
+            else if (match('<')) addToken(LESS_LESS)
             else addToken(LESS)
         } else if (c == '>') {
             if (match('=')) addToken(GREATER_EQUAL)
+            else if (match('>')) addToken(GREATER_GREATER)
             else addToken(GREATER)
         } else if (c == '#') {
             // Consume to the end of the line

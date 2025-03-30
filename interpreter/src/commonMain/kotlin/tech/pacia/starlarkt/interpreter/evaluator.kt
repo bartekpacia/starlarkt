@@ -62,6 +62,12 @@ public class EvaluatorVisitor(
         }
     }
 
+    /**
+     * Evaluates a single binary expression.
+     *
+     * Result of arithmetic operations has type `float` unless both operands have type `int`
+     * ([source](https://github.com/google/starlark-go/blob/master/doc/spec.md#arithmetic-operations)).
+     */
     override fun visitBinaryExpr(expr: BinaryExpr?): Any {
         if (expr == null) throw RuntimeError(token = null, "expression must not be null")
 
@@ -183,6 +189,22 @@ public class EvaluatorVisitor(
                 else throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator '%' (modulo)",
+                )
+            }
+
+            TokenType.LESS_LESS -> {
+                if (left is Int && right is Int) left shl right
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '<<' (left-shift)",
+                )
+            }
+
+            TokenType.GREATER_GREATER -> {
+                if (left is Int && right is Int) left shr right
+                else throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '>>' (left-right)",
                 )
             }
 

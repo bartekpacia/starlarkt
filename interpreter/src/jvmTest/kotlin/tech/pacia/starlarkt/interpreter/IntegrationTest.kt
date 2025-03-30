@@ -291,6 +291,9 @@ class MathTest : BaseIntegrationTest() {
     fun augmented_ops() = doTest()
 
     @Test
+    fun binary_shift() = doTest()
+
+    @Test
     fun floor_div() = doTest()
 
     @Test
