@@ -13,7 +13,7 @@ kotlin {
     jvm {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
-            // TODO: set -Xjdk-release. See KT-49746
+            // TODO: set -Xjdk-release, see KT-49746
         }
     }
 
@@ -36,7 +36,16 @@ kotlin {
             dependencies {
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.io)
+                // implementation(libs.junit.jupiter)
+                // runtimeOnly(lib)
             }
         }
+    }
+}
+
+tasks.withType<Test> {
+    useJUnitPlatform()
+    testLogging {
+        events("passed", "skipped", "failed")
     }
 }
