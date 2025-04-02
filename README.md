@@ -19,8 +19,9 @@ Implementation of Starlark in pure Kotlin.
 
 - performance
 
-  starlarkt is a tree-walk interpreter, and let's keep it this way.
+  starlarkt is currently a tree-walk interpreter.
   [The Go implementation of Starlark is a bytecode virtual machine](https://github.com/google/starlark-go/blob/master/internal/compile/compile.go).
+  In the future a bytecode virtual machine may be implemented for starlarkt, but it's not deemed important. 
 
 ## Resources
 
