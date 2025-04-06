@@ -1,28 +1,27 @@
 package tech.pacia.starlarkt.interpreter
 
+//import org.junit.Rule
+//import org.junit.rules.TestName
+//import org.junit.runner.RunWith
+//import org.junit.runners.Parameterized
 import kotlinx.io.files.Path
-import org.junit.Rule
-import org.junit.rules.TestName
-import kotlin.test.Ignore
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
-import kotlin.test.Test
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.DynamicTest.dynamicTest
+import org.junit.jupiter.api.Named.named
+import org.junit.jupiter.api.TestFactory
+import java.util.stream.Stream
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.fail
+import kotlin.test.assertTrue
 
 
 abstract class BaseIntegrationTest {
-    @get:Rule
-    val testName = TestName()
+    abstract val testDataPath: String
 
-    open val testDataPath: Path = Path("/")
-
-    fun doTest() {
-        val testFilePath = Path("/samples", testDataPath.toString(), "${testName.methodName}.star")
+    fun doSingleTest(filename: String, testDataPath: String) {
+        val testFilePath = Path("/samples", testDataPath, filename)
         val content =
             this::class.java.getResourceAsStream(testFilePath.toString())?.bufferedReader()?.use { it.readText() }
-
         if (content == null) throw IllegalStateException("File not found: $testFilePath")
 
         var expectedLexicalError = ""
@@ -84,263 +83,64 @@ abstract class BaseIntegrationTest {
     }
 }
 
-@RunWith(Parameterized::class)
+/**
+ * A variant of [BaseIntegrationTest] that automatically finds test files.
+ */
 abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
-//    val filename: String
-//
-//    constructor(filename: String) {
-//        this.filename = filename
-//    }
-//
-    companion object {
-        @JvmStatic
-        @Parameterized.Parameters(name = "{0}")
-        fun data(klass: Class<*>): MutableCollection<Array<Any>> {
-            val testCase: Any? = klass.newInstance()
-            if (testCase !is FileBasedTestCaseHelper) {
-                fail("Parameterized test should implement FileBasedTestCaseHelper")
+    @TestFactory
+    fun runSingle(): Iterable<DynamicTest> {
+        val testDirPath = Path("/samples", testDataPath)
+        val testDir = java.io.File(this::class.java.getResource(testDirPath.toString())?.toURI())
+        return testDir.listFiles().map { file ->
+            dynamicTest(file.name) {
+                doSingleTest(
+                    filename = file.name,
+                    testDataPath = testDataPath,
+                )
             }
-            
-            val testFilePath = Path("/samples", testCase.testDataPath.toString(), "${testName.methodName}.star")
-            
-            
-        val content =
-            this::class.java.getResourceAsStream(testFilePath.toString())?.bufferedReader()?.use { it.readText() }
-            
-            
-            return 
         }
-    }
-
-    @Test
-    fun doSingleTest(){
-        
     }
 }
 
-class IntegrationTest : BaseIntegrationTest() {
-
-    @Test
-    fun bool_compare_1() = doTest()
-
-    @Test
-    fun bool_compare_2() = doTest()
-
-    @Test
-    fun define_var_bool() = doTest()
-
-    @Test
-    fun define_var_int() = doTest()
-
-    @Test
-    fun define_var_str() = doTest()
-
-    @Test
-    fun expr_1() = doTest()
-
-    @Test
-    fun expr_2() = doTest()
-
-    @Test
-    fun expr_3() = doTest()
-
-    @Test
-    fun expr_4() = doTest()
-
-    @Test
-    fun expr_5() = doTest()
-
-    @Test
-    fun expr_6() = doTest()
-
-    @Test
-    fun expr_7() = doTest()
-
-    @Test
-    fun expr_8() = doTest()
-
-    @Test
-    fun expr_9() = doTest()
-
-    @Test
-    fun expr_10_scanner_err() = doTest()
-
-    @Test
-    fun expr_11_parser_err() = doTest()
-
-    @Test
-    fun expr_12_parser_err() = doTest()
-
-    @Test
-    fun expr_13_runtime_err() = doTest()
-
-    @Test
-    fun illegal_token() = doTest()
-
-    @Test
-    fun int_compare_1() = doTest()
-
-    @Test
-    fun int_compare_1_negate() = doTest()
-
-    @Test
-    fun int_compare_2() = doTest()
-
-    @Test
-    fun int_compare_2_negate() = doTest()
-
-    @Test
-    fun none() = doTest()
-
-    @Test
-    fun print_multiple() = doTest()
-
-    @Test
-    fun print_multiple_same_line() = doTest()
-
-    @Test
-    fun print_quote_double() = doTest()
-
-    @Test
-    fun print_quote_single() = doTest()
-
-    @Test
-    fun str_concat() = doTest()
-
-    @Test
-    fun str_interpolation() = doTest()
-
-    @Test
-    fun str_multiply() = doTest()
-
-    @Test
-    fun str_unfinished() = doTest()
+class GenericIntegrationTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath: String = "/"
 }
 
 /**
  * Learn more about indentation [here](https://github.com/bartekpacia/starlarkt/issues/6#issuecomment-2708543647).
  */
-class IndentsTest : BaseIntegrationTest() {
-
-    override val testDataPath = Path("indentation")
-
-    @Test
-    fun broken_outdent_not_matching() = doTest()
-
-    @Test
-    fun broken_unexpected_indent() = doTest()
-
-    @Test
-    fun pass() = doTest()
-
-    @Test
-    fun tabs_and_spaces_mixed() = doTest()
+class IndentsTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "indentation"
 }
 
-class IfTest : BaseIntegrationTest() {
-    override val testDataPath = Path("if")
-
-    @Test
-    fun if_elif_else() = doTest()
-
-    @Test
-    fun if_else() = doTest()
-
-    @Test
-    fun if_logical_and() = doTest()
-
-    @Test
-    fun if_logical_mixed() = doTest()
-
-    @Test
-    fun if_logical_or() = doTest()
-
-    @Test
-    fun if_nested_assign() = doTest()
-
-    @Test
-    fun single_if_bool() = doTest()
-
-    @Test
-    fun single_if_int() = doTest()
-
-    @Test
-    fun single_if_str() = doTest()
+class IfTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "if"
 }
 
-class CallTest : BaseIntegrationTest() {
-    override val testDataPath = Path("call")
-
-    @Test
-    fun call_1() = doTest()
-
-    @Test
-    fun call_2() = doTest()
-
-    @Test
-    fun call_3() = doTest()
-
-    @Test
-    fun call_4() = doTest()
-
-    @Test
-    fun call_5_arg() = doTest()
-
-    @Test
-    fun call_6_args_too_few() = doTest()
-
-    @Test
-    fun call_7_args_too_many() = doTest()
-
-    @Test
-    fun call_8_named() = doTest()
-
-    @Test
-    fun call_fibonacci() = doTest()
-
-    @Test
-    fun call_string() = doTest()
-
-    @Test
-    fun function_to_string_1() = doTest()
-
-    @Test
-    fun function_to_string_2() = doTest()
-
-    @Test
-    fun functions_compare() = doTest()
+class CallTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "call"
 }
 
-class LoopsTest : BaseIntegrationTest() {
-    override val testDataPath = Path("loops")
-
-    @Test
-    fun while_1() = doTest()
-
-    @Test
-    fun while_2() = doTest()
-
-    @Test
-    fun while_fizz_buzz() = doTest()
+class LoopsTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "loops"
 }
 
-class MathTest : BaseIntegrationTest() {
-    override val testDataPath = Path("math")
+class MathTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "math"
+}
 
-    @Ignore // TODO: Implement
-    @Test
-    fun augmented_ops() = doTest()
+class XD {
+    @TestFactory
+    fun dynamicTestsFromStreamFactoryMethodWithNames(): Stream<DynamicTest?>? {
+        // Stream of palindromes to check
+        val inputStream = Stream.of(
+            named("racecar is a palindrome", "racecar"),
+            named("radar is also a palindrome", "radar"),
+            named("mom also seems to be a palindrome", "mom"),
+            named("dad is yet another palindrome", "dad")
+        )
 
-    @Test
-    fun binary_shift() = doTest()
-
-    @Test
-    fun floor_div() = doTest()
-
-    @Test
-    fun modulo() = doTest()
-
-    @Ignore
-    @Test
-    fun modulo_by_zero_fp() = doTest()
+        // Returns a stream of dynamic tests.
+        return DynamicTest.stream(inputStream, { text -> assertTrue(text != null) })
+    }
 }

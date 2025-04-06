@@ -32,12 +32,18 @@ kotlin {
             }
         }
 
+        jvmTest {
+            dependencies {
+                implementation(project.dependencies.platform(libs.junit.bom))
+                implementation(project.dependencies.enforcedPlatform(libs.junit.jupiter))
+                runtimeOnly(project.dependencies.enforcedPlatform(libs.junit.platform.launcher))
+            }
+        }
+
         commonTest {
             dependencies {
-                implementation(libs.kotlin.test)
+                // implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.io)
-                // implementation(libs.junit.jupiter)
-                // runtimeOnly(lib)
             }
         }
     }
