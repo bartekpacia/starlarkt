@@ -13,7 +13,7 @@ kotlin {
     jvm {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
-            // TODO: set -Xjdk-release
+            // TODO: set -Xjdk-release. See KT-49746
         }
     }
 
