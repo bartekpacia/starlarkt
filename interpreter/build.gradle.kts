@@ -35,14 +35,14 @@ kotlin {
         jvmTest {
             dependencies {
                 implementation(project.dependencies.platform(libs.junit.bom))
-                implementation(project.dependencies.enforcedPlatform(libs.junit.jupiter))
-                runtimeOnly(project.dependencies.enforcedPlatform(libs.junit.platform.launcher))
+                implementation(libs.junit.jupiter) // implementation(project.dependencies.enforcedPlatform(libs.junit.jupiter))
+                runtimeOnly(libs.junit.platform.launcher) // runtimeOnly(project.dependencies.enforcedPlatform(libs.junit.platform.launcher))
             }
         }
 
         commonTest {
             dependencies {
-                // implementation(libs.kotlin.test)
+                implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.io.core)
             }
         }

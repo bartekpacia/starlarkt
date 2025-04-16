@@ -1,9 +1,5 @@
 package tech.pacia.starlarkt.interpreter
 
-//import org.junit.Rule
-//import org.junit.rules.TestName
-//import org.junit.runner.RunWith
-//import org.junit.runners.Parameterized
 import kotlinx.io.files.Path
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
@@ -13,7 +9,6 @@ import java.util.stream.Stream
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-
 
 abstract class BaseIntegrationTest {
     abstract val testDataPath: String
