@@ -281,6 +281,9 @@ public class Parser(
         val args = mutableListOf<Expr>()
         if (!check(TokenType.RIGHT_PAREN)) {
             do {
+                if (peek().type == TokenType.RIGHT_PAREN) {
+                    break // Allow for trailing comma
+                }
                 args.add(expression())
             } while (match(TokenType.COMMA))
         }
@@ -296,12 +299,13 @@ public class Parser(
 
     private fun primary(): Expr {
         if (match(TokenType.INT, TokenType.FLOAT, TokenType.STRING)) {
-            return LiteralExpr(previous().literal)
+            return LiteralExpr(value = previous().literal)
         }
 
         if (match(TokenType.IDENTIFIER)) {
-            return VariableExpr(previous()) // includes Boolean (TRUE, FALSE) and NoneType (NONE)
+            return VariableExpr(name = previous()) // includes Boolean (TRUE, FALSE) and NoneType (NONE)
         }
+
 
         if (match(TokenType.LEFT_PAREN)) {
             val expr = expression()
