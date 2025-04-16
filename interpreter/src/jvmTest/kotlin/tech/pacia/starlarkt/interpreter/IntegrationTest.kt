@@ -83,14 +83,16 @@ abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
     fun runSingle(): Iterable<DynamicTest> {
         val testDirPath = Path("/samples", testDataPath)
         val testDir = java.io.File(this::class.java.getResource(testDirPath.toString())?.toURI())
-        return testDir.listFiles().map { file ->
-            dynamicTest(file.name) {
-                doSingleTest(
-                    filename = file.name,
-                    testDataPath = testDataPath,
-                )
+        return testDir.listFiles()
+            .filter { file -> !file.isDirectory }
+            .map { file ->
+                dynamicTest(file.name) {
+                    doSingleTest(
+                        filename = file.name,
+                        testDataPath = testDataPath,
+                    )
+                }
             }
-        }
     }
 }
 
