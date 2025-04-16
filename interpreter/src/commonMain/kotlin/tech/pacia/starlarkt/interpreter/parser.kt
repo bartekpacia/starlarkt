@@ -1,5 +1,10 @@
 package tech.pacia.starlarkt.interpreter
 
+/**
+ * Turns a sequence of tokens into an AST.
+ *
+ * Also known as: syntactic analyzer.
+ */
 public class Parser(
     private val tokens: List<Token>,
     private val onError: (errorMessage: String, cause: Throwable) -> Unit,

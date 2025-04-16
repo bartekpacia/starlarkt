@@ -85,6 +85,8 @@ private val restrictedKeywords: Set<String> = setOf(
 /**
  * Turns Starlark source code into a series of tokens that can be viewed as meaningful units called _tokens_, as
  * opposed to just a sequence of characters.
+ * 
+ * Also known as: lexical analyzer, lexer, or tokenizer.
  */
 public class Scanner(
     private val src: String,
