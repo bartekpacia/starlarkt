@@ -3,12 +3,9 @@ package tech.pacia.starlarkt.interpreter
 import kotlinx.io.files.Path
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
-import org.junit.jupiter.api.Named.named
 import org.junit.jupiter.api.TestFactory
-import java.util.stream.Stream
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 abstract class BaseIntegrationTest {
     abstract val testDataPath: String
@@ -122,20 +119,4 @@ class LoopsTest : ParametrizedBaseIntegrationTest() {
 
 class MathTest : ParametrizedBaseIntegrationTest() {
     override val testDataPath = "math"
-}
-
-class XD {
-    @TestFactory
-    fun dynamicTestsFromStreamFactoryMethodWithNames(): Stream<DynamicTest?>? {
-        // Stream of palindromes to check
-        val inputStream = Stream.of(
-            named("racecar is a palindrome", "racecar"),
-            named("radar is also a palindrome", "radar"),
-            named("mom also seems to be a palindrome", "mom"),
-            named("dad is yet another palindrome", "dad")
-        )
-
-        // Returns a stream of dynamic tests.
-        return DynamicTest.stream(inputStream, { text -> assertTrue(text != null) })
-    }
 }
