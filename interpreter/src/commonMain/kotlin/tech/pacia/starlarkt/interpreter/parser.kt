@@ -311,6 +311,15 @@ public class Parser(
             return VariableExpr(name = previous()) // includes Boolean (TRUE, FALSE) and NoneType (NONE)
         }
 
+        if (match(TokenType.LEFT_BRACKET)) {
+            val elements = mutableListOf<Expr>()
+            while (!match(TokenType.RIGHT_BRACKET)) {
+                elements.add(expression())
+                match(TokenType.COMMA)
+            }
+            return ListExpr(elements = elements)
+        }
+
 
         if (match(TokenType.LEFT_PAREN)) {
             val expr = expression()

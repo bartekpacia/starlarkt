@@ -340,6 +340,11 @@ public class EvaluatorVisitor(
         return environment.get(expr.name)
     }
 
+    override fun visitListExpr(expr: ListExpr?): Any? {
+        if (expr == null) throw RuntimeError(token = null, "list expression must not be null")
+        return mutableListOf(*expr.elements.map { evaluate(it) }.toTypedArray())
+    }
+
     private fun execute(stmt: Stmt) {
         stmt.accept(this)
     }
@@ -468,7 +473,7 @@ public class EvaluatorVisitor(
 }
 
 /**
- * See [object.__repr__](https://docs.python.org/3/reference/datamodel.html#object.__repr__).
+ * See [object.__repr__](https://docs.python.org/3/reference/datamodel.html#object.__repr__) in Python Documentation.
  */
 private fun repr(value: Any?): String? {
     if (value == null) return null
@@ -476,11 +481,12 @@ private fun repr(value: Any?): String? {
     if (value is Float) return value.toString()
     if (value is String) return "\"$value\""
     if (value is Boolean) return if (value) "True" else "False"
+    if (value is List<*>) return reprList(value)
     return value.toString()
 }
 
 /**
- * See [object.__str__](https://docs.python.org/3/reference/datamodel.html#object.__str__).
+ * See [object.__str__](https://docs.python.org/3/reference/datamodel.html#object.__str__) in Python Documentation.
  */
 internal fun str(value: Any?): String {
     if (value == null) return "None"
@@ -488,7 +494,21 @@ internal fun str(value: Any?): String {
     if (value is Float) return value.toString()
     if (value is String) return value
     if (value is Boolean) return if (value) "True" else "False"
+    if (value is List<*>) return reprList(value)
     return value.toString()
+}
+
+private fun reprList(value: List<*>): String {
+    return buildString {
+        append("[")
+        for (i in value.indices) {
+            val element = value[i]
+            val isLast = i == value.size - 1
+            append(repr(element))
+            if (!isLast) append(", ")
+        }
+        append("]")
+    }
 }
 
 /**

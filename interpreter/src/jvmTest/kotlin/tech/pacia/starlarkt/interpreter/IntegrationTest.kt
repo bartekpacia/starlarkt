@@ -115,6 +115,10 @@ class CallTest : ParametrizedBaseIntegrationTest() {
     override val testDataPath = "call"
 }
 
+class ListTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "list"
+}
+
 class LoopsTest : ParametrizedBaseIntegrationTest() {
     override val testDataPath = "loops"
 }
