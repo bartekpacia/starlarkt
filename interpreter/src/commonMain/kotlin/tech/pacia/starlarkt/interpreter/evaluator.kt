@@ -16,7 +16,7 @@ public class Environment(public val parent: Environment? = null) {
 
         if (parent != null) return parent.get(name)
 
-        throw RuntimeError(name, "Variable '${name.lexeme}' is not a valid variable")
+        throw RuntimeError(name, "Identifier '${name.lexeme}' is undefined")
     }
 
     public fun has(name: String): Boolean = values.contains(name)
@@ -45,6 +45,17 @@ public class EvaluatorVisitor(
                 onOutput(str(valueToPrint) + "\n")
                 insidePrintStmt = false
                 null
+            },
+        )
+        globals.set(
+            name = "str",
+            value = BuiltinFunction("str") { interpreter, actualParameters ->
+                val argCount = 1
+                if (actualParameters.size != argCount) throw RuntimeError(
+                    token = null,
+                    message = "str: got ${actualParameters.size} arguments, want exactly $argCount",
+                )
+                str(actualParameters.first())
             },
         )
     }
