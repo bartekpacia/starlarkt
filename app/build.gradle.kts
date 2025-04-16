@@ -37,7 +37,7 @@ kotlin {
             dependencies {
                 implementation(projects.interpreter)
 
-                implementation(libs.kotlinx.io)
+                implementation(libs.kotlinx.io.core)
                 implementation(libs.kotlinx.datetime)
             }
         }
