@@ -99,10 +99,19 @@ public class EvaluatorVisitor(
 
             TokenType.SLASH -> {
                 // Slash always results in a Float
-                if (left is Int && right is Int) left.toFloat() / right.toFloat()
-                else if (left is Float && right is Float) left / right
-                else if (left is Int && right is Float) left / right
-                else if (left is Float && right is Int) left / right.toFloat()
+
+                fun floatingPointDivision(left: Float, right: Float): Float {
+                    if (right == 0f) throw RuntimeError(
+                        token = expr.operator,
+                        message = "Floating-point division by zero",
+                    )
+                    return left / right
+                }
+
+                if (left is Int && right is Int) floatingPointDivision(left.toFloat(), right.toFloat())
+                else if (left is Int && right is Float) floatingPointDivision(left.toFloat(), right)
+                else if (left is Float && right is Int) floatingPointDivision(left, right.toFloat())
+                else if (left is Float && right is Float) floatingPointDivision(left, right)
                 else throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator '/' (slash/divide)",
@@ -178,11 +187,23 @@ public class EvaluatorVisitor(
             }
 
             TokenType.PERCENT -> {
-                // FIXME: dividing by 0 should throw RuntimeError, not return Infinity
-                if (left is Int && right is Int) left % right
-                else if (left is Float && right is Float) left % right
-                else if (left is Int && right is Float) left % right
-                else if (left is Float && right is Int) left % right
+                fun floatingPointModulo(left: Float, right: Float): Float {
+                    if (right == 0f) throw RuntimeError(
+                        token = expr.operator,
+                        message = "Floating-point modulo by zero",
+                    )
+                    return left % right
+                }
+
+                if (left is Int && right is Int) {
+                    if (right == 0) throw RuntimeError(
+                        token = expr.operator,
+                        message = "Integer modulo by zero",
+                    )
+                    left % right
+                } else if (left is Int && right is Float) floatingPointModulo(left.toFloat(), right)
+                else if (left is Float && right is Int) floatingPointModulo(left, right.toFloat())
+                else if (left is Float && right is Float) floatingPointModulo(left, right)
                 else if (left is String && right is String) left.replaceFirst(
                     "%s", right
                 ) // TODO: implement proper String.format()
@@ -209,10 +230,23 @@ public class EvaluatorVisitor(
             }
 
             TokenType.SLASH_SLASH -> {
-                if (left is Int && right is Int) left.floorDiv(right)
-                else if (left is Float && right is Float) floor(left / right)
-                else if (left is Int && right is Float) floor(left / right)
-                else if (left is Float && right is Int) floor(left / right)
+                fun floorDivision(left: Float, right: Float): Float {
+                    if (right == 0f) throw RuntimeError(
+                        token = expr.operator,
+                        message = "Floored division by zero",
+                    )
+                    return floor(left / right)
+                }
+
+                if (left is Int && right is Int) {
+                    if (right == 0) throw RuntimeError(
+                        token = expr.operator,
+                        message = "Floored division by zero",
+                    )
+                    left.floorDiv(right)
+                } else if (left is Float && right is Int) floorDivision(left, right.toFloat())
+                else if (left is Int && right is Float) floorDivision(left.toFloat(), right)
+                else if (left is Float && right is Float) floorDivision(left, right)
                 else throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator '//' (floor-div)",
