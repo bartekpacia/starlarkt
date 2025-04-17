@@ -122,3 +122,7 @@ class LoopsTest : ParametrizedBaseIntegrationTest() {
 class MathTest : ParametrizedBaseIntegrationTest() {
     override val testDataPath = "math"
 }
+
+class StrTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "str"
+}
