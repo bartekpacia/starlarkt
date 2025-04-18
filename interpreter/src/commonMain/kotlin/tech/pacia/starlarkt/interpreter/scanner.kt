@@ -46,15 +46,17 @@ public data class Token(
     var line: Int,
 ) {
 
-    // override fun toString(): String {
-    //     return "$type $lexeme literal=$literal"
-    //
-    //     return if (literal == null) {
-    //         "$type ${if (lexeme == "\n") "" else lexeme}, literal=null, line=$line"
-    //     } else {
-    //         "$type $lexeme literal=$literal, line=$line"
-    //     }
-    // }
+    override fun toString(): String {
+        return if (literal == null) {
+            val presentableLexeme = when (type) {
+                NL, COMMA, INDENT, DEDENT -> ""
+                else -> " $lexeme"
+            }
+            "$type$presentableLexeme, literal=null, line=$line"
+        } else {
+            "$type $lexeme literal=$literal, line=$line"
+        }
+    }
 }
 
 private val keywords: Map<String, TokenType> = mapOf(
@@ -85,7 +87,7 @@ private val restrictedKeywords: Set<String> = setOf(
 /**
  * Turns Starlark source code into a series of tokens that can be viewed as meaningful units called _tokens_, as
  * opposed to just a sequence of characters.
- * 
+ *
  * Also known as: lexical analyzer, lexer, or tokenizer.
  */
 public class Scanner(
@@ -101,6 +103,12 @@ public class Scanner(
      * Stack of indents and outdents.
      */
     private var dents = mutableListOf(0)
+
+    /**
+     * See [Implicit line joining](https://docs.python.org/3/reference/lexical_analysis.html#implicit-line-joining)
+     * (Python Documentation).
+     */
+    private var implicitLineJoining = false
 
     /**
      * Number of leading spaces (a tab is worth 8 spaces).
@@ -137,15 +145,14 @@ public class Scanner(
         val c = advance()
 
         if (c == ' ') {
-            if (leadingSpaces == -1) return // Ignore spaces....
+            if (leadingSpaces == -1 || implicitLineJoining) return // Ignore spaces....
             leadingSpaces++ // ...unless we are consuming a new indented line
             return
         } else if (c == '\t') {
-            if (leadingSpaces == -1) return // Ignore tabs...
+            if (leadingSpaces == -1 || implicitLineJoining) return // Ignore tabs...
             leadingSpaces += 8 // ...unless we are consuming a new indented line
             return
         } else if (c == '\n') {
-            // if (src[current - 2] != '\n') addToken(NL)
             if (tokens.lastOrNull()?.type != NL) addToken(NL)
             line++
             leadingSpaces = 0
@@ -163,7 +170,10 @@ public class Scanner(
             } else if (leadingSpaces < prevIndent) {
                 // Assert that one of the indents on the stack matches the current outdent we've just encountered
                 if (dents.none { it == leadingSpaces }) {
-                    reportError("Unexpected outdent of size $leadingSpaces (does not match any previous indents)", line)
+                    reportError(
+                        message = "Unexpected outdent of size $leadingSpaces (does not match any previous indents)",
+                        line = line,
+                    )
                     return
                 }
 
@@ -174,15 +184,20 @@ public class Scanner(
             }
         }
 
+
         leadingSpaces = -1 // Set a sentinel value to signal that leading whitespace in line has been consumed
 
         if (c == '(') addToken(LEFT_PAREN)
         else if (c == ')') addToken(RIGHT_PAREN)
         else if (c == '{') addToken(LEFT_BRACE)
         else if (c == '}') addToken(RIGHT_BRACE)
-        else if (c == '[') addToken(LEFT_BRACKET)
-        else if (c == ']') addToken(RIGHT_BRACKET)
-        else if (c == ',') addToken(COMMA)
+        else if (c == '[') {
+            addToken(LEFT_BRACKET)
+            implicitLineJoining = true
+        } else if (c == ']') {
+            addToken(RIGHT_BRACKET)
+            implicitLineJoining = false
+        } else if (c == ',') addToken(COMMA)
         else if (c == '.') addToken(DOT)
         else if (c == '-') {
             if (match('=')) addToken(MINUS_EQUAL)
@@ -255,6 +270,7 @@ public class Scanner(
     }
 
     private fun addToken(type: TokenType, literal: Any? = null, lexeme: String? = null) {
+        if (implicitLineJoining && (type == NL || type == INDENT || type == DEDENT)) return
         val lexeme = lexeme ?: src.substring(start, current)
         tokens.add(Token(type, lexeme, literal, line))
     }
