@@ -8,6 +8,7 @@ package tech.pacia.starlarkt.interpreter
 public class Parser(
     private val tokens: List<Token>,
     private val onError: (errorMessage: String, cause: Throwable) -> Unit,
+    private val onDebug: (message: String) -> Unit = {},
 ) {
     private var current = 0
 
@@ -15,6 +16,10 @@ public class Parser(
      * Returns `null` when a syntax error occurs. This is OK.
      */
     public fun parse(): File? {
+        onDebug("TOKENS START")
+        tokens.forEachIndexed { i, token -> onDebug("${i.toString().padStart(2, '0')} $token") }
+        onDebug("TOKENS END")
+
         try {
             return file()
         } catch (err: ParseError) {
@@ -311,6 +316,19 @@ public class Parser(
             return VariableExpr(name = previous()) // includes Boolean (TRUE, FALSE) and NoneType (NONE)
         }
 
+        if (match(TokenType.LEFT_BRACKET)) {
+            val elements = mutableListOf<Expr>()
+            while (!match(TokenType.RIGHT_BRACKET)) {
+                elements.add(expression())
+                match(TokenType.COMMA)
+                match(TokenType.NL)
+                while (peek().type == TokenType.INDENT) {
+                    match(TokenType.INDENT)
+                }
+            }
+            return ListExpr(elements = elements)
+        }
+
 
         if (match(TokenType.LEFT_PAREN)) {
             val expr = expression()
@@ -362,7 +380,9 @@ public class Parser(
      */
     private fun advance(): Token {
         if (!isAtEnd()) current++
-        return previous()
+        val prev = previous()
+        onDebug("current token: index: ${current - 1}, token: $prev")
+        return prev
     }
 
     private fun isAtEnd(): Boolean {
@@ -405,6 +425,7 @@ internal class ParseError(token: Token, message: String) : RuntimeException() {
         val readableToken = when (token.type) {
             TokenType.NL -> "newline"
             TokenType.INDENT -> "indent"
+            TokenType.DEDENT -> "dedent"
             else -> token.lexeme
         }
         "Parse error at line ${token.line} at token '$readableToken': $message"

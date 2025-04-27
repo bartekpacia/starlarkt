@@ -13,6 +13,7 @@ public interface ExprVisitor<R> {
     public fun visitLiteralExpr(expr: LiteralExpr?): R
     public fun visitUnaryExpr(expr: UnaryExpr?): R
     public fun visitVariableExpr(expr: VariableExpr?): R
+    public fun visitListExpr(expr: ListExpr?): R
 }
 
 public abstract class Expr {
@@ -76,6 +77,14 @@ public data class VariableExpr(
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitVariableExpr(this)
+    }
+}
+
+public data class ListExpr(
+    public val elements: MutableList<Expr>,
+) : Expr() {
+    override fun <R> accept(visitor: ExprVisitor<R>): R {
+        return visitor.visitListExpr(this)
     }
 }
 
