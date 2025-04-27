@@ -42,24 +42,16 @@ public class Parser(
     private fun statement(): List<Stmt> {
         if (match(TokenType.DEF)) return listOf(defStmt())
         if (match(TokenType.IF)) return listOf(ifStmt())
+        // TODO: Implement FOR
         if (match(TokenType.WHILE)) return listOf(whileStmt())
-        if (match(TokenType.RETURN)) return listOf(returnStmt())
-        if (match(TokenType.PASS)) return listOf(PassStmt(previous()))
 
         return simpleStmt()
     }
 
     private fun defStmt(): Stmt {
-        consume(TokenType.IDENTIFIER, "Expected function name after 'def'")
-        val name = previous()
+        val name = consume(TokenType.IDENTIFIER, "Expected function name after 'def'")
         consume(TokenType.LEFT_PAREN, "Expected '(' after function name")
-        val params = mutableListOf<Token>()
-        if (!check(TokenType.RIGHT_PAREN)) {
-            do {
-                val param = consume(TokenType.IDENTIFIER, "Expected parameter name")
-                params.add(param)
-            } while (match(TokenType.COMMA))
-        }
+        val params = parameters()
         consume(TokenType.RIGHT_PAREN, "Expected ')' after parameter list")
 
         consume(TokenType.COLON, "Expected ':' after parameter list")
@@ -71,6 +63,25 @@ public class Parser(
             params = params,
             body = body,
         )
+    }
+
+    private fun parameters(): List<Token> {
+        if (check(TokenType.RIGHT_PAREN)) return emptyList()
+
+        val params = mutableListOf(parameter())
+        while (match(TokenType.COMMA)) {
+            params.add(parameter())
+        }
+
+        return params
+    }
+
+    private fun parameter(): Token {
+        return consume(TokenType.IDENTIFIER, "Expected parameter name")
+        // TODO: Implement identifier '=' Test
+        //  '*'
+        //  '*' identifier
+        //  '**' identifier
     }
 
     private fun ifStmt(): Stmt {
@@ -139,10 +150,7 @@ public class Parser(
     }
 
     private fun simpleStmt(): List<Stmt> {
-        val stmts = mutableListOf<Stmt>()
-        val firstStmt = smallStmt()
-
-        stmts.add(firstStmt)
+        val stmts = mutableListOf(smallStmt())
 
         while (match(TokenType.SEMI)) {
             stmts.add(smallStmt())
@@ -156,8 +164,12 @@ public class Parser(
     }
 
     private fun smallStmt(): Stmt {
-        val expr = expression()
+        if (match(TokenType.RETURN)) return returnStmt()
+        // TODO: Implement BREAK and CONTINUE
+        if (match(TokenType.PASS)) return PassStmt(previous())
+        // TODO: Implement LOAD
 
+        val expr = expression()
         if (match(TokenType.EQUAL)) {
             val equals = previous()
             val value = expression()
@@ -339,6 +351,8 @@ public class Parser(
         throw ParseError(peek(), "Expected expression")
     }
 
+    //region Parser machinery
+
     /**
      * Similar to [match] in that it checks to see if the next token is of the expected [tokenType].
      *
@@ -404,6 +418,8 @@ public class Parser(
     private fun previous(): Token {
         return tokens[current - 1]
     }
+
+    //endregion
 }
 
 public data class WhileStmt(
