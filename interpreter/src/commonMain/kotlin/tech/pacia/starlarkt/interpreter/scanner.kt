@@ -17,7 +17,11 @@ import tech.pacia.starlarkt.interpreter.TokenType.*
  */
 public enum class TokenType {
     // Single-character tokens
-    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH, STAR, PERCENT, SEMI, COLON, NL,
+    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET,
+    RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH,
+    STAR, PERCENT,
+    AMP, PIPE, CARET,
+    SEMI, COLON, NL,
 
     // Multi-character tokens
     EQUAL, NOT_EQUAL, EQUAL_EQUAL, GREATER, GREATER_GREATER, GREATER_EQUAL, LESS, LESS_LESS, LESS_EQUAL, SLASH_SLASH, PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL, SLASH_SLASH_EQUAL,
@@ -217,6 +221,9 @@ public class Scanner(
             } else if (match('=')) addToken(SLASH_EQUAL)
             else addToken(SLASH)
         } else if (c == ':') addToken(COLON)
+        else if (c == '|') addToken(PIPE)
+        else if (c == '&') addToken(AMP)
+        else if (c == '^') addToken(CARET)
         else if (c == '!') {
             // In Starlark, the '!' doesn't negate. It's only used for inequality comparison.
             if (match('=')) addToken(NOT_EQUAL)

@@ -342,7 +342,12 @@ public class EvaluatorVisitor(
 
     override fun visitListExpr(expr: ListExpr?): Any? {
         if (expr == null) throw RuntimeError(token = null, "list expression must not be null")
-        return mutableListOf(*expr.elements.map { evaluate(it) }.toTypedArray())
+        return listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
+    }
+
+    override fun visitTupleExpr(expr: TupleExpr?): Any? {
+        if (expr == null) throw RuntimeError(token = null, "tuple expression must not be null")
+        return listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
     }
 
     private fun execute(stmt: Stmt) {
