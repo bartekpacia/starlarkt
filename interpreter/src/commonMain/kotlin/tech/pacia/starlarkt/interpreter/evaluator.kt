@@ -272,6 +272,30 @@ public class EvaluatorVisitor(
                 return isEqual(left, right)
             }
 
+            TokenType.PIPE -> {
+                if (left !is Int || right !is Int) throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '|' (pipe)",
+                )
+                return left or right
+            }
+
+            TokenType.CARET -> {
+                if (left !is Int || right !is Int) throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '^' (caret)",
+                )
+                return left xor right
+            }
+
+            TokenType.AMP -> {
+                if (left !is Int || right !is Int) throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator '&' (and)",
+                )
+                return left and right
+            }
+
             else -> {
                 throw RuntimeError(
                     token = expr.operator,
