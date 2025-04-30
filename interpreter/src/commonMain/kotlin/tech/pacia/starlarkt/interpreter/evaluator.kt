@@ -331,18 +331,34 @@ public class EvaluatorVisitor(
 
         val right: Any? = evaluate(expr.right)
 
-        if (expr.operator.type == TokenType.MINUS) {
-            if (right is Int) return -right
-            if (right is Float) return -right
-            throw RuntimeError(
+        return if (expr.operator.type == TokenType.MINUS) {
+            when (right) {
+                is Int -> -right
+                is Float -> -right
+                else -> throw RuntimeError(
+                    token = expr.operator,
+                    message = "operand '$right' is not a valid operand for unary operator '-' (minus)",
+                )
+            }
+        } else if (expr.operator.type == TokenType.PLUS) {
+            when (right) {
+                is Int -> +right
+                is Float -> +right
+                else -> throw RuntimeError(
+                    token = expr.operator,
+                    message = "operand '$right' is not a valid operand for unary operator '+' (plus)",
+                )
+            }
+        } else if (expr.operator.type == TokenType.TILDE) {
+            if (right is Int) right.inv()
+            else throw RuntimeError(
                 token = expr.operator,
-                message = "operand '$right' is not a valid operand for unary operator '-' (minus)",
+                message = "operand '$right' is not a valid operand for unary operator '~' (tilde)",
             )
         } else if (expr.operator.type == TokenType.NOT) {
-            return !isTruthy(right)
-        }
-
-        throw RuntimeError(
+            // Per the spec, 'not' is not a unary expression, but it seems to work...
+            !isTruthy(right)
+        } else throw RuntimeError(
             token = expr.operator,
             message = "Unsupported operator type '${expr.operator.type}'",
         )

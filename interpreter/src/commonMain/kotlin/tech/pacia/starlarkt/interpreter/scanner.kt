@@ -20,7 +20,7 @@ public enum class TokenType {
     LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET,
     RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH,
     STAR, PERCENT,
-    AMP, PIPE, CARET,
+    AMP, PIPE, CARET, TILDE,
     SEMI, COLON, NL,
 
     // Multi-character tokens
@@ -224,6 +224,7 @@ public class Scanner(
         else if (c == '|') addToken(PIPE)
         else if (c == '&') addToken(AMP)
         else if (c == '^') addToken(CARET)
+        else if (c == '~') addToken(TILDE)
         else if (c == '!') {
             // In Starlark, the '!' doesn't negate. It's only used for inequality comparison.
             if (match('=')) addToken(NOT_EQUAL)

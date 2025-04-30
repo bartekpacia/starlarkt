@@ -352,7 +352,7 @@ public class Parser(
     // TODO: Implmenet Positive, negative, bitwise NOT
 
     private fun unary(): Expr {
-        val expr = if (match(TokenType.MINUS)) {
+        val expr = if (match(TokenType.MINUS, TokenType.PLUS, TokenType.TILDE)) {
             val operator = previous()
             val right = unary()
             UnaryExpr(operator, right)
