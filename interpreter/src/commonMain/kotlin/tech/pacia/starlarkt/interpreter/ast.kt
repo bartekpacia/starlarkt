@@ -14,6 +14,7 @@ public interface ExprVisitor<R> {
     public fun visitUnaryExpr(expr: UnaryExpr?): R
     public fun visitVariableExpr(expr: VariableExpr?): R
     public fun visitListExpr(expr: ListExpr?): R
+    public fun visitTupleExpr(expr: TupleExpr?): R
 }
 
 public abstract class Expr {
@@ -85,6 +86,14 @@ public data class ListExpr(
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitListExpr(this)
+    }
+}
+
+public data class TupleExpr(
+    public val elements: List<Expr>,
+) : Expr() {
+    override fun <R> accept(visitor: ExprVisitor<R>): R {
+        return visitor.visitTupleExpr(this)
     }
 }
 

@@ -42,24 +42,16 @@ public class Parser(
     private fun statement(): List<Stmt> {
         if (match(TokenType.DEF)) return listOf(defStmt())
         if (match(TokenType.IF)) return listOf(ifStmt())
+        // TODO: Implement FOR
         if (match(TokenType.WHILE)) return listOf(whileStmt())
-        if (match(TokenType.RETURN)) return listOf(returnStmt())
-        if (match(TokenType.PASS)) return listOf(PassStmt(previous()))
 
         return simpleStmt()
     }
 
     private fun defStmt(): Stmt {
-        consume(TokenType.IDENTIFIER, "Expected function name after 'def'")
-        val name = previous()
+        val name = consume(TokenType.IDENTIFIER, "Expected function name after 'def'")
         consume(TokenType.LEFT_PAREN, "Expected '(' after function name")
-        val params = mutableListOf<Token>()
-        if (!check(TokenType.RIGHT_PAREN)) {
-            do {
-                val param = consume(TokenType.IDENTIFIER, "Expected parameter name")
-                params.add(param)
-            } while (match(TokenType.COMMA))
-        }
+        val params = parameters()
         consume(TokenType.RIGHT_PAREN, "Expected ')' after parameter list")
 
         consume(TokenType.COLON, "Expected ':' after parameter list")
@@ -71,6 +63,25 @@ public class Parser(
             params = params,
             body = body,
         )
+    }
+
+    private fun parameters(): List<Token> {
+        if (check(TokenType.RIGHT_PAREN)) return emptyList()
+
+        val params = mutableListOf(parameter())
+        while (match(TokenType.COMMA)) {
+            params.add(parameter())
+        }
+
+        return params
+    }
+
+    private fun parameter(): Token {
+        return consume(TokenType.IDENTIFIER, "Expected parameter name")
+        // TODO: Implement identifier '=' Test
+        //  '*'
+        //  '*' identifier
+        //  '**' identifier
     }
 
     private fun ifStmt(): Stmt {
@@ -139,10 +150,7 @@ public class Parser(
     }
 
     private fun simpleStmt(): List<Stmt> {
-        val stmts = mutableListOf<Stmt>()
-        val firstStmt = smallStmt()
-
-        stmts.add(firstStmt)
+        val stmts = mutableListOf(smallStmt())
 
         while (match(TokenType.SEMI)) {
             stmts.add(smallStmt())
@@ -156,8 +164,12 @@ public class Parser(
     }
 
     private fun smallStmt(): Stmt {
-        val expr = expression()
+        if (match(TokenType.RETURN)) return returnStmt()
+        // TODO: Implement BREAK and CONTINUE
+        if (match(TokenType.PASS)) return PassStmt(previous())
+        // TODO: Implement LOAD
 
+        val expr = expression()
         if (match(TokenType.EQUAL)) {
             val equals = previous()
             val value = expression()
@@ -172,6 +184,34 @@ public class Parser(
         return ExprStmt(expr)
     }
 
+    private fun expressionNew(): Expr {
+        val exprs = mutableListOf(test())
+        while (match(TokenType.COMMA)) {
+            exprs.add(test())
+        }
+        return TupleExpr(elements = exprs)
+    }
+
+    /**
+     * Parses a 'test', a single-component expression.
+     */
+    private fun test(): Expr {
+        // TODO: Implement LAMBDA
+        // TODO: Implement IF
+
+        return expression()
+    }
+
+//    private fun primaryExpr(): Expr {
+//        
+//    }
+
+    //region Productions for expression precedence
+
+    // The precedence of these productions conforms to Python.
+    // See https://docs.python.org/3/reference/expressions.html#operator-precedence
+    // (Not 100% sure but pretty sure) 
+
     private fun expression(): Expr {
         return or()
     }
@@ -181,7 +221,7 @@ public class Parser(
 
         while (match(TokenType.OR)) {
             val operator = previous()
-            val right = and()
+            val right = or()
             expr = BinaryExpr(expr, operator, right)
         }
 
@@ -189,19 +229,32 @@ public class Parser(
     }
 
     private fun and(): Expr {
-        var expr = comparison()
+        var expr = not()
 
         while (match(TokenType.AND)) {
             val operator = previous()
-            val right = comparison()
+            val right = and()
             expr = BinaryExpr(expr, operator, right)
         }
 
         return expr
     }
 
+    private fun not(): Expr {
+        if (match(TokenType.NOT)) {
+            val operator = previous()
+            val right = not()
+            return UnaryExpr(operator, right)
+        }
+
+        return comparison()
+    }
+
+    /**
+     * Comparisons, including membership tests and identity tests
+     */
     private fun comparison(): Expr {
-        var expr = term()
+        var expr = bitwiseOr()
 
         while (match(
                 TokenType.EQUAL_EQUAL,
@@ -211,11 +264,61 @@ public class Parser(
                 TokenType.LESS_EQUAL,
                 TokenType.GREATER_EQUAL,
                 TokenType.IN,
-                // TokenType.NOT, // TODO: handle 'not in'
+                // TokenType.NOT, // TODO: Implement 'not in'
             )
         ) {
             val operator = previous()
-            val right = term()
+            val right = comparison()
+            expr = BinaryExpr(expr, operator, right)
+        }
+
+        return expr
+    }
+
+    // TODO: Implement bitwise OR, XOR, AND, SHIFT
+
+    private fun bitwiseOr(): Expr {
+        var expr = bitwiseXor()
+
+        if (match(TokenType.PIPE)) {
+            val operator = previous()
+            val right = bitwiseXor()
+            expr = BinaryExpr(expr, operator, right)
+        }
+
+        return expr
+    }
+
+    private fun bitwiseXor(): Expr {
+        var expr = bitwiseAnd()
+
+        if (match(TokenType.CARET)) {
+            val operator = previous()
+            val right = bitwiseXor()
+            expr = BinaryExpr(expr, operator, right)
+        }
+
+        return expr
+    }
+
+    private fun bitwiseAnd(): Expr {
+        var expr = shift()
+
+        if (match(TokenType.AMP)) {
+            val operator = previous()
+            val right = bitwiseAnd()
+            expr = BinaryExpr(expr, operator, right)
+        }
+
+        return expr
+    }
+
+    private fun shift(): Expr {
+        var expr = term()
+
+        while (match(TokenType.LESS_LESS, TokenType.GREATER_GREATER)) {
+            val operator = previous()
+            val right = shift()
             expr = BinaryExpr(expr, operator, right)
         }
 
@@ -235,37 +338,23 @@ public class Parser(
     }
 
     private fun factor(): Expr {
-        var expr = shift()
+        var expr = unary()
 
         while (match(TokenType.STAR, TokenType.PERCENT, TokenType.SLASH, TokenType.SLASH_SLASH)) {
             val operator = previous()
-            val right = shift()
+            val right = factor()
             expr = BinaryExpr(expr, operator, right)
         }
 
         return expr
     }
 
-    private fun shift(): Expr {
-        var expr = unary()
-
-        while (match(TokenType.LESS_LESS, TokenType.GREATER_GREATER)) {
-            val operator = previous()
-            val right = unary()
-            expr = BinaryExpr(expr, operator, right)
-        }
-
-        return expr
-    }
+    // TODO: Implmenet Positive, negative, bitwise NOT
 
     private fun unary(): Expr {
-        val expr = if (match(TokenType.MINUS)) {
+        val expr = if (match(TokenType.MINUS, TokenType.PLUS, TokenType.TILDE)) {
             val operator = previous()
             val right = unary()
-            UnaryExpr(operator, right)
-        } else if (match(TokenType.NOT)) {
-            val operator = previous()
-            val right = expression()
             UnaryExpr(operator, right)
         } else {
             call()
@@ -274,8 +363,11 @@ public class Parser(
         return expr
     }
 
+    /**
+     * Subscription, slicing, call, attribute reference
+     */
     private fun call(): Expr {
-        var expr = primary()
+        var expr = operand()
         while (true) {
             if (match(TokenType.LEFT_PAREN)) {
                 expr = finishCall(callee = expr)
@@ -307,13 +399,13 @@ public class Parser(
         )
     }
 
-    private fun primary(): Expr {
-        if (match(TokenType.INT, TokenType.FLOAT, TokenType.STRING)) {
-            return LiteralExpr(value = previous().literal)
-        }
-
+    private fun operand(): Expr {
         if (match(TokenType.IDENTIFIER)) {
             return VariableExpr(name = previous()) // includes Boolean (TRUE, FALSE) and NoneType (NONE)
+        }
+
+        if (match(TokenType.INT, TokenType.FLOAT, TokenType.STRING)) {
+            return LiteralExpr(value = previous().literal)
         }
 
         if (match(TokenType.LEFT_BRACKET)) {
@@ -329,6 +421,10 @@ public class Parser(
             return ListExpr(elements = elements)
         }
 
+        // TODO: Implement ListComp
+        // TODO: Implement DictExpr
+        // TODO: Implement DictComp
+
 
         if (match(TokenType.LEFT_PAREN)) {
             val expr = expression()
@@ -338,6 +434,10 @@ public class Parser(
 
         throw ParseError(peek(), "Expected expression")
     }
+
+    //endregion
+
+    //region Parser machinery
 
     /**
      * Similar to [match] in that it checks to see if the next token is of the expected [tokenType].
@@ -404,6 +504,8 @@ public class Parser(
     private fun previous(): Token {
         return tokens[current - 1]
     }
+
+    //endregion
 }
 
 public data class WhileStmt(
