@@ -582,7 +582,7 @@ public class EvaluatorVisitor(
 }
 
 /**
- * See [object.__repr__](https://docs.python.org/3/reference/datamodel.html#object.__repr__) in Python Documentation.
+ * See [`object.__repr__`](https://docs.python.org/3/reference/datamodel.html#object.__repr__) in Python Documentation.
  */
 private fun repr(value: Any?): String? {
     if (value == null) return null
@@ -595,7 +595,7 @@ private fun repr(value: Any?): String? {
 }
 
 /**
- * See [object.__str__](https://docs.python.org/3/reference/datamodel.html#object.__str__) in Python Documentation.
+ * See [`object.__str__`](https://docs.python.org/3/reference/datamodel.html#object.__str__) in Python Documentation.
  */
 internal fun str(value: Any?): String {
     if (value == null) return "None"
