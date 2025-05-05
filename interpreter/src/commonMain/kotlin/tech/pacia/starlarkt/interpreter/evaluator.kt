@@ -40,25 +40,43 @@ public class EvaluatorVisitor(
     init {
         globals.set(
             name = "print",
-            value = BuiltinFunction("print") { interpreter, actualParameters ->
+            value = BuiltinFunctionOrMethod("print") { interpreter, actualParameters ->
                 insidePrintStmt = true
                 val valueToPrint = actualParameters.first()
                 onOutput(str(valueToPrint) + "\n")
                 insidePrintStmt = false
-                null
+                return@BuiltinFunctionOrMethod null
             },
         )
         globals.set(
             name = "str",
-            value = BuiltinFunction("str") { interpreter, actualParameters ->
+            value = BuiltinFunctionOrMethod("str") { interpreter, actualParameters ->
                 val argCount = 1
                 if (actualParameters.size != argCount) throw RuntimeError(
                     token = null,
                     message = "str: got ${actualParameters.size} arguments, want exactly $argCount",
                 )
-                str(actualParameters.first())
+                return@BuiltinFunctionOrMethod str(actualParameters.first())
             },
         )
+        globals.set(
+            name = "repr", value = BuiltinFunctionOrMethod("repr") { interpreter, actualParameters ->
+                val argCount = 1
+                if (actualParameters.size != argCount) throw RuntimeError(
+                    token = null,
+                    message = "repr: got ${actualParameters.size} arguments, want exactly $argCount",
+                )
+                return@BuiltinFunctionOrMethod repr(actualParameters.first())
+            })
+        globals.set(
+            name = "type", value = BuiltinFunctionOrMethod("type") { interpreter, actualParameters ->
+                val argCount = 1
+                if (actualParameters.size != argCount) throw RuntimeError(
+                    token = null,
+                    message = "type: got ${actualParameters.size} arguments, want exactly $argCount",
+                )
+                return@BuiltinFunctionOrMethod type(actualParameters.first())
+            })
     }
 
     public fun interpret(file: File) {
@@ -503,13 +521,10 @@ public class EvaluatorVisitor(
     }
 
     override fun visitDefStmt(stmt: DefStmt) {
-        val function = object : StarCallable {
-            override fun toString(): String = "<function ${stmt.name.lexeme}>"
 
-            override fun call(
-                interpreter: EvaluatorVisitor,
-                actualParameters: List<Any?>,
-            ): Any? {
+        val function = Function(
+            name = stmt.name.lexeme,
+            implementation = { interpreter: EvaluatorVisitor, actualParameters: List<Any?> ->
                 val formalParameters = stmt.params
                 if (formalParameters.size != actualParameters.size) {
                     throw RuntimeError(
@@ -525,11 +540,11 @@ public class EvaluatorVisitor(
                 try {
                     interpreter.executeBlock(statements = stmt.body, environment = newEnvironment)
                 } catch (`return`: Return) {
-                    return `return`.value
+                    return@Function `return`.value
                 }
-                return null
-            }
-        }
+                return@Function null
+            },
+        )
 
         environment.set(
             name = stmt.name.lexeme,
@@ -607,6 +622,19 @@ internal fun str(value: Any?): String {
     return value.toString()
 }
 
+internal fun type(value: Any?): String {
+    if (value == null) return "NoneType"
+    if (value is Int) return "int"
+    if (value is Float) return "float"
+    if (value is String) return "str"
+    if (value is Boolean) return "bool"
+    if (value is List<*>) return "list"
+    // TODO: Implement tuple
+    // TODO: Implement dict
+    if (value is BuiltinFunctionOrMethod) return "function"
+    throw RuntimeError(token = null, message = "invalid type $value is not known")
+}
+
 private fun reprList(value: List<*>): String {
     return buildString {
         append("[")
@@ -650,15 +678,53 @@ private class Return(
     val value: Any?,
 ) : RuntimeException()
 
+/**
+ * An interface that all types in Starlark must implement.
+ */
+internal interface StarType {
+    override fun toString(): String
+    val repr: String
+    val type: String
+}
+
 internal interface StarCallable {
     fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any?
 }
 
-public class BuiltinFunction(
+/**
+ * Function or method implemented by the interpreter or host application.
+ *
+ * See [Data Types | Built-in functions](https://github.com/google/starlark-go/blob/master/doc/spec.md#built-in-functions).
+ */
+public class BuiltinFunctionOrMethod(
     private val name: String,
     private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
-) : StarCallable {
+) : StarCallable, StarType {
     override fun toString(): String = "<built-in function $name>"
+
+    override val repr: String = "<function $name>"
+
+    override val type: String = "builtin_function_or_method"
+
+    override fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any? {
+        return implementation(interpreter, actualParameters)
+    }
+}
+
+/**
+ * Function implemented in Starlark.
+ *
+ * See [Data Types | Functions](https://github.com/google/starlark-go/blob/master/doc/spec.md#functions).]
+ */
+public class Function(
+    private val name: String,
+    private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
+) : StarCallable, StarType {
+    override fun toString(): String = "<function>"
+
+    override val repr: String = "<function $name>"
+
+    override val type: String = "function"
 
     override fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any? {
         return implementation(interpreter, actualParameters)
