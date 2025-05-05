@@ -1,5 +1,6 @@
 package tech.pacia.starlarkt.interpreter
 
+import kotlin.math.abs
 import kotlin.math.floor
 
 public class Environment(public val parent: Environment? = null) {
@@ -390,6 +391,69 @@ public class EvaluatorVisitor(
         return listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
     }
 
+    override fun visitSubscriptExpr(expr: SubscriptExpr?): Any? {
+        if (expr == null) throw RuntimeError(token = null, "subscript expression must not be null")
+        val idx = evaluate(expr.argument)
+        if (idx !is Int) throw RuntimeError(
+            token = null,
+            message = "subscript expression must be an integer",
+        )
+
+        return when (expr.callee) {
+            is VariableExpr -> {
+                val value = environment.get(expr.callee.name)
+                return when (value) {
+                    is String -> {
+                        if (idx < 0 && idx >= -value.length) value[value.length - abs(idx)]
+                        else if (idx < value.length) value[idx]
+                        else throw RuntimeError(
+                            token = expr.callee.name,
+                            message = "string index $idx out of range [${-value.length}:${value.length - 1}]",
+                        )
+                    }
+
+                    is List<*> -> {
+                        if (idx < 0 && idx >= -value.size) value[value.size - abs(idx)]
+                        else if (idx < value.size) value[idx]
+                        else throw RuntimeError(
+                            token = expr.callee.name,
+                            message = "list index $idx out of range [${-value.size}:${value.size - 1}]",
+                        )
+                    }
+
+                    else -> throw RuntimeError(
+                        token = null,
+                        message = "variable ref doesn't resolve to string, list, or tuple",
+                    )
+                }
+            }
+
+            is ListExpr -> {
+                evaluate(expr.callee.elements[idx])
+            }
+
+            // Shouldn't ListExpr be a LiteralExpr?
+            is LiteralExpr -> {
+                if (expr.callee.value !is String) throw RuntimeError(
+                    token = null,
+                    message = "subscript expression must be a variable or list",
+                )
+                val value = expr.callee.value as String
+                if (idx < 0 && idx >= -value.length) value[value.length - abs(idx)]
+                else if (idx < value.length) value[idx]
+                else throw RuntimeError(
+                    token = null,
+                    message = "string index $idx out of range [${-value.length}:${value.length - 1}]",
+                )
+            }
+
+            else -> throw RuntimeError(
+                token = null,
+                message = "subscript expression must be a variable or list",
+            )
+        }
+    }
+
     private fun execute(stmt: Stmt) {
         stmt.accept(this)
     }
@@ -518,7 +582,7 @@ public class EvaluatorVisitor(
 }
 
 /**
- * See [object.__repr__](https://docs.python.org/3/reference/datamodel.html#object.__repr__) in Python Documentation.
+ * See [`object.__repr__`](https://docs.python.org/3/reference/datamodel.html#object.__repr__) in Python Documentation.
  */
 private fun repr(value: Any?): String? {
     if (value == null) return null
@@ -531,7 +595,7 @@ private fun repr(value: Any?): String? {
 }
 
 /**
- * See [object.__str__](https://docs.python.org/3/reference/datamodel.html#object.__str__) in Python Documentation.
+ * See [`object.__str__`](https://docs.python.org/3/reference/datamodel.html#object.__str__) in Python Documentation.
  */
 internal fun str(value: Any?): String {
     if (value == null) return "None"

@@ -371,6 +371,8 @@ public class Parser(
         while (true) {
             if (match(TokenType.LEFT_PAREN)) {
                 expr = finishCall(callee = expr)
+            } else if (match(TokenType.LEFT_BRACKET)) {
+                expr = finishSubscript(callee = expr)
             } else {
                 break
             }
@@ -396,6 +398,17 @@ public class Parser(
             callee = callee,
             closingParen = closingParen,
             arguments = args,
+        )
+    }
+
+    private fun finishSubscript(callee: Expr): Expr {
+        val expr = expression()
+        val closingBracket = consume(TokenType.RIGHT_BRACKET, "Expected ']' after subscript argument")
+
+        return SubscriptExpr(
+            callee = callee,
+            closingBracket = closingBracket,
+            argument = expr,
         )
     }
 

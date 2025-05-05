@@ -15,6 +15,7 @@ public interface ExprVisitor<R> {
     public fun visitVariableExpr(expr: VariableExpr?): R
     public fun visitListExpr(expr: ListExpr?): R
     public fun visitTupleExpr(expr: TupleExpr?): R
+    public fun visitSubscriptExpr(expr: SubscriptExpr?): R
 }
 
 public abstract class Expr {
@@ -44,6 +45,16 @@ public data class CallExpr(
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitCallExpr(this)
+    }
+}
+
+public data class SubscriptExpr(
+    public val callee: Expr,
+    public val closingBracket: Token,
+    public val argument: Expr,
+) : Expr() {
+    override fun <R> accept(visitor: ExprVisitor<R>): R {
+        return visitor.visitSubscriptExpr(this)
     }
 }
 
