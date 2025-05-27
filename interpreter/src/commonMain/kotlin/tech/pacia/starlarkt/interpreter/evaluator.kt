@@ -715,15 +715,15 @@ private class Return(
 /**
  * An interface that all types in Starlark must implement.
  */
-internal interface StarType {
+internal interface StarValue {
     val str: String
     val repr: String
     val type: String
 }
 
 // TODO: add kdoc, linking to Python's NoneType and Starlark docs
-public object StarNoneType : StarType {
-    override fun toString(): String = "StarNoneType"
+public object StarNoneValue : StarValue {
+    override fun toString(): String = "StarNoneValue"
     override val str: String = "None"
     override val repr: String = "None"
     override val type: String = "NoneType"
@@ -741,7 +741,7 @@ internal interface StarCallable {
 public class BuiltinFunctionOrMethod(
     private val name: String,
     private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
-) : StarCallable, StarType {
+) : StarValue, StarCallable {
     override fun toString(): String = "BuiltinFunctionOrMethod:$name"
 
     override val str: String = "<built-in function $name>"
@@ -763,7 +763,7 @@ public class BuiltinFunctionOrMethod(
 public class Function(
     private val name: String,
     private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
-) : StarCallable, StarType {
+) : StarValue, StarCallable {
     override fun toString(): String = "Function:$name"
 
     override val str: String = "<function $name>"
