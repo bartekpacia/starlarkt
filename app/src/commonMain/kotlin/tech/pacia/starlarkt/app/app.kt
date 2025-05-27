@@ -13,7 +13,7 @@ import tech.pacia.starlarkt.interpreter.Scanner
 val fs = SystemFileSystem
 
 val evaluator = EvaluatorVisitor(
-    onRuntimeError = ::println,
+    onRuntimeError = { errorMessage, _ -> println(errorMessage) },
     onOutput = ::print,
 ).apply {
     globals.set(

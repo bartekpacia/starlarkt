@@ -59,7 +59,7 @@ abstract class BaseIntegrationTest {
         val actualOutput = StringBuilder()
         val program = parse()
         val evaluator = EvaluatorVisitor(
-            onRuntimeError = { errorMessage -> throw AssertionError(errorMessage) },
+            onRuntimeError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) },
             onOutput = { text -> actualOutput.append(text) },
         )
         val evaluate: () -> Unit? = { evaluator.interpret(program!!) }

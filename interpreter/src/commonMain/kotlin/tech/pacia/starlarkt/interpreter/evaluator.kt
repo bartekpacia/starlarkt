@@ -28,7 +28,7 @@ public class Environment(public val parent: Environment? = null) {
  * before doing its own work)
  */
 public class EvaluatorVisitor(
-    private val onRuntimeError: (errorMessage: String) -> Unit,
+    private val onRuntimeError: (errorMessage: String, cause: Throwable) -> Unit,
     private val onOutput: (text: String) -> Unit,
 ) : ExprVisitor<Any?>, StmtVisitor<Unit> {
 
@@ -86,9 +86,11 @@ public class EvaluatorVisitor(
             }
         } catch (err: RuntimeError) {
             val token = err.token
-            val message = if (token != null) "Runtime error at line ${token.line}: ${err.message}"
-            else "Runtime error: ${err.message}"
-            onRuntimeError(message)
+            val message = when {
+                token != null -> "Runtime error at line ${token.line}: ${err.message}"
+                else -> "Runtime error: ${err.message}"
+            }
+            onRuntimeError(message, err)
         }
     }
 
@@ -503,21 +505,48 @@ public class EvaluatorVisitor(
     }
 
     override fun visitAssignStmt(stmt: AssignStmt) {
-        val value = evaluate(stmt.initializer)
-        val varname = stmt.name.lexeme
+        when (stmt.lhs) {
+            is VariableExpr -> {
+                // First, see if the target variable is already present in one of the parent scopes
+                var currentEnvironment: Environment? = environment
+                while (currentEnvironment?.has(stmt.lhs.name.lexeme) == false) {
+                    if (currentEnvironment.parent == null) break
+                    currentEnvironment = currentEnvironment.parent
+                }
 
-        // First, see if the target variable is already present in one of the parent scopes
-        var parentEnv = environment.parent
-        while (parentEnv != null) {
-            if (parentEnv.has(varname)) {
-                parentEnv.set(varname, value)
-                return
+                if (currentEnvironment == null) throw RuntimeError(
+                    token = stmt.lhs.name,
+                    message = "Variable '${stmt.lhs.name}' is not defined",
+                )
+
+                // TODO[shorthands]: Handle PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
+                val newValue = evaluate(stmt.rhs)
+
+                environment.set(stmt.lhs.name.lexeme, newValue)
             }
 
-            parentEnv = parentEnv.parent
+            is SubscriptExpr -> {
+                val value = evaluate(stmt.rhs)
+                val target = evaluate(stmt.lhs.callee)
+                if (target !is MutableList<*>) throw RuntimeError(
+                    token = stmt.lhs.closingBracket,
+                    message = "Subscript target must be a mutable list",
+                )
+                val idx = evaluate(stmt.lhs.argument)
+                if (idx !is Int) throw RuntimeError(
+                    token = stmt.lhs.closingBracket, // TODO: report something as span, not a single token (like starlark-go)
+                    message = "Subscript argument must be an integer",
+                )
+                @Suppress("UNCHECKED_CAST")
+                target as MutableList<Any?>
+                if (idx < 0 && idx >= -target.size) target[target.size - abs(idx)] = value
+                else if (idx < target.size) target[idx] = value
+                else throw RuntimeError(
+                    token = stmt.lhs.closingBracket, // TODO: report something as span, not a single token (like starlark-go)
+                    message = "List index $idx out of range [${-target.size}:${target.size - 1}]",
+                )
+            }
         }
-
-        environment.set(varname, value)
     }
 
     override fun visitDefStmt(stmt: DefStmt) {
@@ -720,7 +749,7 @@ public class Function(
     private val name: String,
     private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
 ) : StarCallable, StarType {
-    override fun toString(): String = "<function>"
+    override fun toString(): String = "<function $name>"
 
     override val repr: String = "<function $name>"
 

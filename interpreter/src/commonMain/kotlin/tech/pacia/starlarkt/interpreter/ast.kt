@@ -152,8 +152,9 @@ public data class IfStmt(
 
 // https://craftinginterpreters.com/appendix-ii.html#variable-statement
 public data class AssignStmt(
-    public val name: Token,
-    public val initializer: Expr,
+    public val lhs: Expr,
+    public val op: Token, // EQ, PLUS_EQ, MINUS_EQ, STAR_EQ, PERCENT_EQ
+    public val rhs: Expr,
 ) : Stmt() {
     override fun <R> accept(visitor: StmtVisitor<R>): R {
         return visitor.visitAssignStmt(this)
