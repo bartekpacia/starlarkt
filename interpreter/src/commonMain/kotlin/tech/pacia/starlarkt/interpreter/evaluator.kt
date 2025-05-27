@@ -635,6 +635,8 @@ private fun repr(value: Any?): String? {
     if (value is String) return "\"$value\""
     if (value is Boolean) return if (value) "True" else "False"
     if (value is List<*>) return reprList(value)
+    if (value is Function) return value.repr
+    if (value is BuiltinFunctionOrMethod) return value.repr
     return value.toString()
 }
 
@@ -648,6 +650,8 @@ internal fun str(value: Any?): String {
     if (value is String) return value
     if (value is Boolean) return if (value) "True" else "False"
     if (value is List<*>) return reprList(value)
+    if (value is Function) return value.str
+    if (value is BuiltinFunctionOrMethod) return value.str
     return value.toString()
 }
 
@@ -660,7 +664,8 @@ internal fun type(value: Any?): String {
     if (value is List<*>) return "list"
     // TODO: Implement tuple
     // TODO: Implement dict
-    if (value is BuiltinFunctionOrMethod) return "function"
+    if (value is Function) return value.type
+    if (value is BuiltinFunctionOrMethod) return value.type
     throw RuntimeError(token = null, message = "invalid type $value is not known")
 }
 
@@ -711,9 +716,17 @@ private class Return(
  * An interface that all types in Starlark must implement.
  */
 internal interface StarType {
-    override fun toString(): String
+    val str: String
     val repr: String
     val type: String
+}
+
+// TODO: add kdoc, linking to Python's NoneType and Starlark docs
+public object StarNoneType : StarType {
+    override fun toString(): String = "StarNoneType"
+    override val str: String = "None"
+    override val repr: String = "None"
+    override val type: String = "NoneType"
 }
 
 internal interface StarCallable {
@@ -729,9 +742,11 @@ public class BuiltinFunctionOrMethod(
     private val name: String,
     private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
 ) : StarCallable, StarType {
-    override fun toString(): String = "<built-in function $name>"
+    override fun toString(): String = "BuiltinFunctionOrMethod:$name"
 
-    override val repr: String = "<function $name>"
+    override val str: String = "<built-in function $name>"
+
+    override val repr: String = "<built-in function $name>"
 
     override val type: String = "builtin_function_or_method"
 
@@ -749,7 +764,9 @@ public class Function(
     private val name: String,
     private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
 ) : StarCallable, StarType {
-    override fun toString(): String = "<function $name>"
+    override fun toString(): String = "Function:$name"
+
+    override val str: String = "<function $name>"
 
     override val repr: String = "<function $name>"
 
