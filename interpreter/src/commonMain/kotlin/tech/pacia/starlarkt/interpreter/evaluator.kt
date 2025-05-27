@@ -107,14 +107,14 @@ public class EvaluatorVisitor(
         val right: Any? = evaluate(expr.right)
         return when (expr.operator.type) {
             TokenType.OR -> {
-                if (isTruthy(left)) true
-                else if (isTruthy(right)) true
+                if (isTruthy(left)) StarBool(true)
+                else if (isTruthy(right)) StarBool(true)
                 else false
             }
 
             TokenType.AND -> {
-                if (!isTruthy(left)) false
-                else if (!isTruthy(right)) false
+                if (!isTruthy(left)) StarBool(false)
+                else if (!isTruthy(right)) StarBool(false)
                 else true
             }
 
@@ -344,7 +344,8 @@ public class EvaluatorVisitor(
     }
 
     override fun visitLiteralExpr(expr: LiteralExpr?): Any? {
-        return expr?.value
+        if (expr == null || expr.value == null) throw RuntimeError(token = null, "expression must not be null")
+        return expr.value
     }
 
     override fun visitUnaryExpr(expr: UnaryExpr?): Any? {
@@ -392,13 +393,12 @@ public class EvaluatorVisitor(
             message = "VariableExpr '${expr.name}' must be of type '${TokenType.IDENTIFIER}'",
         )
 
-        when (expr.name.lexeme) {
-            "True" -> return true
-            "False" -> return false
-            "None" -> return null
+        return when (expr.name.lexeme) {
+            "True" -> StarBool(true)
+            "False" -> StarBool(false)
+            "None" -> StarNoneValue
+            else -> environment.get(expr.name)
         }
-
-        return environment.get(expr.name)
     }
 
     override fun visitListExpr(expr: ListExpr?): Any? {
@@ -633,7 +633,7 @@ private fun repr(value: Any?): String? {
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
     if (value is String) return "\"$value\""
-    if (value is Boolean) return if (value) "True" else "False"
+    if (value is StarBool) return value.repr
     if (value is List<*>) return reprList(value)
     if (value is Function) return value.repr
     if (value is BuiltinFunctionOrMethod) return value.repr
@@ -644,11 +644,12 @@ private fun repr(value: Any?): String? {
  * See [`object.__str__`](https://docs.python.org/3/reference/datamodel.html#object.__str__) in Python Documentation.
  */
 internal fun str(value: Any?): String {
-    if (value == null) return "None"
+    if (value == null) throw RuntimeError(message = "null as NoneType is deprecated!")
+    if (value is StarNoneValue) return value.str
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
     if (value is String) return value
-    if (value is Boolean) return if (value) "True" else "False"
+    if (value is StarBool) return value.str
     if (value is List<*>) return reprList(value)
     if (value is Function) return value.str
     if (value is BuiltinFunctionOrMethod) return value.str
@@ -656,11 +657,12 @@ internal fun str(value: Any?): String {
 }
 
 internal fun type(value: Any?): String {
-    if (value == null) return "NoneType"
+    if (value == null) throw RuntimeError(message = "null as NoneType is deprecated!")
+    if (value is StarNoneValue) return value.type
     if (value is Int) return "int"
     if (value is Float) return "float"
     if (value is String) return "str"
-    if (value is Boolean) return "bool"
+    if (value is StarBool) return "bool"
     if (value is List<*>) return "list"
     // TODO: Implement tuple
     // TODO: Implement dict
@@ -686,8 +688,9 @@ private fun reprList(value: List<*>): String {
  * Follows Python's notion of truthiness and falsiness.
  */
 internal fun isTruthy(obj: Any?): Boolean {
-    if (obj == null) return false
-    if (obj is Boolean) return obj
+    if (obj == null) throw RuntimeError(message = "null as NoneType is deprecated!")
+    if (obj is StarNoneValue) return false
+    if (obj is StarBool) return obj.value
     if (obj is String) return obj.isEmpty()
     if (obj is Int) return obj != 0
     if (obj is Float) return obj != 0.0f
@@ -727,6 +730,13 @@ public object StarNoneValue : StarValue {
     override val str: String = "None"
     override val repr: String = "None"
     override val type: String = "NoneType"
+}
+
+public class StarBool(public val value: Boolean) : StarValue {
+    override fun toString(): String = "StarBoolean:$value"
+    override val str: String = if (value) "True" else "False"
+    override val repr: String = if (value) "True" else "False"
+    override val type: String = "bool"
 }
 
 internal interface StarCallable {
