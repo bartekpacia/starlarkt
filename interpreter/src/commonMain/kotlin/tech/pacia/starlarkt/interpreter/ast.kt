@@ -67,7 +67,7 @@ public data class GroupingExpr(
 }
 
 public data class LiteralExpr(
-    public var value: Any?,
+    public var value: Any?, // TODO: Replace with StarValue
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitLiteralExpr(this)

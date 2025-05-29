@@ -3,8 +3,20 @@ package tech.pacia.starlarkt.interpreter
 import kotlin.math.abs
 import kotlin.math.floor
 
-public class Environment(public val parent: Environment? = null) {
+public class Environment(public val parent: Environment? = null, public val name: String) {
     private val values: MutableMap<String, Any?> = mutableMapOf()
+
+    override fun toString(): String {
+        return buildString {
+            append("Environment($name):\n")
+            for ((key, value) in values) {
+                append("  $key = ${repr(value)}\n")
+            }
+            parent?.toString()?.lines()?.forEach { line ->
+                append("  $line\n")
+            }
+        }
+    }
 
     public fun set(name: String, value: Any?) {
         values[name] = value
@@ -32,7 +44,7 @@ public class EvaluatorVisitor(
     private val onOutput: (text: String) -> Unit,
 ) : ExprVisitor<Any?>, StmtVisitor<Unit> {
 
-    public val globals: Environment = Environment()
+    public val globals: Environment = Environment(name = "root")
     private var environment = globals
 
     private var insidePrintStmt = false
@@ -107,15 +119,15 @@ public class EvaluatorVisitor(
         val right: Any? = evaluate(expr.right)
         return when (expr.operator.type) {
             TokenType.OR -> {
-                if (isTruthy(left)) StarBool(true)
-                else if (isTruthy(right)) StarBool(true)
-                else false
+                if (isTruthy(left)) StarBool.True
+                else if (isTruthy(right)) StarBool.True
+                else StarBool.False
             }
 
             TokenType.AND -> {
-                if (!isTruthy(left)) StarBool(false)
-                else if (!isTruthy(right)) StarBool(false)
-                else true
+                if (!isTruthy(left)) StarBool.False
+                else if (!isTruthy(right)) StarBool.False
+                else StarBool.True
             }
 
             TokenType.MINUS -> {
@@ -170,15 +182,15 @@ public class EvaluatorVisitor(
                 else if (left is Float && right is Int) left + right
                 else throw RuntimeError(
                     token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '+' (plus)",
+                    message = "operands '$left' (${(left!!::class.simpleName)}) and '$right' (${(right!!::class.simpleName)}) aren't supported by operator '+' (plus)",
                 )
             }
 
             TokenType.GREATER -> {
-                if (left is Int && right is Int) left > right
-                else if (left is Float && right is Float) left > right
-                else if (left is Int && right is Float) left > right
-                else if (left is Float && right is Int) left > right
+                if (left is Int && right is Int) (left > right).toStarBool()
+                else if (left is Float && right is Float) (left > right).toStarBool()
+                else if (left is Int && right is Float) (left > right).toStarBool()
+                else if (left is Float && right is Int) (left > right).toStarBool()
                 else throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator '>' (greater)",
@@ -186,10 +198,10 @@ public class EvaluatorVisitor(
             }
 
             TokenType.GREATER_EQUAL -> {
-                if (left is Int && right is Int) left >= right
-                else if (left is Float && right is Float) left >= right
-                else if (left is Int && right is Float) left >= right
-                else if (left is Float && right is Int) left >= right
+                if (left is Int && right is Int) (left >= right).toStarBool()
+                else if (left is Float && right is Float) (left >= right).toStarBool()
+                else if (left is Int && right is Float) (left >= right).toStarBool()
+                else if (left is Float && right is Int) (left >= right).toStarBool()
                 else throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator '>=' (greater-equal)",
@@ -197,10 +209,10 @@ public class EvaluatorVisitor(
             }
 
             TokenType.LESS -> {
-                if (left is Int && right is Int) left < right
-                else if (left is Float && right is Float) left < right
-                else if (left is Int && right is Float) left < right
-                else if (left is Float && right is Int) left < right
+                if (left is Int && right is Int) (left < right).toStarBool()
+                else if (left is Float && right is Float) (left < right).toStarBool()
+                else if (left is Int && right is Float) (left < right).toStarBool()
+                else if (left is Float && right is Int) (left < right).toStarBool()
                 else throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator '<' (less)",
@@ -208,10 +220,11 @@ public class EvaluatorVisitor(
             }
 
             TokenType.LESS_EQUAL -> {
-                if (left is Int && right is Int) left <= right
-                else if (left is Float && right is Float) left <= right
-                else if (left is Int && right is Float) left <= right
-                else if (left is Float && right is Int) left <= right
+                // TODO: Int -> StarInt, Float -> StarFloat
+                if (left is Int && right is Int) (left <= right).toStarBool()
+                else if (left is Float && right is Float) (left <= right).toStarBool()
+                else if (left is Int && right is Float) (left <= right).toStarBool()
+                else if (left is Float && right is Int) (left <= right).toStarBool()
                 else throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator '<=' (less-equal)",
@@ -224,7 +237,7 @@ public class EvaluatorVisitor(
                         token = expr.operator,
                         message = "Floating-point modulo by zero",
                     )
-                    return left % right
+                    return left % right // TODO: toStarInt
                 }
 
                 if (left is Int && right is Int) {
@@ -286,7 +299,7 @@ public class EvaluatorVisitor(
             }
 
             TokenType.NOT_EQUAL -> {
-                return !isEqual(left, right)
+                return isNotEqual(left, right)
             }
 
             TokenType.EQUAL_EQUAL -> {
@@ -379,7 +392,7 @@ public class EvaluatorVisitor(
             )
         } else if (expr.operator.type == TokenType.NOT) {
             // Per the spec, 'not' is not a unary expression, but it seems to work...
-            !isTruthy(right)
+            (!isTruthy(right)).toStarBool()
         } else throw RuntimeError(
             token = expr.operator,
             message = "Unsupported operator type '${expr.operator.type}'",
@@ -393,12 +406,13 @@ public class EvaluatorVisitor(
             message = "VariableExpr '${expr.name}' must be of type '${TokenType.IDENTIFIER}'",
         )
 
-        return when (expr.name.lexeme) {
-            "True" -> StarBool(true)
-            "False" -> StarBool(false)
+        val retVal: Any? = when (expr.name.lexeme) {
+            "True" -> StarBool.True
+            "False" -> StarBool.False
             "None" -> StarNoneValue
             else -> environment.get(expr.name)
         }
+        return retVal
     }
 
     override fun visitListExpr(expr: ListExpr?): Any? {
@@ -521,8 +535,10 @@ public class EvaluatorVisitor(
 
                 // TODO[shorthands]: Handle PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
                 val newValue = evaluate(stmt.rhs)
+                println("new value is: $newValue")
+                println(environment)
 
-                environment.set(stmt.lhs.name.lexeme, newValue)
+                currentEnvironment.set(stmt.lhs.name.lexeme, newValue)
             }
 
             is SubscriptExpr -> {
@@ -562,7 +578,7 @@ public class EvaluatorVisitor(
                     )
                 }
 
-                val newEnvironment = Environment(parent = environment)
+                val newEnvironment = Environment(parent = environment, name = "function ${stmt.name.lexeme}")
                 for ((index, formalParameter) in formalParameters.withIndex()) {
                     newEnvironment.set(formalParameter.lexeme, actualParameters[index])
                 }
@@ -697,10 +713,14 @@ internal fun isTruthy(obj: Any?): Boolean {
     return true
 }
 
-internal fun isEqual(left: Any?, right: Any?): Boolean {
-    if (left == null && right == null) return true
-    if (left == null) return false
-    return left == right
+internal fun isEqual(left: Any?, right: Any?): StarBool {
+    if (left == null && right == null) return StarBool.True
+    if (left == null) return StarBool.False
+    return (left == right).toStarBool()
+}
+
+internal fun isNotEqual(left: Any?, right: Any?): StarBool {
+    return (!isEqual(left, right).value).toStarBool()
 }
 
 public class RuntimeError(
@@ -732,12 +752,20 @@ public object StarNoneValue : StarValue {
     override val type: String = "NoneType"
 }
 
-public class StarBool(public val value: Boolean) : StarValue {
+/**
+ * @see <a href="https://docs.python.org/3/library/stdtypes.html#boolean-type-bool">bool | Python Documentation</a>
+ */
+public sealed class StarBool(public val value: Boolean) : StarValue {
     override fun toString(): String = "StarBoolean:$value"
     override val str: String = if (value) "True" else "False"
     override val repr: String = if (value) "True" else "False"
     override val type: String = "bool"
+
+    public data object True : StarBool(true)
+    public data object False : StarBool(false)
 }
+
+private fun Boolean.toStarBool(): StarBool = if (this) StarBool.True else StarBool.False
 
 internal interface StarCallable {
     fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any?
