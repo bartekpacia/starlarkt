@@ -417,6 +417,10 @@ public class EvaluatorVisitor(
     override fun visitListExpr(expr: ListExpr?): Any? {
         if (expr == null) throw RuntimeError(token = null, "list expression must not be null")
         return listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
+        // FIXME: change to code below as soon as usage of raw Int, String, Float is removed
+        // return StarList(
+        //     contents = listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
+        // )
     }
 
     override fun visitTupleExpr(expr: TupleExpr?): Any? {
@@ -437,12 +441,13 @@ public class EvaluatorVisitor(
                 val value = environment.get(expr.callee.name)
                 return when (value) {
                     is String -> {
-                        if (idx < 0 && idx >= -value.length) value[value.length - abs(idx)]
-                        else if (idx < value.length) value[idx]
+                        val actualIndex = if (idx < 0 && idx >= -value.length) value.length - abs(idx)
+                        else if (idx < value.length) idx
                         else throw RuntimeError(
                             token = expr.callee.name,
                             message = "string index $idx out of range [${-value.length}:${value.length - 1}]",
                         )
+                        return value[actualIndex].toString()
                     }
 
                     is List<*> -> {
@@ -472,12 +477,13 @@ public class EvaluatorVisitor(
                     message = "subscript expression must be a variable or list",
                 )
                 val value = expr.callee.value as String
-                if (idx < 0 && idx >= -value.length) value[value.length - abs(idx)]
-                else if (idx < value.length) value[idx]
+                val actualIndex = if (idx < 0 && idx >= -value.length) value.length - abs(idx)
+                else if (idx < value.length) idx
                 else throw RuntimeError(
                     token = null,
                     message = "string index $idx out of range [${-value.length}:${value.length - 1}]",
                 )
+                return value[actualIndex].toString()
             }
 
             else -> throw RuntimeError(
@@ -647,11 +653,11 @@ private fun repr(value: Any?): String? {
     if (value is Float) return value.toString()
     if (value is String) return "\"$value\""
     if (value is StarBool) return value.repr
-    if (value is List<*>) return reprList(value)
+    if (value is StarList) return value.repr
     if (value is Function) return value.repr
     if (value is BuiltinFunctionOrMethod) return value.repr
-    // TODO: throw RuntimeError(message = "bad type!")
-    return value.toString()
+    throw RuntimeError(message = "repr(): bad type $value, class: ${value::class.simpleName}!") // TODO:
+    // return value.toString()
 }
 
 /**
@@ -664,10 +670,12 @@ internal fun str(value: Any?): String {
     if (value is Float) return value.toString()
     if (value is String) return value
     if (value is StarBool) return value.str
-    if (value is List<*>) return reprList(value)
+    if (value is StarList) return value.str
+    // TODO: Implement tuple
+    // TODO: Implement dict
     if (value is Function) return value.str
     if (value is BuiltinFunctionOrMethod) return value.str
-    // TODO: throw RuntimeError(message = "bad type!")
+    throw RuntimeError(message = "str(): bad type $value, class: ${value::class.simpleName}!") // TODO:
     return value.toString()
 }
 
@@ -677,26 +685,13 @@ internal fun type(value: Any?): String {
     if (value is Int) return "int"
     if (value is Float) return "float"
     if (value is String) return "str"
-    if (value is StarBool) return "bool"
-    if (value is List<*>) return "list"
+    if (value is StarBool) return value.type
+    if (value is StarList) return value.type
     // TODO: Implement tuple
     // TODO: Implement dict
     if (value is Function) return value.type
     if (value is BuiltinFunctionOrMethod) return value.type
-    throw RuntimeError(token = null, message = "invalid type $value is not known")
-}
-
-private fun reprList(value: List<*>): String {
-    return buildString {
-        append("[")
-        for (i in value.indices) {
-            val element = value[i]
-            val isLast = i == value.size - 1
-            append(repr(element))
-            if (!isLast) append(", ")
-        }
-        append("]")
-    }
+    throw RuntimeError(message = "type(): bad type $value, class: ${value::class.simpleName}!") // TODO:
 }
 
 /**
@@ -765,6 +760,33 @@ public sealed class StarBool(public val value: Boolean) : StarValue {
 }
 
 private fun Boolean.toStarBool(): StarBool = if (this) StarBool.True else StarBool.False
+
+/**
+ * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#lists">Data types | Lists (Starlark Spec)</a>
+ * @see <a href="https://docs.python.org/3/library/stdtypes.html#lists">Sequence Types | Lists (Python Documentation)</a>
+ */
+public class StarList(
+    public val contents: MutableList<StarValue>,
+) : StarValue {
+    override fun toString(): String = "StarList:$contents"
+    override val str: String = reprList(this.contents)
+    override val repr: String = reprList(this.contents)
+    override val type: String = "list"
+
+    private fun reprList(value: List<StarValue>): String {
+        return buildString {
+            append("[")
+            for (i in value.indices) {
+                val element = value[i]
+                val isLast = i == value.size - 1
+                append(element.repr)
+                if (!isLast) append(", ")
+            }
+            append("]")
+        }
+    }
+
+}
 
 internal interface StarCallable {
     fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any?

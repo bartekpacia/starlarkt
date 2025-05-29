@@ -1,4 +1,4 @@
-"Charlie"[2]
+print("Charlie"[2])
 
 # a
 # 
