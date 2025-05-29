@@ -146,7 +146,7 @@ public class Parser(
     private fun returnStmt(): Stmt {
         val keyword = previous()
         val returnValue = if (!check(TokenType.NL)) expression() else null
-        return ReturnStmt(keyword = keyword, value = returnValue)
+        return ReturnStmt(keyword = keyword, expr = returnValue)
     }
 
     private fun simpleStmt(): List<Stmt> {

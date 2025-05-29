@@ -171,7 +171,7 @@ public data class ExprStmt(
 
 public data class ReturnStmt(
     public val keyword: Token,
-    public val value: Expr?,
+    public val expr: Expr?,
 ) : Stmt() {
     override fun <R> accept(visitor: StmtVisitor<R>): R {
         return visitor.visitReturnStmt(this)

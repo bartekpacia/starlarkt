@@ -57,7 +57,7 @@ public class EvaluatorVisitor(
                 val valueToPrint = actualParameters.first()
                 onOutput(str(valueToPrint) + "\n")
                 insidePrintStmt = false
-                return@BuiltinFunctionOrMethod null
+                return@BuiltinFunctionOrMethod StarNoneValue
             },
         )
         globals.set(
@@ -510,8 +510,7 @@ public class EvaluatorVisitor(
     override fun visitExprStmt(stmt: ExprStmt) {
         val evaluatedValue = evaluate(stmt.expr)
         if (!insidePrintStmt) {
-            val representation = repr(evaluatedValue)
-            if (representation != null) {
+            if (evaluatedValue !is StarNoneValue) {
                 onOutput(repr(evaluatedValue) + "\n")
             }
         }
@@ -584,7 +583,7 @@ public class EvaluatorVisitor(
                 } catch (`return`: Return) {
                     return@Function `return`.value
                 }
-                return@Function null
+                return@Function StarNoneValue
             },
         )
 
@@ -631,7 +630,7 @@ public class EvaluatorVisitor(
     }
 
     override fun visitReturnStmt(stmt: ReturnStmt) {
-        val value = if (stmt.value != null) evaluate(stmt.value) else null
+        val value = if (stmt.expr != null) evaluate(stmt.expr) else StarNoneValue
         throw Return(value)
     }
 
@@ -642,7 +641,7 @@ public class EvaluatorVisitor(
  * See [`object.__repr__`](https://docs.python.org/3/reference/datamodel.html#object.__repr__) in Python Documentation.
  */
 private fun repr(value: Any?): String? {
-    if (value == null) return null // TODO: throw RuntimeError(message = "null as NoneType is deprecated!")
+    if (value == null) throw RuntimeError(message = "null as NoneType is deprecated!")
     if (value is StarNoneValue) return value.repr
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
@@ -738,10 +737,10 @@ private class Return(
 /**
  * An interface that all types in Starlark must implement.
  */
-internal interface StarValue {
-    val str: String
-    val repr: String
-    val type: String
+public interface StarValue {
+    public val str: String
+    public val repr: String
+    public val type: String
 }
 
 // TODO: add kdoc, linking to Python's NoneType and Starlark docs
@@ -781,11 +780,8 @@ public class BuiltinFunctionOrMethod(
     private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
 ) : StarValue, StarCallable {
     override fun toString(): String = "BuiltinFunctionOrMethod:$name"
-
     override val str: String = "<built-in function $name>"
-
     override val repr: String = "<built-in function $name>"
-
     override val type: String = "builtin_function_or_method"
 
     override fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any? {
@@ -803,11 +799,8 @@ public class Function(
     private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
 ) : StarValue, StarCallable {
     override fun toString(): String = "Function:$name"
-
     override val str: String = "<function $name>"
-
     override val repr: String = "<function $name>"
-
     override val type: String = "function"
 
     override fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any? {
