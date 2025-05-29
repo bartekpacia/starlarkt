@@ -6,6 +6,6 @@ print(repr(a))
 print(type(a))
 
 # hello
-# hello
+# "hello"
 # str
 # 

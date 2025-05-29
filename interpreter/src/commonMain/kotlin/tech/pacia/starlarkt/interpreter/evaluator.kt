@@ -406,13 +406,12 @@ public class EvaluatorVisitor(
             message = "VariableExpr '${expr.name}' must be of type '${TokenType.IDENTIFIER}'",
         )
 
-        val retVal: Any? = when (expr.name.lexeme) {
+        return when (expr.name.lexeme) {
             "True" -> StarBool.True
             "False" -> StarBool.False
             "None" -> StarNoneValue
             else -> environment.get(expr.name)
         }
-        return retVal
     }
 
     override fun visitListExpr(expr: ListExpr?): Any? {
@@ -535,8 +534,6 @@ public class EvaluatorVisitor(
 
                 // TODO[shorthands]: Handle PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
                 val newValue = evaluate(stmt.rhs)
-                println("new value is: $newValue")
-                println(environment)
 
                 currentEnvironment.set(stmt.lhs.name.lexeme, newValue)
             }
@@ -645,7 +642,8 @@ public class EvaluatorVisitor(
  * See [`object.__repr__`](https://docs.python.org/3/reference/datamodel.html#object.__repr__) in Python Documentation.
  */
 private fun repr(value: Any?): String? {
-    if (value == null) return null
+    if (value == null) return null // TODO: throw RuntimeError(message = "null as NoneType is deprecated!")
+    if (value is StarNoneValue) return value.repr
     if (value is Int) return value.toString()
     if (value is Float) return value.toString()
     if (value is String) return "\"$value\""
@@ -653,6 +651,7 @@ private fun repr(value: Any?): String? {
     if (value is List<*>) return reprList(value)
     if (value is Function) return value.repr
     if (value is BuiltinFunctionOrMethod) return value.repr
+    // TODO: throw RuntimeError(message = "bad type!")
     return value.toString()
 }
 
@@ -669,6 +668,7 @@ internal fun str(value: Any?): String {
     if (value is List<*>) return reprList(value)
     if (value is Function) return value.str
     if (value is BuiltinFunctionOrMethod) return value.str
+    // TODO: throw RuntimeError(message = "bad type!")
     return value.toString()
 }
 
