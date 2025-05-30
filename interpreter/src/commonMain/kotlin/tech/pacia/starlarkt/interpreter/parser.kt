@@ -31,6 +31,8 @@ public class Parser(
         return null
     }
 
+    //region "Normal" productions
+
     private fun file(): File {
         val statements = mutableListOf<Stmt>()
         while (!isAtEnd()) {
@@ -187,14 +189,6 @@ public class Parser(
         return ExprStmt(expr)
     }
 
-    private fun expressionNew(): Expr {
-        val exprs = mutableListOf(test())
-        while (match(TokenType.COMMA)) {
-            exprs.add(test())
-        }
-        return TupleExpr(elements = exprs)
-    }
-
     /**
      * Parses a 'test', a single-component expression.
      */
@@ -205,9 +199,7 @@ public class Parser(
         return expression()
     }
 
-//    private fun primaryExpr(): Expr {
-//        
-//    }
+    //endregion
 
     //region Productions for expression precedence
 
@@ -437,10 +429,25 @@ public class Parser(
             return ListExpr(elements = elements)
         }
 
+        if (match(TokenType.LEFT_PAREN)) {
+            val expressions = mutableListOf<Expr>()
+            var hasComma = false
+            while (!match(TokenType.RIGHT_PAREN)) {
+                expressions.add(expression())
+                if (match(TokenType.COMMA)) {
+                    hasComma = true
+                }
+                match(TokenType.NL)
+                while (peek().type == TokenType.INDENT) {
+                    match(TokenType.INDENT)
+                }
+            }
+            return if (hasComma || expressions.size > 1) TupleExpr(elements = expressions) else expressions[0]
+        }
+
         // TODO: Implement ListComp
         // TODO: Implement DictExpr
         // TODO: Implement DictComp
-
 
         if (match(TokenType.LEFT_PAREN)) {
             val expr = expression()

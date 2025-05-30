@@ -131,3 +131,7 @@ class MathTest : ParametrizedBaseIntegrationTest() {
 class StrTest : ParametrizedBaseIntegrationTest() {
     override val testDataPath = "str"
 }
+
+class TupleTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "tuple"
+}

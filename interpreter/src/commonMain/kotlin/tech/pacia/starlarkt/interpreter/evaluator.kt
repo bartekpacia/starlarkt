@@ -56,7 +56,7 @@ public class EvaluatorVisitor(
             value = BuiltinFunctionOrMethod("print") { interpreter, actualParameters ->
                 insidePrintStmt = true
                 val valueToPrint = actualParameters.first()
-                onOutput(valueToPrint.str + "\n")
+                onOutput(valueToPrint.str.value + "\n")
                 insidePrintStmt = false
                 return@BuiltinFunctionOrMethod StarNoneValue
             },
@@ -69,7 +69,7 @@ public class EvaluatorVisitor(
                     token = null,
                     message = "str: got ${actualParameters.size} arguments, want exactly $argCount",
                 )
-                return@BuiltinFunctionOrMethod StarStr(actualParameters.first().str)
+                return@BuiltinFunctionOrMethod actualParameters.first().str
             },
         )
         globals.set(
@@ -79,7 +79,7 @@ public class EvaluatorVisitor(
                     token = null,
                     message = "repr: got ${actualParameters.size} arguments, want exactly $argCount",
                 )
-                return@BuiltinFunctionOrMethod StarStr(actualParameters.first().repr)
+                return@BuiltinFunctionOrMethod actualParameters.first().repr
             })
         globals.set(
             name = "type", value = BuiltinFunctionOrMethod("type") { interpreter, actualParameters ->
@@ -88,7 +88,7 @@ public class EvaluatorVisitor(
                     token = null,
                     message = "type: got ${actualParameters.size} arguments, want exactly $argCount",
                 )
-                return@BuiltinFunctionOrMethod StarStr(actualParameters.first().type)
+                return@BuiltinFunctionOrMethod actualParameters.first().type
             })
     }
 
@@ -216,7 +216,7 @@ public class EvaluatorVisitor(
                 else if (left is StarFloat && right is StarInt) (left.value < right.value).toStarBool()
                 else throw RuntimeError(
                     token = expr.operator,
-                    message = "operands '${left.repr}' and '${right.repr}' aren't supported by operator '<' (less)",
+                    message = "operands '${left.repr.value}' and '${right.repr.value}' aren't supported by operator '<' (less)",
                 )
             }
 
@@ -430,9 +430,8 @@ public class EvaluatorVisitor(
 
     override fun visitTupleExpr(expr: TupleExpr?): StarValue {
         if (expr == null) throw RuntimeError(token = null, "tuple expression must not be null")
-        return StarList(
-            // TODO: Use listOf instead of mutableListOf (because tuples are immutable)
-            contents = mutableListOf(*expr.elements.map { evaluate(it) }.toTypedArray())
+        return StarTuple(
+            contents = listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
         )
     }
 
@@ -467,6 +466,16 @@ public class EvaluatorVisitor(
                             message = "list index $idx out of range [${-value.size}:${value.size - 1}]",
                         )
                         value.contents[actualIndex]
+                    }
+
+                    is StarTuple -> {
+                        val actualIndex = if (idx < 0 && idx >= -value.size) value.size - abs(idx)
+                        else if (idx < value.size) idx
+                        else throw RuntimeError(
+                            token = expr.callee.name,
+                            message = "tuple index $idx out of range [${-value.size}:${value.size - 1}]",
+                        )
+                        value[actualIndex]
                     }
 
                     else -> throw RuntimeError(
@@ -529,7 +538,7 @@ public class EvaluatorVisitor(
         val evaluatedValue = evaluate(stmt.expr)
         if (!insidePrintStmt) {
             if (evaluatedValue !is StarNoneValue) {
-                onOutput(evaluatedValue.repr + "\n")
+                onOutput(evaluatedValue.repr.value + "\n")
             }
         }
     }
@@ -558,6 +567,10 @@ public class EvaluatorVisitor(
             is SubscriptExpr -> {
                 val value = evaluate(stmt.rhs)
                 val target = evaluate(stmt.lhs.callee)
+                if (target is StarTuple) throw RuntimeError(
+                    token = stmt.lhs.closingBracket, // TODO: report something as span, not a single token (like starlark-go)
+                    message = "Tuple value does not support item assignment",
+                )
                 if (target !is StarList) throw RuntimeError(
                     token = stmt.lhs.closingBracket,
                     message = "Subscript target must be a mutable list (found ${target::class.simpleName})",
@@ -690,6 +703,9 @@ private class Return(
 
 /**
  * The interface that all types in Starlark must implement.
+ *
+ * Starlark has 11 [core data types](https://github.com/google/starlark-go/blob/master/doc/spec.md#data-types).
+ * An application that embeds the Starlark interpreter may define additional types that behave like Starlark values.
  */
 public interface StarValue {
     abstract override fun toString(): String
@@ -701,7 +717,7 @@ public interface StarValue {
      *
      * @see <a href="https://docs.python.org/3/library/functions.html#func-str">Built-in Functions | str (Python Documentation)</a>
      */
-    public val str: String
+    public val str: StarStr
 
     /**
      * Returns a printable representation of this object.
@@ -710,14 +726,22 @@ public interface StarValue {
      *
      * @see <a href="https://docs.python.org/3/library/functions.html#repr">Built-in Functions | repr (Python Documentation)</a>
      */
-    public val repr: String
+    public val repr: StarStr
 
     /**
      * Return a type of this object.
      *
      * @see <a href="https://docs.python.org/3/library/functions.html#type">Built-in Functions | type (Python Documentation)</a>
      */
-    public val type: String
+    public val type: StarStr
+
+
+    /**
+     * Return a Boolean value, i.e., one of `True` or `False`.
+     *
+     * @see <a href="https://docs.python.org/3/library/functions.html#bool">Built-in Functions | bool (Python Documentation)</a>
+     */
+    public val bool: StarBool
 }
 
 /**
@@ -728,9 +752,10 @@ public interface StarValue {
  */
 public object StarNoneValue : StarValue {
     override fun toString(): String = "StarNoneValue"
-    override val str: String = "None"
-    override val repr: String = "None"
-    override val type: String = "NoneType"
+    override val str: StarStr = "None".toStarStr()
+    override val repr: StarStr = "None".toStarStr()
+    override val type: StarStr = "NoneType".toStarStr()
+    override val bool: StarBool = StarBool.False
 }
 
 /**
@@ -739,9 +764,10 @@ public object StarNoneValue : StarValue {
  */
 public sealed class StarBool(public val value: Boolean) : StarValue {
     override fun toString(): String = "StarBoolean:$value"
-    override val str: String = if (value) "True" else "False"
-    override val repr: String = if (value) "True" else "False"
-    override val type: String = "bool"
+    override val str: StarStr = (if (value) "True" else "False").toStarStr()
+    override val repr: StarStr = (if (value) "True" else "False").toStarStr()
+    override val type: StarStr = "bool".toStarStr()
+    override val bool: StarBool = this
 
     public data object True : StarBool(true)
     public data object False : StarBool(false)
@@ -758,12 +784,14 @@ public value class StarInt(
     public val value: Int,
 ) : StarValue {
     override fun toString(): String = "StarInt:$value"
-    override val str: String
-        get() = value.toString()
-    override val repr: String
-        get() = value.toString()
-    override val type: String
-        get() = "int"
+    override val str: StarStr
+        get() = value.toString().toStarStr()
+    override val repr: StarStr
+        get() = value.toString().toStarStr()
+    override val type: StarStr
+        get() = "int".toStarStr()
+    override val bool: StarBool
+        get() = (value != 0).toStarBool()
 
     public infix operator fun plus(other: StarInt): StarInt = StarInt(this.value + other.value)
     public infix operator fun plus(other: StarFloat): StarFloat = StarFloat(this.value + other.value)
@@ -783,12 +811,14 @@ public value class StarFloat(
     public val value: Float,
 ) : StarValue {
     override fun toString(): String = "StarFloat:$value"
-    override val str: String
-        get() = value.toString()
-    override val repr: String
-        get() = value.toString()
-    override val type: String
-        get() = "float"
+    override val str: StarStr
+        get() = value.toString().toStarStr()
+    override val repr: StarStr
+        get() = value.toString().toStarStr()
+    override val type: StarStr
+        get() = "float".toStarStr()
+    override val bool: StarBool
+        get() = (value != 0.0f).toStarBool()
 
     public infix operator fun plus(other: StarFloat): StarFloat = StarFloat(this.value + other.value)
     public infix operator fun plus(other: StarInt): StarFloat = StarFloat(this.value + other.value)
@@ -809,12 +839,14 @@ public value class StarStr(
     public val value: String,
 ) : StarValue {
     override fun toString(): String = "StarStr:\"$value\""
-    override val str: String
-        get() = value
-    override val repr: String
-        get() = "\"${value}\""
-    override val type: String
-        get() = "str"
+    override val str: StarStr
+        get() = value.toStarStr()
+    override val repr: StarStr
+        get() = "\"${value}\"".toStarStr()
+    override val type: StarStr
+        get() = "str".toStarStr()
+    override val bool: StarBool
+        get() = (value.isNotEmpty()).toStarBool()
 
     public infix operator fun plus(other: StarStr): StarStr = StarStr(this.value + other.value)
 
@@ -824,7 +856,11 @@ public value class StarStr(
     public operator fun get(index: Int): StarStr = StarStr(value[index].toString())
 }
 
+private fun String.toStarStr(): StarStr = StarStr(this)
+
 /**
+ * A list is a mutable sequence of values.
+ *
  * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#lists">Data types | Lists (Starlark Spec)</a>
  * @see <a href="https://docs.python.org/3/library/stdtypes.html#lists">Sequence Types | Lists (Python Documentation)</a>
  */
@@ -833,12 +869,14 @@ public value class StarList(
     public val contents: MutableList<StarValue>,
 ) : StarValue {
     override fun toString(): String = "StarList:$contents"
-    override val str: String
-        get() = reprList(this.contents)
-    override val repr: String
-        get() = reprList(this.contents)
-    override val type: String
-        get() = "list"
+    override val str: StarStr
+        get() = reprList(this.contents).toStarStr()
+    override val repr: StarStr
+        get() = reprList(this.contents).toStarStr()
+    override val type: StarStr
+        get() = "list".toStarStr()
+    override val bool: StarBool
+        get() = (contents.isNotEmpty()).toStarBool()
 
     public val size: Int
         get() = contents.size
@@ -849,13 +887,53 @@ public value class StarList(
             for (i in value.indices) {
                 val element = value[i]
                 val isLast = i == value.size - 1
-                append(element.repr)
+                append(element.repr.value)
                 if (!isLast) append(", ")
             }
             append("]")
         }
     }
 }
+
+/**
+ * A tuple is an immutable sequence of values.
+ *
+ * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#tuples">Data types | Tuples (Starlark Spec)</a>
+ * @see <a href="https://docs.python.org/3/library/stdtypes.html#tuples">Sequence Types | Tuples (Python Documentation)</a>
+ */
+@JvmInline
+public value class StarTuple(
+    private val contents: List<StarValue>,
+) : StarValue {
+    override fun toString(): String = "StarTuple:$contents"
+    override val str: StarStr
+        get() = reprTuple(this.contents).toStarStr()
+    override val repr: StarStr
+        get() = reprTuple(this.contents).toStarStr()
+    override val type: StarStr
+        get() = "tuple".toStarStr()
+    override val bool: StarBool
+        get() = (contents.isNotEmpty()).toStarBool()
+
+    public val size: Int
+        get() = contents.size
+
+    public operator fun get(index: Int): StarValue = contents[index]
+
+    private fun reprTuple(value: List<StarValue>): String {
+        return buildString {
+            append("(")
+            for (i in value.indices) {
+                val element = value[i]
+                val isLast = i == value.size - 1
+                append(element.repr.value)
+                if (!isLast) append(", ")
+            }
+            append(")")
+        }
+    }
+}
+
 
 internal interface StarCallable {
     fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue
@@ -871,9 +949,10 @@ public class Function(
     private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<StarValue>) -> StarValue,
 ) : StarValue, StarCallable {
     override fun toString(): String = "Function:$name"
-    override val str: String = "<function $name>"
-    override val repr: String = "<function $name>"
-    override val type: String = "function"
+    override val str: StarStr = "<function $name>".toStarStr()
+    override val repr: StarStr = "<function $name>".toStarStr()
+    override val type: StarStr = "function".toStarStr()
+    override val bool: StarBool = StarBool.True
 
     override fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue {
         return implementation(interpreter, actualParameters)
@@ -890,9 +969,10 @@ public class BuiltinFunctionOrMethod(
     private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<StarValue>) -> StarValue,
 ) : StarValue, StarCallable {
     override fun toString(): String = "BuiltinFunctionOrMethod:$name"
-    override val str: String = "<built-in function $name>"
-    override val repr: String = "<built-in function $name>"
-    override val type: String = "builtin_function_or_method"
+    override val str: StarStr = "<built-in function $name>".toStarStr()
+    override val repr: StarStr = "<built-in function $name>".toStarStr()
+    override val type: StarStr = "builtin_function_or_method".toStarStr()
+    override val bool: StarBool = StarBool.True
 
     override fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue {
         return implementation(interpreter, actualParameters)
