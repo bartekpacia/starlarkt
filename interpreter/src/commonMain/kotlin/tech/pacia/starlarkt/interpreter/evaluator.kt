@@ -69,7 +69,6 @@ public class EvaluatorVisitor(
                     token = null,
                     message = "str: got ${actualParameters.size} arguments, want exactly $argCount",
                 )
-                // TODO: migrate to use StarValue.str
                 return@BuiltinFunctionOrMethod StarStr(actualParameters.first().str)
             },
         )
@@ -80,7 +79,6 @@ public class EvaluatorVisitor(
                     token = null,
                     message = "repr: got ${actualParameters.size} arguments, want exactly $argCount",
                 )
-                // TODO: migrate to use StarValue.repr
                 return@BuiltinFunctionOrMethod StarStr(actualParameters.first().repr)
             })
         globals.set(
