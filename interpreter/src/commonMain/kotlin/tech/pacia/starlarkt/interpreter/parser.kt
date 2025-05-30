@@ -189,10 +189,17 @@ public class Parser(
 
     private fun expressionNew(): Expr {
         val exprs = mutableListOf(test())
+        var hasComma = false
         while (match(TokenType.COMMA)) {
+            hasComma = true
             exprs.add(test())
         }
-        return TupleExpr(elements = exprs)
+        // Only create a TupleExpr if there are multiple expressions or if there's a trailing comma
+        return if (hasComma || exprs.size > 1) {
+            TupleExpr(elements = exprs)
+        } else {
+            exprs[0]
+        }
     }
 
     /**
@@ -443,7 +450,8 @@ public class Parser(
 
 
         if (match(TokenType.LEFT_PAREN)) {
-            val expr = expression()
+            // Check if this is a tuple (has commas) or just a parenthesized expression
+            val expr = expressionNew()
             consume(TokenType.RIGHT_PAREN, failMessage = "Expected ')' after expression")
             return expr
         }
