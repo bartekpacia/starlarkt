@@ -31,6 +31,8 @@ public class Parser(
         return null
     }
 
+    //region "Normal" productions
+
     private fun file(): File {
         val statements = mutableListOf<Stmt>()
         while (!isAtEnd()) {
@@ -187,25 +189,6 @@ public class Parser(
         return ExprStmt(expr)
     }
 
-    private fun expressionNew(): Expr {
-        val expressions = mutableListOf(test())
-        var hasComma = false
-        while (match(TokenType.COMMA)) {
-            hasComma = true
-            // Check if this is a trailing comma
-            if (check(TokenType.RIGHT_PAREN)) {
-                break
-            }
-            expressions.add(test())
-        }
-        // Only create a TupleExpr if there are multiple expressions or if there's a trailing comma
-        return if (hasComma || expressions.size > 1) {
-            TupleExpr(elements = expressions)
-        } else {
-            expressions[0]
-        }
-    }
-
     /**
      * Parses a 'test', a single-component expression.
      */
@@ -216,9 +199,7 @@ public class Parser(
         return expression()
     }
 
-//    private fun primaryExpr(): Expr {
-//        
-//    }
+    //endregion
 
     //region Productions for expression precedence
 
@@ -448,14 +429,28 @@ public class Parser(
             return ListExpr(elements = elements)
         }
 
+        if (match(TokenType.LEFT_PAREN)) {
+            val expressions = mutableListOf<Expr>()
+            var hasComma = false
+            while (!match(TokenType.RIGHT_PAREN)) {
+                expressions.add(expression())
+                if (match(TokenType.COMMA)) {
+                    hasComma = true
+                }
+                match(TokenType.NL)
+                while (peek().type == TokenType.INDENT) {
+                    match(TokenType.INDENT)
+                }
+            }
+            return if (hasComma || expressions.size > 1) TupleExpr(elements = expressions) else expressions[0]
+        }
+
         // TODO: Implement ListComp
         // TODO: Implement DictExpr
         // TODO: Implement DictComp
 
-
         if (match(TokenType.LEFT_PAREN)) {
-            // Check if this is a tuple (has commas) or just a parenthesized expression
-            val expr = expressionNew()
+            val expr = expression()
             consume(TokenType.RIGHT_PAREN, failMessage = "Expected ')' after expression")
             return expr
         }
