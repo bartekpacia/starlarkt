@@ -3,7 +3,11 @@ def my_function():
 
 my_function
 print(my_function)
+print(repr(my_function))
+print(type(my_function))
 
 # <function my_function>
 # <function my_function>
+# <function my_function>
+# function
 # 

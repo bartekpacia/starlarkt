@@ -67,7 +67,7 @@ public data class GroupingExpr(
 }
 
 public data class LiteralExpr(
-    public var value: Any?,
+    public var value: Any?, // TODO: ~~Replace with StarValue~~ NO: It has to be materialized into StarValue at runtime
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitLiteralExpr(this)
@@ -152,8 +152,9 @@ public data class IfStmt(
 
 // https://craftinginterpreters.com/appendix-ii.html#variable-statement
 public data class AssignStmt(
-    public val name: Token,
-    public val initializer: Expr,
+    public val lhs: Expr,
+    public val op: Token, // EQ, PLUS_EQ, MINUS_EQ, STAR_EQ, PERCENT_EQ
+    public val rhs: Expr,
 ) : Stmt() {
     override fun <R> accept(visitor: StmtVisitor<R>): R {
         return visitor.visitAssignStmt(this)
@@ -170,7 +171,7 @@ public data class ExprStmt(
 
 public data class ReturnStmt(
     public val keyword: Token,
-    public val value: Expr?,
+    public val expr: Expr?,
 ) : Stmt() {
     override fun <R> accept(visitor: StmtVisitor<R>): R {
         return visitor.visitReturnStmt(this)

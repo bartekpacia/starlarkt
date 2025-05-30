@@ -5,22 +5,19 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
-import tech.pacia.starlarkt.interpreter.BuiltinFunction
-import tech.pacia.starlarkt.interpreter.EvaluatorVisitor
-import tech.pacia.starlarkt.interpreter.Parser
-import tech.pacia.starlarkt.interpreter.Scanner
+import tech.pacia.starlarkt.interpreter.*
 
 val fs = SystemFileSystem
 
 val evaluator = EvaluatorVisitor(
-    onRuntimeError = ::println,
+    onRuntimeError = { errorMessage, _ -> println(errorMessage) },
     onOutput = ::print,
 ).apply {
     globals.set(
-        name = "time", value = BuiltinFunction(
+        name = "time", value = BuiltinFunctionOrMethod(
             name = "time",
             implementation = { _, _ ->
-                Clock.System.now().epochSeconds
+                return@BuiltinFunctionOrMethod StarInt(Clock.System.now().epochSeconds.toInt())
             },
         )
     )

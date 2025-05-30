@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="starlarkt JVM (repl)" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="tech.pacia.starlarkt.app.MainKt" />
+    <module name="starlarkt.app.jvmMain" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/interpreter/src/jvmTest/resources/samples" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

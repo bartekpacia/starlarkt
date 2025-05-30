@@ -21,7 +21,9 @@ public class Parser(
         onDebug("TOKENS END")
 
         try {
-            return file()
+            val cst = file()
+            onDebug(cst.toString())
+            return cst
         } catch (err: ParseError) {
             onError(err.message, err)
         }
@@ -146,7 +148,7 @@ public class Parser(
     private fun returnStmt(): Stmt {
         val keyword = previous()
         val returnValue = if (!check(TokenType.NL)) expression() else null
-        return ReturnStmt(keyword = keyword, value = returnValue)
+        return ReturnStmt(keyword = keyword, expr = returnValue)
     }
 
     private fun simpleStmt(): List<Stmt> {
@@ -169,16 +171,17 @@ public class Parser(
         if (match(TokenType.PASS)) return PassStmt(previous())
         // TODO: Implement LOAD
 
-        val expr = expression()
+        val expr =
+            expression() // TODO[shorthands]: Handle PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
         if (match(TokenType.EQUAL)) {
-            val equals = previous()
+            val op = previous()
             val value = expression()
 
-            if (expr is VariableExpr) {
-                return AssignStmt(name = expr.name, initializer = value)
-            }
-
-            throw ParseError(equals, "Invalid assignment target")
+            return AssignStmt(
+                lhs = expr,
+                op = op,
+                rhs = value,
+            )
         }
 
         return ExprStmt(expr)
@@ -369,10 +372,10 @@ public class Parser(
     private fun call(): Expr {
         var expr = operand()
         while (true) {
-            if (match(TokenType.LEFT_PAREN)) {
-                expr = finishCall(callee = expr)
+            expr = if (match(TokenType.LEFT_PAREN)) {
+                finishCall(callee = expr)
             } else if (match(TokenType.LEFT_BRACKET)) {
-                expr = finishSubscript(callee = expr)
+                finishSubscript(callee = expr)
             } else {
                 break
             }

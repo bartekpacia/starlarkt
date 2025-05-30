@@ -181,16 +181,19 @@ class ParserTest {
         val expected = File(
             statements = listOf(
                 AssignStmt(
-                    name = Token(IDENTIFIER, lexeme = "a", line = 1),
-                    initializer = LiteralExpr(value = 1),
+                    lhs = VariableExpr(name = Token(IDENTIFIER, lexeme = "a", line = 1)),
+                    op = Token(EQUAL, lexeme = "=", line = 1),
+                    rhs = LiteralExpr(value = 1),
                 ),
                 AssignStmt(
-                    name = Token(IDENTIFIER, lexeme = "b", line = 2),
-                    initializer = LiteralExpr(value = 2),
+                    lhs = VariableExpr(name = Token(IDENTIFIER, lexeme = "b", line = 2)),
+                    op = Token(EQUAL, lexeme = "=", line = 2),
+                    rhs = LiteralExpr(value = 2),
                 ),
                 AssignStmt(
-                    name = Token(IDENTIFIER, lexeme = "c", line = 3),
-                    initializer = BinaryExpr(
+                    lhs = VariableExpr(name = Token(IDENTIFIER, lexeme = "c", line = 3)),
+                    op = Token(EQUAL, lexeme = "=", line = 3),
+                    rhs = BinaryExpr(
                         left = VariableExpr(name = Token(IDENTIFIER, lexeme = "a", line = 3)),
                         operator = Token(type = PLUS, lexeme = "+", line = 3),
                         right = VariableExpr(name = Token(IDENTIFIER, lexeme = "b", line = 3)),
@@ -201,6 +204,103 @@ class ParserTest {
 
         assertEquals(expected, actual)
     }
+
+
+    @Test
+    fun `list mutation`() {
+        val src = """
+        |x = [1, 2, 3]
+        |x[0] = 10
+        """.trimMargin("|") + "\n"
+
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val tokens = scanner.scanTokens()
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
+
+        val actual = parser.parse()
+
+        val expected = File(
+            statements = listOf(
+                AssignStmt(
+                    lhs = VariableExpr(name = Token(IDENTIFIER, lexeme = "x", line = 1)),
+                    op = Token(EQUAL, lexeme = "=", line = 1),
+                    rhs = ListExpr(
+                        elements = mutableListOf(
+                            LiteralExpr(1),
+                            LiteralExpr(2),
+                            LiteralExpr(3),
+                        ),
+                    ),
+                ),
+                AssignStmt(
+                    lhs = SubscriptExpr(
+                        callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "x", line = 2)),
+                        argument = LiteralExpr(0),
+                        closingBracket = Token(RIGHT_BRACKET, lexeme = "]", line = 2),
+                    ),
+                    op = Token(EQUAL, lexeme = "=", line = 2),
+                    rhs = LiteralExpr(10),
+                ),
+            ),
+        )
+
+        assertEquals(expected, actual)
+    }
+
+    @Test
+    fun `nested list mutation`() {
+        val src = """
+        |x = [[1, 2], [3, 4]]
+        |x[0][1] = 10
+        """.trimMargin("|") + "\n"
+
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val tokens = scanner.scanTokens()
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
+
+        val actual = parser.parse()
+
+        val expected = File(
+            statements = listOf(
+                AssignStmt(
+                    lhs = VariableExpr(name = Token(IDENTIFIER, lexeme = "x", line = 1)),
+                    op = Token(EQUAL, lexeme = "=", line = 1),
+                    rhs = ListExpr(
+                        elements = mutableListOf(
+                            ListExpr(
+                                elements = mutableListOf(
+                                    LiteralExpr(1),
+                                    LiteralExpr(2),
+                                ),
+                            ),
+                            ListExpr(
+                                elements = mutableListOf(
+                                    LiteralExpr(3),
+                                    LiteralExpr(4),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+                AssignStmt(
+                    lhs = SubscriptExpr(
+                        callee = SubscriptExpr(
+                            callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "x", line = 2)),
+                            argument = LiteralExpr(0),
+                            closingBracket = Token(RIGHT_BRACKET, lexeme = "]", line = 2),
+                        ),
+                        argument = LiteralExpr(1),
+                        closingBracket = Token(RIGHT_BRACKET, lexeme = "]", line = 2),
+                    ),
+                    op = Token(EQUAL, lexeme = "=", line = 2),
+                    rhs = LiteralExpr(10),
+                ),
+            ),
+        )
+
+        assertEquals(expected, actual)
+    }
+
 
     @Test
     fun `function statement`() {
