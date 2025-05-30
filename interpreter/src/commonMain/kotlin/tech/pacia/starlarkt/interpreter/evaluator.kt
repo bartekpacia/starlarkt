@@ -707,12 +707,14 @@ private class Return(
 ) : RuntimeException()
 
 /**
- * An interface that all types in Starlark must implement.
+ * The interface that all types in Starlark must implement.
  */
 public interface StarValue {
     abstract override fun toString(): String
 
     /**
+     * Returns a string version of this object.
+     *
      * See [`object.__str__`](https://docs.python.org/3/reference/datamodel.html#object.__str__) in Python Documentation.
      *
      * @see <a href="https://docs.python.org/3/library/functions.html#func-str">Built-in Functions | str (Python Documentation)</a>
@@ -720,6 +722,8 @@ public interface StarValue {
     public val str: String
 
     /**
+     * Returns a printable representation of this object.
+     *
      * See [`object.__repr__`](https://docs.python.org/3/reference/datamodel.html#object.__repr__) in Python Documentation.
      *
      * @see <a href="https://docs.python.org/3/library/functions.html#repr">Built-in Functions | repr (Python Documentation)</a>
@@ -727,6 +731,8 @@ public interface StarValue {
     public val repr: String
 
     /**
+     * Return a type of this object.
+     *
      * @see <a href="https://docs.python.org/3/library/functions.html#type">Built-in Functions | type (Python Documentation)</a>
      */
     public val type: String
@@ -874,28 +880,9 @@ internal interface StarCallable {
 }
 
 /**
- * Function or method implemented by the interpreter or host application.
- *
- * See [Data Types | Built-in functions](https://github.com/google/starlark-go/blob/master/doc/spec.md#built-in-functions).
- */
-public class BuiltinFunctionOrMethod(
-    private val name: String,
-    private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<StarValue>) -> StarValue,
-) : StarValue, StarCallable {
-    override fun toString(): String = "BuiltinFunctionOrMethod:$name"
-    override val str: String = "<built-in function $name>"
-    override val repr: String = "<built-in function $name>"
-    override val type: String = "builtin_function_or_method"
-
-    override fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue {
-        return implementation(interpreter, actualParameters)
-    }
-}
-
-/**
  * Function implemented in Starlark.
  *
- * See [Data Types | Functions](https://github.com/google/starlark-go/blob/master/doc/spec.md#functions).]
+ * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#functions">Data types | Functions (Starlark Spec)</a>
  */
 public class Function(
     private val name: String,
@@ -905,6 +892,25 @@ public class Function(
     override val str: String = "<function $name>"
     override val repr: String = "<function $name>"
     override val type: String = "function"
+
+    override fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue {
+        return implementation(interpreter, actualParameters)
+    }
+}
+
+/**
+ * Function or method implemented by the interpreter or host application.
+ *
+ * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#built-in-functions">Data types | Built-in functions (Starlark Spec)</a>
+ */
+public class BuiltinFunctionOrMethod(
+    private val name: String,
+    private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<StarValue>) -> StarValue,
+) : StarValue, StarCallable {
+    override fun toString(): String = "BuiltinFunctionOrMethod:$name"
+    override val str: String = "<built-in function $name>"
+    override val repr: String = "<built-in function $name>"
+    override val type: String = "builtin_function_or_method"
 
     override fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue {
         return implementation(interpreter, actualParameters)
