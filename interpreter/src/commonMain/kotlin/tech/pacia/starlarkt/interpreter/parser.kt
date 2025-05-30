@@ -21,7 +21,9 @@ public class Parser(
         onDebug("TOKENS END")
 
         try {
-            return file()
+            val cst = file()
+            onDebug(cst.toString())
+            return cst
         } catch (err: ParseError) {
             onError(err.message, err)
         }
@@ -169,7 +171,8 @@ public class Parser(
         if (match(TokenType.PASS)) return PassStmt(previous())
         // TODO: Implement LOAD
 
-        val expr = expression() // TODO[shorthands]: Handle PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
+        val expr =
+            expression() // TODO[shorthands]: Handle PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
         if (match(TokenType.EQUAL)) {
             val op = previous()
             val value = expression()
