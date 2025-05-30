@@ -90,6 +90,17 @@ public class EvaluatorVisitor(
                 )
                 return@BuiltinFunctionOrMethod actualParameters.first().type
             })
+        globals.set("dir", value = BuiltinFunctionOrMethod("dir") { interpreter, actualParameters ->
+            val argCount = 1
+            if (actualParameters.size != argCount) throw RuntimeError(
+                token = null,
+                message = "dir: got ${actualParameters.size} arguments, want exactly $argCount",
+            )
+            val value = actualParameters.first()
+            val attrs = mutableListOf<StarValue>()
+            if (value is StarHasAttributes) attrs.addAll(value.attrNames())
+            return@BuiltinFunctionOrMethod StarList(contents = attrs)
+        })
     }
 
     public fun interpret(file: File) {
@@ -181,7 +192,12 @@ public class EvaluatorVisitor(
                 else if (left is StarFloat && right is StarFloat) left + right
                 else if (left is StarInt && right is StarFloat) left + right
                 else if (left is StarFloat && right is StarInt) left + right
-                else throw RuntimeError(
+                else if (left is StarList && right is StarList) {
+                    val newContents = mutableListOf<StarValue>()
+                    newContents.addAll(left.contents)
+                    newContents.addAll(right.contents)
+                    StarList(newContents)
+                } else throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' (${(left::class.simpleName)}) and '$right' (${(right::class.simpleName)}) aren't supported by operator '+' (plus)",
                 )
@@ -419,6 +435,25 @@ public class EvaluatorVisitor(
             "None" -> StarNoneValue
             else -> environment.get(expr.name)
         }
+    }
+
+    override fun visitAttributeExpr(expr: AttributeExpr?): StarValue {
+        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+
+        val value = evaluate(expr.callee)
+        if (value !is StarHasAttributes) throw RuntimeError(
+            token = expr.name,
+            message = "value ${value.repr.value} of type ${value.type.value} doesn't support having attributes",
+        )
+        val attr = value.attr(expr.name.lexeme)
+        if (attr == null) {
+            throw RuntimeError(
+                token = expr.name,
+                message = "Attribute '${expr.name.lexeme}' doesn't exist on type '${value.type.value}'",
+            )
+        }
+
+        return attr
     }
 
     override fun visitListExpr(expr: ListExpr?): StarValue {
@@ -745,6 +780,15 @@ public interface StarValue {
 }
 
 /**
+ * A HasAttrs value has fields or methods that may be read by a dot expression (y = x.f).
+ * Attribute names may be listed using the built-in 'dir' function.
+ */
+public interface StarHasAttributes {
+    public fun attr(name: String): StarValue?
+    public fun attrNames(): List<StarValue>
+}
+
+/**
  * A distinguished value used to indicate the absence of any other value.
  *
  * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#none">Data types | None (Starlark Spec)</a>
@@ -867,7 +911,7 @@ private fun String.toStarStr(): StarStr = StarStr(this)
 @JvmInline
 public value class StarList(
     public val contents: MutableList<StarValue>,
-) : StarValue {
+) : StarValue, StarHasAttributes {
     override fun toString(): String = "StarList:$contents"
     override val str: StarStr
         get() = reprList(this.contents).toStarStr()
@@ -893,6 +937,26 @@ public value class StarList(
             append("]")
         }
     }
+
+    override fun attr(name: String): StarValue? = methods[name]
+
+    override fun attrNames(): List<StarValue> = methods.map { it.key.toStarStr() }.sortedBy { it.value }
+
+    private val methods: Map<String, BuiltinFunctionOrMethod>
+        get() {
+            // FIXME: this is extremely inefficient – methods are created on every access
+            println("StarList@${hashCode()}: getting methods, creating new ones!")
+            return mapOf(
+                "clear" to BuiltinFunctionOrMethod("clear") { _, _ ->
+                    contents.clear()
+                    StarNoneValue
+                },
+                "append" to BuiltinFunctionOrMethod("append") { _, args ->
+                    contents.add(args[0])
+                    StarNoneValue
+                },
+            )
+        }
 }
 
 /**
