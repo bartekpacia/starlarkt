@@ -5,13 +5,13 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 public class Environment(public val parent: Environment? = null, public val name: String) {
-    private val values: MutableMap<String, Any?> = mutableMapOf()
+    private val values: MutableMap<String, StarValue> = mutableMapOf()
 
     override fun toString(): String {
         return buildString {
             append("Environment($name):\n")
             for ((key, value) in values) {
-                append("  $key = ${repr(value)}\n")
+                append("  $key = ${value.repr}\n")
             }
             parent?.toString()?.lines()?.forEach { line ->
                 append("  $line\n")
@@ -19,13 +19,13 @@ public class Environment(public val parent: Environment? = null, public val name
         }
     }
 
-    public fun set(name: String, value: Any?) {
+    public fun set(name: String, value: StarValue) {
         values[name] = value
     }
 
-    public fun get(name: Token): Any? {
+    public fun get(name: Token): StarValue {
         if (values.contains(name.lexeme)) {
-            return values[name.lexeme]
+            return values[name.lexeme] ?: StarNoneValue
         }
 
         if (parent != null) return parent.get(name)
@@ -43,7 +43,7 @@ public class Environment(public val parent: Environment? = null, public val name
 public class EvaluatorVisitor(
     private val onRuntimeError: (errorMessage: String, cause: Throwable) -> Unit,
     private val onOutput: (text: String) -> Unit,
-) : ExprVisitor<Any?>, StmtVisitor<Unit> {
+) : ExprVisitor<StarValue>, StmtVisitor<Unit> {
 
     public val globals: Environment = Environment(name = "root")
     private var environment = globals
@@ -56,7 +56,7 @@ public class EvaluatorVisitor(
             value = BuiltinFunctionOrMethod("print") { interpreter, actualParameters ->
                 insidePrintStmt = true
                 val valueToPrint = actualParameters.first()
-                onOutput(str(valueToPrint) + "\n")
+                onOutput(valueToPrint.str + "\n")
                 insidePrintStmt = false
                 return@BuiltinFunctionOrMethod StarNoneValue
             },
@@ -70,7 +70,7 @@ public class EvaluatorVisitor(
                     message = "str: got ${actualParameters.size} arguments, want exactly $argCount",
                 )
                 // TODO: migrate to use StarValue.str
-                return@BuiltinFunctionOrMethod StarStr(str(actualParameters.first()))
+                return@BuiltinFunctionOrMethod StarStr(actualParameters.first().str)
             },
         )
         globals.set(
@@ -81,7 +81,7 @@ public class EvaluatorVisitor(
                     message = "repr: got ${actualParameters.size} arguments, want exactly $argCount",
                 )
                 // TODO: migrate to use StarValue.repr
-                return@BuiltinFunctionOrMethod StarStr(repr(actualParameters.first()))
+                return@BuiltinFunctionOrMethod StarStr(actualParameters.first().repr)
             })
         globals.set(
             name = "type", value = BuiltinFunctionOrMethod("type") { interpreter, actualParameters ->
@@ -90,7 +90,7 @@ public class EvaluatorVisitor(
                     token = null,
                     message = "type: got ${actualParameters.size} arguments, want exactly $argCount",
                 )
-                return@BuiltinFunctionOrMethod StarStr(type(actualParameters.first()))
+                return@BuiltinFunctionOrMethod StarStr(actualParameters.first().type)
             })
     }
 
@@ -115,11 +115,11 @@ public class EvaluatorVisitor(
      * Result of arithmetic operations has type `float` unless both operands have type `int`
      * ([source](https://github.com/google/starlark-go/blob/master/doc/spec.md#arithmetic-operations)).
      */
-    override fun visitBinaryExpr(expr: BinaryExpr?): Any {
+    override fun visitBinaryExpr(expr: BinaryExpr?): StarValue {
         if (expr == null) throw RuntimeError(token = null, "expression must not be null")
 
-        val left: Any? = evaluate(expr.left)
-        val right: Any? = evaluate(expr.right)
+        val left: StarValue = evaluate(expr.left)
+        val right: StarValue = evaluate(expr.right)
         return when (expr.operator.type) {
             TokenType.OR -> {
                 if (isTruthy(left)) StarBool.True
@@ -185,7 +185,7 @@ public class EvaluatorVisitor(
                 else if (left is StarFloat && right is StarInt) left + right
                 else throw RuntimeError(
                     token = expr.operator,
-                    message = "operands '$left' (${(left!!::class.simpleName)}) and '$right' (${(right!!::class.simpleName)}) aren't supported by operator '+' (plus)",
+                    message = "operands '$left' (${(left::class.simpleName)}) and '$right' (${(right::class.simpleName)}) aren't supported by operator '+' (plus)",
                 )
             }
 
@@ -218,7 +218,7 @@ public class EvaluatorVisitor(
                 else if (left is StarFloat && right is StarInt) (left.value < right.value).toStarBool()
                 else throw RuntimeError(
                     token = expr.operator,
-                    message = "operands '${repr(left)}' and '${repr(right)}' aren't supported by operator '<' (less)",
+                    message = "operands '${left.repr}' and '${right.repr}' aren't supported by operator '<' (less)",
                 )
             }
 
@@ -342,7 +342,7 @@ public class EvaluatorVisitor(
         }
     }
 
-    override fun visitCallExpr(expr: CallExpr?): Any? {
+    override fun visitCallExpr(expr: CallExpr?): StarValue {
         if (expr == null) throw RuntimeError(token = null, "expression must not be null")
 
         val callee = evaluate(expr.callee)
@@ -354,25 +354,23 @@ public class EvaluatorVisitor(
         return callee.call(this, args)
     }
 
-    override fun visitGroupingExpr(expr: GroupingExpr?): Any? {
+    override fun visitGroupingExpr(expr: GroupingExpr?): StarValue {
         if (expr == null) throw RuntimeError(token = null, "expression must not be null")
         return evaluate(expr.expr)
     }
 
-    override fun visitLiteralExpr(expr: LiteralExpr?): Any? {
+    override fun visitLiteralExpr(expr: LiteralExpr?): StarValue {
         if (expr == null || expr.value == null) throw RuntimeError(token = null, "expression must not be null")
         val literalValue = expr.value
-        val some: Any? = when (literalValue) {
+        return when (literalValue) {
             is String -> StarStr(literalValue)
             is Int -> StarInt(literalValue)
             is Float -> StarFloat(literalValue)
-            else -> literalValue
+            else -> throw RuntimeError(token = null, message = "unsupported literal value '$literalValue'")
         }
-        println("visitLiteralExpr, returning: $some")
-        return some
     }
 
-    override fun visitUnaryExpr(expr: UnaryExpr?): Any? {
+    override fun visitUnaryExpr(expr: UnaryExpr?): StarValue {
         if (expr == null) throw RuntimeError(token = null, "expression must not be null")
 
         val right: Any? = evaluate(expr.right)
@@ -410,7 +408,7 @@ public class EvaluatorVisitor(
         )
     }
 
-    override fun visitVariableExpr(expr: VariableExpr?): Any? {
+    override fun visitVariableExpr(expr: VariableExpr?): StarValue {
         if (expr == null) throw RuntimeError(token = null, "expression must not be null")
         if (expr.name.type != TokenType.IDENTIFIER) throw RuntimeError(
             token = expr.name,
@@ -425,21 +423,22 @@ public class EvaluatorVisitor(
         }
     }
 
-    override fun visitListExpr(expr: ListExpr?): Any? {
+    override fun visitListExpr(expr: ListExpr?): StarValue {
         if (expr == null) throw RuntimeError(token = null, "list expression must not be null")
-        return listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
-        // FIXME: change to code below as soon as usage of raw Int, String, Float is removed
-        // return StarList(
-        //     contents = listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
-        // )
+        return StarList(
+            contents = mutableListOf(*expr.elements.map { evaluate(it) }.toTypedArray())
+        )
     }
 
-    override fun visitTupleExpr(expr: TupleExpr?): Any? {
+    override fun visitTupleExpr(expr: TupleExpr?): StarValue {
         if (expr == null) throw RuntimeError(token = null, "tuple expression must not be null")
-        return listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
+        return StarList(
+            // TODO: Use listOf instead of mutableListOf (because tuples are immutable)
+            contents = mutableListOf(*expr.elements.map { evaluate(it) }.toTypedArray())
+        )
     }
 
-    override fun visitSubscriptExpr(expr: SubscriptExpr?): Any? {
+    override fun visitSubscriptExpr(expr: SubscriptExpr?): StarValue {
         if (expr == null) throw RuntimeError(token = null, "subscript expression must not be null")
         val starIdx = evaluate(expr.argument)
         if (starIdx !is StarInt) throw RuntimeError(
@@ -459,16 +458,17 @@ public class EvaluatorVisitor(
                             token = expr.callee.name,
                             message = "string index $idx out of range [${-value.length}:${value.length - 1}]",
                         )
-                        return value[actualIndex]
+                        value[actualIndex]
                     }
 
-                    is List<*> -> {
-                        if (idx < 0 && idx >= -value.size) value[value.size - abs(idx)]
-                        else if (idx < value.size) value[idx]
+                    is StarList -> {
+                        val actualIndex = if (idx < 0 && idx >= -value.size) value.size - abs(idx)
+                        else if (idx < value.size) idx
                         else throw RuntimeError(
                             token = expr.callee.name,
                             message = "list index $idx out of range [${-value.size}:${value.size - 1}]",
                         )
+                        value.contents[actualIndex]
                     }
 
                     else -> throw RuntimeError(
@@ -487,7 +487,7 @@ public class EvaluatorVisitor(
                 val value = evaluate(expr.callee)
                 if (value !is StarStr) throw RuntimeError(
                     token = null,
-                    message = "subscript expression must be a StarStr (found ${value!!::class.simpleName})",
+                    message = "subscript expression must be a StarStr (found ${value::class.simpleName})",
                 )
                 // val value = expr.callee.value as StarStr
                 val actualIndex = if (idx < 0 && idx >= -value.length) value.length - abs(idx)
@@ -522,15 +522,16 @@ public class EvaluatorVisitor(
         }
     }
 
-    private fun evaluate(expr: Expr?): Any? {
-        return expr?.accept(this)
+    private fun evaluate(expr: Expr?): StarValue {
+        if (expr == null) throw RuntimeError(token = null, "expression to evaluate must not be null")
+        return expr.accept(this)
     }
 
     override fun visitExprStmt(stmt: ExprStmt) {
         val evaluatedValue = evaluate(stmt.expr)
         if (!insidePrintStmt) {
             if (evaluatedValue !is StarNoneValue) {
-                onOutput(repr(evaluatedValue) + "\n")
+                onOutput(evaluatedValue.repr + "\n")
             }
         }
     }
@@ -559,9 +560,9 @@ public class EvaluatorVisitor(
             is SubscriptExpr -> {
                 val value = evaluate(stmt.rhs)
                 val target = evaluate(stmt.lhs.callee)
-                if (target !is MutableList<*>) throw RuntimeError(
+                if (target !is StarList) throw RuntimeError(
                     token = stmt.lhs.closingBracket,
-                    message = "Subscript target must be a mutable list",
+                    message = "Subscript target must be a mutable list (found ${target::class.simpleName})",
                 )
                 val starIdx = evaluate(stmt.lhs.argument)
                 if (starIdx !is StarInt) throw RuntimeError(
@@ -569,10 +570,8 @@ public class EvaluatorVisitor(
                     message = "Subscript argument must be an integer",
                 )
                 val idx = starIdx.value
-                @Suppress("UNCHECKED_CAST")
-                target as MutableList<Any?>
-                if (idx < 0 && idx >= -target.size) target[target.size - abs(idx)] = value
-                else if (idx < target.size) target[idx] = value
+                if (idx < 0 && idx >= -target.size) target.contents[target.size - abs(idx)] = value
+                else if (idx < target.size) target.contents[idx] = value
                 else throw RuntimeError(
                     token = stmt.lhs.closingBracket, // TODO: report something as span, not a single token (like starlark-go)
                     message = "List index $idx out of range [${-target.size}:${target.size - 1}]",
@@ -584,7 +583,7 @@ public class EvaluatorVisitor(
     override fun visitDefStmt(stmt: DefStmt) {
         val function = Function(
             name = stmt.name.lexeme,
-            implementation = { interpreter: EvaluatorVisitor, actualParameters: List<Any?> ->
+            implementation = { interpreter: EvaluatorVisitor, actualParameters: List<StarValue> ->
                 val formalParameters = stmt.params
                 if (formalParameters.size != actualParameters.size) {
                     throw RuntimeError(
@@ -656,21 +655,7 @@ public class EvaluatorVisitor(
     override fun visitPassStmt(stmt: PassStmt) {}
 }
 
-@Deprecated("Migrate usages to StarValue.repr once possible")
-private fun repr(value: Any?): String {
-    if (value == null) throw RuntimeError(message = "null as NoneType is deprecated!")
-    if (value is StarNoneValue) return value.repr
-    if (value is StarBool) return value.repr
-    if (value is StarInt) return value.repr
-    if (value is StarFloat) return value.repr
-    if (value is StarStr) return value.repr
-    if (value is StarList) return value.repr
-    if (value is Function) return value.repr
-    if (value is BuiltinFunctionOrMethod) return value.repr
-    throw RuntimeError(message = "repr(): bad type $value, class: ${value::class.simpleName}!") // TODO:
-}
-
-@Deprecated("Migrate usages to StarValue.str once possible")
+@Deprecated("Migrate usages to StarValue.str once possible", replaceWith = ReplaceWith("value.str"))
 internal fun str(value: Any?): String {
     if (value == null) throw RuntimeError(message = "null as NoneType is deprecated!")
     if (value is StarNoneValue) return value.str
@@ -684,22 +669,6 @@ internal fun str(value: Any?): String {
     if (value is Function) return value.str
     if (value is BuiltinFunctionOrMethod) return value.str
     throw RuntimeError(message = "str(): bad type $value, class: ${value::class.simpleName}!") // TODO:
-}
-
-@Deprecated("Migrate usages to StarValue.type once possible")
-internal fun type(value: Any?): String {
-    if (value == null) throw RuntimeError(message = "null as NoneType is deprecated!")
-    if (value is StarNoneValue) return value.type
-    if (value is StarBool) return value.type
-    if (value is StarInt) return value.type
-    if (value is StarFloat) return value.type
-    if (value is StarStr) return value.type
-    if (value is StarList) return value.type
-    // TODO: Implement tuple
-    // TODO: Implement dict
-    if (value is Function) return value.type
-    if (value is BuiltinFunctionOrMethod) return value.type
-    throw RuntimeError(message = "type(): bad type $value, class: ${value::class.simpleName}!") // TODO:
 }
 
 /**
@@ -734,7 +703,7 @@ public class RuntimeError(
  * Sentinel exception which represents returning from a function call.
  */
 private class Return(
-    val value: Any?,
+    val value: StarValue,
 ) : RuntimeException()
 
 /**
@@ -883,6 +852,9 @@ public value class StarList(
     override val type: String
         get() = "list"
 
+    public val size: Int
+        get() = contents.size
+
     private fun reprList(value: List<StarValue>): String {
         return buildString {
             append("[")
@@ -895,11 +867,10 @@ public value class StarList(
             append("]")
         }
     }
-
 }
 
 internal interface StarCallable {
-    fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any?
+    fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue
 }
 
 /**
@@ -909,14 +880,14 @@ internal interface StarCallable {
  */
 public class BuiltinFunctionOrMethod(
     private val name: String,
-    private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
+    private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<StarValue>) -> StarValue,
 ) : StarValue, StarCallable {
     override fun toString(): String = "BuiltinFunctionOrMethod:$name"
     override val str: String = "<built-in function $name>"
     override val repr: String = "<built-in function $name>"
     override val type: String = "builtin_function_or_method"
 
-    override fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any? {
+    override fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue {
         return implementation(interpreter, actualParameters)
     }
 }
@@ -928,14 +899,14 @@ public class BuiltinFunctionOrMethod(
  */
 public class Function(
     private val name: String,
-    private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<Any?>) -> Any?,
+    private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<StarValue>) -> StarValue,
 ) : StarValue, StarCallable {
     override fun toString(): String = "Function:$name"
     override val str: String = "<function $name>"
     override val repr: String = "<function $name>"
     override val type: String = "function"
 
-    override fun call(interpreter: EvaluatorVisitor, actualParameters: List<Any?>): Any? {
+    override fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue {
         return implementation(interpreter, actualParameters)
     }
 }

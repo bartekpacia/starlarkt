@@ -65,7 +65,10 @@ abstract class BaseIntegrationTest {
         val evaluate: () -> Unit? = { evaluator.interpret(program!!) }
 
         if (expectedRuntimeError.isNotEmpty()) {
-            val exception = assertFailsWith<AssertionError> { str(evaluate()) }
+            val exception = assertFailsWith<AssertionError> {
+                str(evaluate())
+                return@assertFailsWith
+            }
             assertEquals(expectedRuntimeError, exception.message)
             return
         }
