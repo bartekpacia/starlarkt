@@ -188,17 +188,21 @@ public class Parser(
     }
 
     private fun expressionNew(): Expr {
-        val exprs = mutableListOf(test())
+        val expressions = mutableListOf(test())
         var hasComma = false
         while (match(TokenType.COMMA)) {
             hasComma = true
-            exprs.add(test())
+            // Check if this is a trailing comma
+            if (check(TokenType.RIGHT_PAREN)) {
+                break
+            }
+            expressions.add(test())
         }
         // Only create a TupleExpr if there are multiple expressions or if there's a trailing comma
-        return if (hasComma || exprs.size > 1) {
-            TupleExpr(elements = exprs)
+        return if (hasComma || expressions.size > 1) {
+            TupleExpr(elements = expressions)
         } else {
-            exprs[0]
+            expressions[0]
         }
     }
 
