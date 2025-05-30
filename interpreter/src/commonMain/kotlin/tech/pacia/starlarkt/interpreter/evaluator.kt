@@ -430,7 +430,7 @@ public class EvaluatorVisitor(
 
     override fun visitTupleExpr(expr: TupleExpr?): StarValue {
         if (expr == null) throw RuntimeError(token = null, "tuple expression must not be null")
-        return StarList(
+        return StarTuple(
             // TODO: Use listOf instead of mutableListOf (because tuples are immutable)
             contents = mutableListOf(*expr.elements.map { evaluate(it) }.toTypedArray())
         )
@@ -825,6 +825,8 @@ public value class StarStr(
 }
 
 /**
+ * A list is a mutable sequence of values.
+ *
  * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#lists">Data types | Lists (Starlark Spec)</a>
  * @see <a href="https://docs.python.org/3/library/stdtypes.html#lists">Sequence Types | Lists (Python Documentation)</a>
  */
@@ -856,6 +858,44 @@ public value class StarList(
         }
     }
 }
+
+/**
+ * A tuple is an immutable sequence of values.
+ *
+ * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#tuples">Data types | Tuples (Starlark Spec)</a>
+ * @see <a href="https://docs.python.org/3/library/stdtypes.html#tuples">Sequence Types | Tuples (Python Documentation)</a>
+ */
+@JvmInline
+public value class StarTuple(
+    private val contents: List<StarValue>,
+) : StarValue {
+    override fun toString(): String = "StarTuple:$contents"
+    override val str: String
+        get() = reprTuple(this.contents)
+    override val repr: String
+        get() = reprTuple(this.contents)
+    override val type: String
+        get() = "tuple"
+
+    public val size: Int
+        get() = contents.size
+
+    public operator fun get(index: Int): StarValue = contents[index]
+
+    private fun reprTuple(value: List<StarValue>): String {
+        return buildString {
+            append("(")
+            for (i in value.indices) {
+                val element = value[i]
+                val isLast = i == value.size - 1
+                append(element.repr)
+                if (!isLast) append(", ")
+            }
+            append(")")
+        }
+    }
+}
+
 
 internal interface StarCallable {
     fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue
