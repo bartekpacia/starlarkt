@@ -431,8 +431,7 @@ public class EvaluatorVisitor(
     override fun visitTupleExpr(expr: TupleExpr?): StarValue {
         if (expr == null) throw RuntimeError(token = null, "tuple expression must not be null")
         return StarTuple(
-            // TODO: Use listOf instead of mutableListOf (because tuples are immutable)
-            contents = mutableListOf(*expr.elements.map { evaluate(it) }.toTypedArray())
+            contents = listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
         )
     }
 
@@ -467,6 +466,16 @@ public class EvaluatorVisitor(
                             message = "list index $idx out of range [${-value.size}:${value.size - 1}]",
                         )
                         value.contents[actualIndex]
+                    }
+
+                    is StarTuple -> {
+                        val actualIndex = if (idx < 0 && idx >= -value.size) value.size - abs(idx)
+                        else if (idx < value.size) idx
+                        else throw RuntimeError(
+                            token = expr.callee.name,
+                            message = "tuple index $idx out of range [${-value.size}:${value.size - 1}]",
+                        )
+                        value[actualIndex]
                     }
 
                     else -> throw RuntimeError(
@@ -558,6 +567,10 @@ public class EvaluatorVisitor(
             is SubscriptExpr -> {
                 val value = evaluate(stmt.rhs)
                 val target = evaluate(stmt.lhs.callee)
+                if (target is StarTuple) throw RuntimeError(
+                    token = stmt.lhs.closingBracket, // TODO: report something as span, not a single token (like starlark-go)
+                    message = "Tuple value does not support item assignment",
+                )
                 if (target !is StarList) throw RuntimeError(
                     token = stmt.lhs.closingBracket,
                     message = "Subscript target must be a mutable list (found ${target::class.simpleName})",
