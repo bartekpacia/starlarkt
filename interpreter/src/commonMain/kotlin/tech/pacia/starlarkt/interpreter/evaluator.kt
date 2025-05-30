@@ -655,22 +655,6 @@ public class EvaluatorVisitor(
     override fun visitPassStmt(stmt: PassStmt) {}
 }
 
-@Deprecated("Migrate usages to StarValue.str once possible", replaceWith = ReplaceWith("value.str"))
-internal fun str(value: Any?): String {
-    if (value == null) throw RuntimeError(message = "null as NoneType is deprecated!")
-    if (value is StarNoneValue) return value.str
-    if (value is StarBool) return value.str
-    if (value is StarInt) return value.str
-    if (value is StarFloat) return value.str
-    if (value is StarStr) return value.str
-    if (value is StarList) return value.str
-    // TODO: Implement tuple
-    // TODO: Implement dict
-    if (value is Function) return value.str
-    if (value is BuiltinFunctionOrMethod) return value.str
-    throw RuntimeError(message = "str(): bad type $value, class: ${value::class.simpleName}!") // TODO:
-}
-
 /**
  * Follows Python's notion of truthiness and falsiness.
  */

@@ -65,10 +65,7 @@ abstract class BaseIntegrationTest {
         val evaluate: () -> Unit? = { evaluator.interpret(program!!) }
 
         if (expectedRuntimeError.isNotEmpty()) {
-            val exception = assertFailsWith<AssertionError> {
-                str(evaluate())
-                return@assertFailsWith
-            }
+            val exception = assertFailsWith<AssertionError> { evaluate() }
             assertEquals(expectedRuntimeError, exception.message)
             return
         }
@@ -88,7 +85,7 @@ abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
         val testDir = java.io.File(this::class.java.getResource(testDirPath.toString())?.toURI())
         return testDir.listFiles()
             .filter { file -> !file.isDirectory }
-            // .filter { file -> file.name.contains("var_none") }
+            // .filter { file -> file.name.contains("var_none") } // workaround for running a specific test
             .map { file ->
                 dynamicTest(file.name) {
                     doSingleTest(
