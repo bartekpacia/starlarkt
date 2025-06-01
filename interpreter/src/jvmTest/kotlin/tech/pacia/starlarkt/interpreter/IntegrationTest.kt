@@ -85,7 +85,7 @@ abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
         val testDir = java.io.File(this::class.java.getResource(testDirPath.toString())?.toURI())
         return testDir.listFiles()
             .filter { file -> !file.isDirectory }
-            .filter { file -> file.name.contains("if_logical_and") } // workaround for running a specific test
+            // .filter { file -> file.name.contains("if_logical_and") } // workaround for running a specific test
             .map { file ->
                 dynamicTest(file.name) {
                     doSingleTest(
