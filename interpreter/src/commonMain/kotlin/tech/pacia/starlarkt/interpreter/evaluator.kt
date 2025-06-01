@@ -151,14 +151,14 @@ public class EvaluatorVisitor(
         val right: StarValue = evaluate(expr.right)
         return when (expr.operator.type) {
             TokenType.OR -> {
-                if (isTruthy(left)) StarBool.True
-                else if (isTruthy(right)) StarBool.True
+                if (left.bool.value) StarBool.True
+                else if (right.bool.value) StarBool.True
                 else StarBool.False
             }
 
             TokenType.AND -> {
-                if (!isTruthy(left)) StarBool.False
-                else if (!isTruthy(right)) StarBool.False
+                if (left.bool.value) StarBool.False
+                else if (right.bool.value) StarBool.False
                 else StarBool.True
             }
 
@@ -407,8 +407,7 @@ public class EvaluatorVisitor(
     override fun visitUnaryExpr(expr: UnaryExpr?): StarValue {
         if (expr == null) throw RuntimeError(message = "expression must not be null")
 
-        val right: Any? = evaluate(expr.right)
-
+        val right = evaluate(expr.right)
         return if (expr.operator.type == TokenType.MINUS) {
             when (right) {
                 is StarInt -> StarInt(-right.value)
@@ -435,7 +434,7 @@ public class EvaluatorVisitor(
             )
         } else if (expr.operator.type == TokenType.NOT) {
             // Per the spec, 'not' is not a unary expression, but it seems to work...
-            (!isTruthy(right)).toStarBool()
+            (!right.bool.value).toStarBool()
         } else throw RuntimeError(
             token = expr.operator,
             message = "Unsupported operator type '${expr.operator.type}'",
@@ -671,7 +670,7 @@ public class EvaluatorVisitor(
 
     override fun visitIfStmt(stmt: IfStmt) {
         val evalResult = evaluate(stmt.condition)
-        if (isTruthy(evalResult)) {
+        if (evalResult.bool.value) {
             for (stmt in stmt.thenBranch) {
                 execute(stmt)
             }
@@ -680,7 +679,7 @@ public class EvaluatorVisitor(
 
         for ((condition, branch) in stmt.elifBranches) {
             val evalResult = evaluate(condition)
-            if (isTruthy(evalResult)) {
+            if (evalResult.bool.value) {
                 for (stmt in branch) {
                     execute(stmt)
                 }
@@ -695,7 +694,7 @@ public class EvaluatorVisitor(
 
     override fun visitWhileStmt(stmt: WhileStmt) {
         var evalResult = evaluate(stmt.condition)
-        while (isTruthy(evalResult)) {
+        while (evalResult.bool.value) {
             try {
                 executeBlock(stmt.body, environment)
             } catch (_: Return) {
@@ -711,19 +710,6 @@ public class EvaluatorVisitor(
     }
 
     override fun visitPassStmt(stmt: PassStmt) {}
-}
-
-/**
- * Follows Python's notion of truthiness and falsiness.
- */
-internal fun isTruthy(obj: Any?): Boolean {
-    if (obj == null) throw RuntimeError(message = "null as NoneType is deprecated!")
-    if (obj is StarNoneValue) return false
-    if (obj is StarBool) return obj.value
-    if (obj is StarStr) return obj.value.isEmpty()
-    if (obj is StarInt) return obj.value != 0
-    if (obj is StarFloat) return obj.value != 0.0f
-    return true
 }
 
 internal fun isEqual(left: Any?, right: Any?): StarBool {
