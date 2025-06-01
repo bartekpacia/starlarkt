@@ -11,8 +11,7 @@ if 'ok' and "":
     print("bad")
 
 if "" and "":
-    print("good") 
+    print("bad too") 
 
 # nice
-# good
 # 
