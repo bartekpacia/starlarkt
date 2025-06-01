@@ -1,4 +1,4 @@
-"foo" + "bar"
+print("foo" + "bar")
 
-# "foobar"
+# foobar
 # 
