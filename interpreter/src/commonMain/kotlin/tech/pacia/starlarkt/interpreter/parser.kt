@@ -368,6 +368,9 @@ public class Parser(
                 finishCall(callee = expr)
             } else if (match(TokenType.LEFT_BRACKET)) {
                 finishSubscript(callee = expr)
+            } else if (match(TokenType.DOT)) {
+                val name = consume(TokenType.IDENTIFIER, "Expected property name after '.'")
+                AttributeExpr(callee = expr, name = name)
             } else {
                 break
             }

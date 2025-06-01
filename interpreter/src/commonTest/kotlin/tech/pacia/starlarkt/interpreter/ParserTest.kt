@@ -301,6 +301,49 @@ class ParserTest {
         assertEquals(expected, actual)
     }
 
+    @Test
+    fun `function call`() {
+        val src = """
+        |lst = [1, 2]
+        |lst.append(42)
+        """.trimMargin("|") + "\n"
+
+        val scanner = Scanner(src, onError = { errorMessage -> throw AssertionError(errorMessage) })
+        val tokens = scanner.scanTokens()
+        val parser = Parser(tokens, onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) })
+
+        val actual = parser.parse()
+
+        val expected = File(
+            statements = listOf(
+                AssignStmt(
+                    lhs = VariableExpr(name = Token(IDENTIFIER, lexeme = "lst", line = 1)),
+                    op = Token(EQUAL, lexeme = "=", line = 1),
+                    rhs = ListExpr(
+                        elements = mutableListOf(
+                            LiteralExpr(1),
+                            LiteralExpr(2),
+                        ),
+                    ),
+                ),
+                ExprStmt(
+                    CallExpr(
+                        callee = AttributeExpr(
+                            callee = VariableExpr(name = Token(IDENTIFIER, lexeme = "lst", line = 2)),
+                            name = Token(IDENTIFIER, lexeme = "append", line = 2),
+                        ),
+                        closingParen = Token(RIGHT_PAREN, lexeme = ")", line = 2),
+                        arguments = listOf(
+                            LiteralExpr(42),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(expected, actual)
+    }
+
 
     @Test
     fun `function statement`() {
