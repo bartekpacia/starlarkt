@@ -157,8 +157,8 @@ public class EvaluatorVisitor(
             }
 
             TokenType.AND -> {
-                if (left.bool.value) StarBool.False
-                else if (right.bool.value) StarBool.False
+                if (!left.bool.value) StarBool.False
+                else if (!right.bool.value) StarBool.False
                 else StarBool.True
             }
 
