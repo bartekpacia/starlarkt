@@ -14,10 +14,10 @@ val evaluator = EvaluatorVisitor(
     onOutput = ::print,
 ).apply {
     globals.set(
-        name = "time", value = BuiltinFunctionOrMethod(
+        name = "time", value = StarBuiltinFunction(
             name = "time",
             implementation = { _, _ ->
-                return@BuiltinFunctionOrMethod StarInt(Clock.System.now().epochSeconds.toInt())
+                return@StarBuiltinFunction StarInt(Clock.System.now().epochSeconds.toInt())
             },
         )
     )

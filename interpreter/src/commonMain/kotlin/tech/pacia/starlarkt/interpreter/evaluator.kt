@@ -53,11 +53,11 @@ public class EvaluatorVisitor(
     init {
         globals.set(
             name = "print",
-            value = BuiltinFunctionOrMethod("print") { interpreter, actualParameters ->
+            value = StarBuiltinFunction("print") { interpreter, fn, args, kwargs ->
                 insidePrintStmt = true
                 // TODO: handle "sep"
                 val sb = StringBuilder()
-                for ((i, valueToPrint) in actualParameters.withIndex()) {
+                for ((i, valueToPrint) in args.contents.withIndex()) {
                     if (i > 0) sb.append(" ")
                     if (valueToPrint is StarStr) {
                         sb.append(valueToPrint.value)
@@ -67,18 +67,18 @@ public class EvaluatorVisitor(
                 }
                 onOutput(sb.toString() + "\n") // Note: newline should probably not be added here
                 insidePrintStmt = false
-                return@BuiltinFunctionOrMethod StarNoneValue
+                return@StarBuiltinFunction StarNoneValue
             },
         )
         globals.set(
             name = "str",
-            value = BuiltinFunctionOrMethod("str") { interpreter, actualParameters ->
+            value = StarBuiltinFunction("str") { interpreter, fn, args, kwargs ->
                 val argCount = 1
-                if (actualParameters.size != argCount) throw RuntimeError(
+                if (args.size != argCount) throw RuntimeError(
                     token = null,
-                    message = "str: got ${actualParameters.size} arguments, want exactly $argCount",
+                    message = "str: got ${args.size} arguments, want exactly $argCount",
                 )
-                return@BuiltinFunctionOrMethod actualParameters.first().str
+                return@StarBuiltinFunction args.contents.first().str
             },
         )
         globals.set(
@@ -89,35 +89,42 @@ public class EvaluatorVisitor(
              *
              * @see <a href="https://docs.python.org/3/library/functions.html#repr">Built-in Functions | repr (Python Documentation)</a>
              */
-            name = "repr", value = BuiltinFunctionOrMethod("repr") { interpreter, actualParameters ->
+            name = "repr",
+            value = StarBuiltinFunction("repr") { interpreter, fn, args, kwargs ->
                 val argCount = 1
-                if (actualParameters.size != argCount) throw RuntimeError(
+                if (args.size != argCount) throw RuntimeError(
                     token = null,
-                    message = "repr: got ${actualParameters.size} arguments, want exactly $argCount",
+                    message = "repr: got ${args.size} arguments, want exactly $argCount",
                 )
-                val arg = actualParameters.first()
-                return@BuiltinFunctionOrMethod arg.str
-            })
+                val arg = args.contents.first()
+                return@StarBuiltinFunction arg.str
+            },
+        )
         globals.set(
-            name = "type", value = BuiltinFunctionOrMethod("type") { interpreter, actualParameters ->
+            name = "type",
+            value = StarBuiltinFunction("type") { interpreter, fn, args, kwargs ->
                 val argCount = 1
-                if (actualParameters.size != argCount) throw RuntimeError(
+                if (args.size != argCount) throw RuntimeError(
                     token = null,
-                    message = "type: got ${actualParameters.size} arguments, want exactly $argCount",
+                    message = "type: got ${args.size} arguments, want exactly $argCount",
                 )
-                return@BuiltinFunctionOrMethod actualParameters.first().type
-            })
-        globals.set("dir", value = BuiltinFunctionOrMethod("dir") { interpreter, actualParameters ->
-            val argCount = 1
-            if (actualParameters.size != argCount) throw RuntimeError(
-                token = null,
-                message = "dir: got ${actualParameters.size} arguments, want exactly $argCount",
-            )
-            val value = actualParameters.first()
-            val attrs = mutableListOf<StarValue>()
-            if (value is StarHasAttributes) attrs.addAll(value.attrNames())
-            return@BuiltinFunctionOrMethod StarList(contents = attrs)
-        })
+                return@StarBuiltinFunction args.contents.first().type
+            },
+        )
+        globals.set(
+            "dir",
+            value = StarBuiltinFunction("dir") { interpreter, fn, args, kwargs ->
+                val argCount = 1
+                if (args.size != argCount) throw RuntimeError(
+                    token = null,
+                    message = "dir: got ${args.size} arguments, want exactly $argCount",
+                )
+                val value = args.contents.first()
+                val attrs = mutableListOf<StarValue>()
+                if (value is StarHasAttributes) attrs.addAll(value.attrNames())
+                return@StarBuiltinFunction StarList(contents = attrs)
+            },
+        )
     }
 
     public fun interpret(file: File) {
@@ -381,8 +388,8 @@ public class EvaluatorVisitor(
             throw RuntimeError(token = expr.closingParen, message = "Can only call functions")
         }
 
-        val args = expr.arguments.map { evaluate(it) }
-        return callee.call(this, args)
+        val args = StarTuple(expr.arguments.map { evaluate(it) })
+        return callee.call(this, args, listOf()) // TODO: support named arguments (kwargs)
     }
 
     override fun visitGroupingExpr(expr: GroupingExpr?): StarValue {
@@ -645,27 +652,27 @@ public class EvaluatorVisitor(
     }
 
     override fun visitDefStmt(stmt: DefStmt) {
-        val function = Function(
+        val function = StarFunction(
             name = stmt.name.lexeme,
-            implementation = { interpreter: EvaluatorVisitor, actualParameters: List<StarValue> ->
+            implementation = { interpreter: EvaluatorVisitor, args: StarTuple, kwargs: List<StarTuple> ->
                 val formalParameters = stmt.params
-                if (formalParameters.size != actualParameters.size) {
+                if (formalParameters.size != args.size) {
                     throw RuntimeError(
                         token = stmt.name,
-                        message = "Function ${stmt.name.lexeme} expects ${formalParameters.size} parameters, got ${actualParameters.size}",
+                        message = "Function ${stmt.name.lexeme} expects ${formalParameters.size} parameters, got ${args.size}",
                     )
                 }
 
                 val newEnvironment = Environment(parent = environment, name = "function ${stmt.name.lexeme}")
                 for ((index, formalParameter) in formalParameters.withIndex()) {
-                    newEnvironment.set(formalParameter.lexeme, actualParameters[index])
+                    newEnvironment.set(formalParameter.lexeme, args[index])
                 }
                 try {
                     interpreter.executeBlock(statements = stmt.body, environment = newEnvironment)
                 } catch (`return`: Return) {
-                    return@Function `return`.value
+                    return@StarFunction `return`.value
                 }
-                return@Function StarNoneValue
+                return@StarFunction StarNoneValue
             },
         )
 
@@ -940,16 +947,16 @@ public value class StarList(
 
     override fun attrNames(): List<StarValue> = methods.map { it.key.toStarStr() }.sortedBy { it.value }
 
-    private val methods: Map<String, BuiltinFunctionOrMethod>
+    private val methods: Map<String, StarBuiltinFunction>
         get() {
             // FIXME: this is extremely inefficient – methods are created on every access
             println("StarList@${hashCode()}: getting methods, creating new ones!")
             return mapOf(
-                "clear" to BuiltinFunctionOrMethod("clear") { _, _ ->
+                "clear" to StarBuiltinFunction("clear") { _, receiver, _, _ ->
                     contents.clear()
                     StarNoneValue
                 },
-                "append" to BuiltinFunctionOrMethod("append") { _, args ->
+                "append" to StarBuiltinFunction("append") { _, receiver, args, _ ->
                     contents.add(args[0])
                     StarNoneValue
                 },
@@ -965,7 +972,7 @@ public value class StarList(
  */
 @JvmInline
 public value class StarTuple(
-    private val contents: List<StarValue>,
+    public val contents: List<StarValue>,
 ) : StarValue {
     override fun toString(): String = "StarTuple:$contents"
     override val str: StarStr
@@ -995,8 +1002,13 @@ public value class StarTuple(
 }
 
 
-internal interface StarCallable {
-    fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue
+public interface StarCallable {
+    public val name: String
+    public fun call(
+        interpreter: EvaluatorVisitor,
+        args: StarTuple,
+        kwargs: List<StarTuple>,
+    ): StarValue
 }
 
 /**
@@ -1004,42 +1016,72 @@ internal interface StarCallable {
  *
  * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#functions">Data types | Functions (Starlark Spec)</a>
  */
-public class Function(
-    private val name: String,
-    private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<StarValue>) -> StarValue,
+public class StarFunction(
+    public override val name: String,
+    private val implementation: (interpreter: EvaluatorVisitor, args: StarTuple, kwargs: List<StarTuple>) -> StarValue,
 ) : StarValue, StarCallable {
     override fun toString(): String = "Function:$name"
     override val str: StarStr = "<function $name>".toStarStr()
     override val type: StarStr = "function".toStarStr()
     override val bool: StarBool = StarBool.True
 
-    override fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue {
-        return implementation(interpreter, actualParameters)
-    }
+    override fun call(
+        interpreter: EvaluatorVisitor,
+        args: StarTuple,
+        kwargs: List<StarTuple>,
+    ): StarValue = implementation(interpreter, args, kwargs)
 }
 
 /**
  * Function or method implemented by the interpreter or host application (i.e., not implemented in Starlark).
  *
+ * Also known as `builtin_function_or_method`.
+ *
  * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#built-in-functions">Data types | Built-in functions (Starlark Spec)</a>
  */
-public class BuiltinFunctionOrMethod(
-    private val name: String,
-    private val implementation: (interpreter: EvaluatorVisitor, actualParameters: List<StarValue>) -> StarValue,
-    // TODO: add a 'receiver: StarValue', for bound methods (e.g. "".startswith)
+public class StarBuiltinFunction(
+    public override val name: String,
+    private val receiver: StarValue? = null,
+    private val implementation: (
+        interpreter: EvaluatorVisitor, fn: StarBuiltinFunction, args: StarTuple, kwargs: List<StarTuple>,
+    ) -> StarValue,
+    /**
+     * A receiver for bound methods, for example `"some_string".startswith`.
+     */
 ) : StarValue, StarCallable {
-    override fun toString(): String = "BuiltinFunctionOrMethod:$name"
+    override fun toString(): String = "StarBuiltinFunction:$name"
     override val str: StarStr = "<built-in function $name>".toStarStr()
     override val type: StarStr = "builtin_function_or_method".toStarStr()
     override val bool: StarBool = StarBool.True
 
     // see: starlark/value.go:793
 
-    // TODO: rename: actualParameters -> args, change type to Tuple 
+    // TODO: Add a Thread, so the method has access to the environment?
+    // TODO: rename: actualParameters -> args, change type to Tuple
     // TODO: introduce kwargs with type List[Tuple]
     // TOOD: hold a reference to the function definition, i.e., 'implementation'
-    override fun call(interpreter: EvaluatorVisitor, actualParameters: List<StarValue>): StarValue {
-        return implementation(interpreter, actualParameters)
+    override fun call(
+        interpreter: EvaluatorVisitor,
+        args: StarTuple,
+        kwargs: List<StarTuple>,
+    ): StarValue {
+        return implementation(interpreter, this, args, kwargs)
+    }
+
+    /**
+     * Returns a new builtin value representing a method closure – a built-in function bound to a receiver value.
+     *
+     * In the example below,
+     * the value of `f` is the `string.index` built-in method bound to the receiver value "abc":
+     *
+     * ```plaintext
+     * f = "abc".index
+     * f("a")
+     * f("b")
+     * ```
+     */
+    private fun bindReceiver(receiver: StarValue): StarBuiltinFunction {
+        return StarBuiltinFunction(name, receiver, implementation)
     }
 }
 
