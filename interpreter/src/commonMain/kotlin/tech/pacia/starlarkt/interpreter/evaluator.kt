@@ -53,7 +53,7 @@ public class EvaluatorVisitor(
     init {
         globals.set(
             name = "print",
-            value = StarBuiltinFunction("print") { interpreter, fn, args, kwargs ->
+            value = StarBuiltinFunction("print", null) { interpreter, fn, args, kwargs ->
                 insidePrintStmt = true
                 // TODO: handle "sep"
                 val sb = StringBuilder()
@@ -65,17 +65,16 @@ public class EvaluatorVisitor(
                         sb.append(valueToPrint.str.value)
                     }
                 }
-                onOutput(sb.toString() + "\n") // Note: newline should probably not be added here
+                onOutput(sb.toString() + "\n") // Note: a newline should probably not be added here
                 insidePrintStmt = false
                 return@StarBuiltinFunction StarNoneValue
             },
         )
         globals.set(
             name = "str",
-            value = StarBuiltinFunction("str") { interpreter, fn, args, kwargs ->
+            value = StarBuiltinFunction("str", null) { interpreter, fn, args, kwargs ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
-                    token = null,
                     message = "str: got ${args.size} arguments, want exactly $argCount",
                 )
                 return@StarBuiltinFunction args.contents.first().str
@@ -90,10 +89,9 @@ public class EvaluatorVisitor(
              * @see <a href="https://docs.python.org/3/library/functions.html#repr">Built-in Functions | repr (Python Documentation)</a>
              */
             name = "repr",
-            value = StarBuiltinFunction("repr") { interpreter, fn, args, kwargs ->
+            value = StarBuiltinFunction("repr", null) { interpreter, fn, args, kwargs ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
-                    token = null,
                     message = "repr: got ${args.size} arguments, want exactly $argCount",
                 )
                 val arg = args.contents.first()
@@ -102,10 +100,9 @@ public class EvaluatorVisitor(
         )
         globals.set(
             name = "type",
-            value = StarBuiltinFunction("type") { interpreter, fn, args, kwargs ->
+            value = StarBuiltinFunction("type", null) { interpreter, fn, args, kwargs ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
-                    token = null,
                     message = "type: got ${args.size} arguments, want exactly $argCount",
                 )
                 return@StarBuiltinFunction args.contents.first().type
@@ -113,10 +110,9 @@ public class EvaluatorVisitor(
         )
         globals.set(
             "dir",
-            value = StarBuiltinFunction("dir") { interpreter, fn, args, kwargs ->
+            value = StarBuiltinFunction("dir", null) { interpreter, fn, args, kwargs ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
-                    token = null,
                     message = "dir: got ${args.size} arguments, want exactly $argCount",
                 )
                 val value = args.contents.first()
@@ -149,7 +145,7 @@ public class EvaluatorVisitor(
      * ([source](https://github.com/google/starlark-go/blob/master/doc/spec.md#arithmetic-operations)).
      */
     override fun visitBinaryExpr(expr: BinaryExpr?): StarValue {
-        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+        if (expr == null) throw RuntimeError(message = "expression must not be null")
 
         val left: StarValue = evaluate(expr.left)
         val right: StarValue = evaluate(expr.right)
@@ -381,7 +377,7 @@ public class EvaluatorVisitor(
     }
 
     override fun visitCallExpr(expr: CallExpr?): StarValue {
-        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+        if (expr == null) throw RuntimeError(message = "expression must not be null")
 
         val callee = evaluate(expr.callee)
         if (callee !is StarCallable) {
@@ -393,23 +389,23 @@ public class EvaluatorVisitor(
     }
 
     override fun visitGroupingExpr(expr: GroupingExpr?): StarValue {
-        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+        if (expr == null) throw RuntimeError(message = "expression must not be null")
         return evaluate(expr.expr)
     }
 
     override fun visitLiteralExpr(expr: LiteralExpr?): StarValue {
-        if (expr == null || expr.value == null) throw RuntimeError(token = null, "expression must not be null")
+        if (expr == null || expr.value == null) throw RuntimeError(message = "expression must not be null")
         val literalValue = expr.value
         return when (literalValue) {
             is String -> StarStr(literalValue)
             is Int -> StarInt(literalValue)
             is Float -> StarFloat(literalValue)
-            else -> throw RuntimeError(token = null, message = "unsupported literal value '$literalValue'")
+            else -> throw RuntimeError(message = "unsupported literal value '$literalValue'")
         }
     }
 
     override fun visitUnaryExpr(expr: UnaryExpr?): StarValue {
-        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+        if (expr == null) throw RuntimeError(message = "expression must not be null")
 
         val right: Any? = evaluate(expr.right)
 
@@ -447,7 +443,7 @@ public class EvaluatorVisitor(
     }
 
     override fun visitVariableExpr(expr: VariableExpr?): StarValue {
-        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+        if (expr == null) throw RuntimeError(message = "expression must not be null")
         if (expr.name.type != TokenType.IDENTIFIER) throw RuntimeError(
             token = expr.name,
             message = "VariableExpr '${expr.name}' must be of type '${TokenType.IDENTIFIER}'",
@@ -462,7 +458,7 @@ public class EvaluatorVisitor(
     }
 
     override fun visitAttributeExpr(expr: AttributeExpr?): StarValue {
-        if (expr == null) throw RuntimeError(token = null, "expression must not be null")
+        if (expr == null) throw RuntimeError(message = "expression must not be null")
 
         val value = evaluate(expr.callee)
         if (value !is StarHasAttributes) throw RuntimeError(
@@ -481,26 +477,23 @@ public class EvaluatorVisitor(
     }
 
     override fun visitListExpr(expr: ListExpr?): StarValue {
-        if (expr == null) throw RuntimeError(token = null, "list expression must not be null")
+        if (expr == null) throw RuntimeError(message = "list expression must not be null")
         return StarList(
             contents = mutableListOf(*expr.elements.map { evaluate(it) }.toTypedArray())
         )
     }
 
     override fun visitTupleExpr(expr: TupleExpr?): StarValue {
-        if (expr == null) throw RuntimeError(token = null, "tuple expression must not be null")
+        if (expr == null) throw RuntimeError(message = "tuple expression must not be null")
         return StarTuple(
             contents = listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
         )
     }
 
     override fun visitSubscriptExpr(expr: SubscriptExpr?): StarValue {
-        if (expr == null) throw RuntimeError(token = null, "subscript expression must not be null")
+        if (expr == null) throw RuntimeError(message = "subscript expression must not be null")
         val starIdx = evaluate(expr.argument)
-        if (starIdx !is StarInt) throw RuntimeError(
-            token = null,
-            message = "subscript expression must be an integer",
-        )
+        if (starIdx !is StarInt) throw RuntimeError(message = "subscript expression must be an integer")
         val idx = starIdx.value
 
         return when (expr.callee) {
@@ -537,10 +530,7 @@ public class EvaluatorVisitor(
                         value[actualIndex]
                     }
 
-                    else -> throw RuntimeError(
-                        token = null,
-                        message = "variable ref doesn't resolve to string, list, or tuple",
-                    )
+                    else -> throw RuntimeError(message = "variable ref doesn't resolve to string, list, or tuple")
                 }
             }
 
@@ -552,21 +542,18 @@ public class EvaluatorVisitor(
             is LiteralExpr -> {
                 val value = evaluate(expr.callee)
                 if (value !is StarStr) throw RuntimeError(
-                    token = null,
                     message = "subscript expression must be a StarStr (found ${value::class.simpleName})",
                 )
                 // val value = expr.callee.value as StarStr
                 val actualIndex = if (idx < 0 && idx >= -value.length) value.length - abs(idx)
                 else if (idx < value.length) idx
                 else throw RuntimeError(
-                    token = null,
                     message = "string index $idx out of range [${-value.length}:${value.length - 1}]",
                 )
                 return value[actualIndex]
             }
 
             else -> throw RuntimeError(
-                token = null,
                 message = "subscript expression must be a variable or list",
             )
         }
@@ -589,7 +576,7 @@ public class EvaluatorVisitor(
     }
 
     private fun evaluate(expr: Expr?): StarValue {
-        if (expr == null) throw RuntimeError(token = null, "expression to evaluate must not be null")
+        if (expr == null) throw RuntimeError(message = "expression to evaluate must not be null")
         return expr.accept(this)
     }
 
@@ -943,26 +930,30 @@ public value class StarList(
         }
     }
 
-    override fun attr(name: String): StarValue? = methods[name]
+    override fun attr(name: String): StarValue {
+        val function = methods[name]
+        if (function == null) throw RuntimeError(message = "attribute '$name' not found in '${this}'")
+        return function.bindReceiver(this)
+    }
 
     override fun attrNames(): List<StarValue> = methods.map { it.key.toStarStr() }.sortedBy { it.value }
 
-    private val methods: Map<String, StarBuiltinFunction>
-        get() {
-            // FIXME: this is extremely inefficient – methods are created on every access
-            println("StarList@${hashCode()}: getting methods, creating new ones!")
-            return mapOf(
-                "clear" to StarBuiltinFunction("clear") { _, receiver, _, _ ->
-                    contents.clear()
-                    StarNoneValue
-                },
-                "append" to StarBuiltinFunction("append") { _, receiver, args, _ ->
-                    contents.add(args[0])
-                    StarNoneValue
-                },
-            )
-        }
+    public companion object {
+        public val methods: Map<String, StarBuiltinFunction<StarList>> = mapOf(
+            "clear" to StarBuiltinFunction("clear") { _, fn, _, _ ->
+                if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
+                fn.receiver.contents.clear()
+                StarNoneValue
+            },
+            "append" to StarBuiltinFunction("append") { _, fn, args, _ ->
+                if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
+                fn.receiver.contents.add(args[0])
+                StarNoneValue
+            },
+        )
+    }
 }
+
 
 /**
  * A tuple is an immutable sequence of values.
@@ -1039,11 +1030,11 @@ public class StarFunction(
  *
  * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#built-in-functions">Data types | Built-in functions (Starlark Spec)</a>
  */
-public class StarBuiltinFunction(
+public class StarBuiltinFunction<T : StarValue>(
     public override val name: String,
-    private val receiver: StarValue? = null,
+    public val receiver: T? = null,
     private val implementation: (
-        interpreter: EvaluatorVisitor, fn: StarBuiltinFunction, args: StarTuple, kwargs: List<StarTuple>,
+        interpreter: EvaluatorVisitor, fn: StarBuiltinFunction<T>, args: StarTuple, kwargs: List<StarTuple>,
     ) -> StarValue,
     /**
      * A receiver for bound methods, for example `"some_string".startswith`.
@@ -1054,12 +1045,6 @@ public class StarBuiltinFunction(
     override val type: StarStr = "builtin_function_or_method".toStarStr()
     override val bool: StarBool = StarBool.True
 
-    // see: starlark/value.go:793
-
-    // TODO: Add a Thread, so the method has access to the environment?
-    // TODO: rename: actualParameters -> args, change type to Tuple
-    // TODO: introduce kwargs with type List[Tuple]
-    // TOOD: hold a reference to the function definition, i.e., 'implementation'
     override fun call(
         interpreter: EvaluatorVisitor,
         args: StarTuple,
@@ -1080,7 +1065,7 @@ public class StarBuiltinFunction(
      * f("b")
      * ```
      */
-    private fun bindReceiver(receiver: StarValue): StarBuiltinFunction {
+    public fun bindReceiver(receiver: T): StarBuiltinFunction<T> {
         return StarBuiltinFunction(name, receiver, implementation)
     }
 }
