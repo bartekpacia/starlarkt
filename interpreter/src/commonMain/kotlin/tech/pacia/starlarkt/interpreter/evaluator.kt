@@ -144,9 +144,7 @@ public class EvaluatorVisitor(
      * Result of arithmetic operations has type `float` unless both operands have type `int`
      * ([source](https://github.com/google/starlark-go/blob/master/doc/spec.md#arithmetic-operations)).
      */
-    override fun visitBinaryExpr(expr: BinaryExpr?): StarValue {
-        if (expr == null) throw RuntimeError(message = "expression must not be null")
-
+    override fun visitBinaryExpr(expr: BinaryExpr): StarValue {
         val left: StarValue = evaluate(expr.left)
         val right: StarValue = evaluate(expr.right)
         return when (expr.operator.type) {
@@ -376,9 +374,7 @@ public class EvaluatorVisitor(
         }
     }
 
-    override fun visitCallExpr(expr: CallExpr?): StarValue {
-        if (expr == null) throw RuntimeError(message = "expression must not be null")
-
+    override fun visitCallExpr(expr: CallExpr): StarValue {
         val callee = evaluate(expr.callee)
         if (callee !is StarCallable) {
             throw RuntimeError(token = expr.closingParen, message = "Can only call functions")
@@ -388,13 +384,11 @@ public class EvaluatorVisitor(
         return callee.call(this, args, listOf()) // TODO: support named arguments (kwargs)
     }
 
-    override fun visitGroupingExpr(expr: GroupingExpr?): StarValue {
-        if (expr == null) throw RuntimeError(message = "expression must not be null")
+    override fun visitGroupingExpr(expr: GroupingExpr): StarValue {
         return evaluate(expr.expr)
     }
 
-    override fun visitLiteralExpr(expr: LiteralExpr?): StarValue {
-        if (expr == null || expr.value == null) throw RuntimeError(message = "expression must not be null")
+    override fun visitLiteralExpr(expr: LiteralExpr): StarValue {
         val literalValue = expr.value
         return when (literalValue) {
             is String -> StarStr(literalValue)
@@ -404,9 +398,7 @@ public class EvaluatorVisitor(
         }
     }
 
-    override fun visitUnaryExpr(expr: UnaryExpr?): StarValue {
-        if (expr == null) throw RuntimeError(message = "expression must not be null")
-
+    override fun visitUnaryExpr(expr: UnaryExpr): StarValue {
         val right = evaluate(expr.right)
         return if (expr.operator.type == TokenType.MINUS) {
             when (right) {
@@ -441,8 +433,7 @@ public class EvaluatorVisitor(
         )
     }
 
-    override fun visitVariableExpr(expr: VariableExpr?): StarValue {
-        if (expr == null) throw RuntimeError(message = "expression must not be null")
+    override fun visitVariableExpr(expr: VariableExpr): StarValue {
         if (expr.name.type != TokenType.IDENTIFIER) throw RuntimeError(
             token = expr.name,
             message = "VariableExpr '${expr.name}' must be of type '${TokenType.IDENTIFIER}'",
@@ -456,9 +447,7 @@ public class EvaluatorVisitor(
         }
     }
 
-    override fun visitAttributeExpr(expr: AttributeExpr?): StarValue {
-        if (expr == null) throw RuntimeError(message = "expression must not be null")
-
+    override fun visitAttributeExpr(expr: AttributeExpr): StarValue {
         val value = evaluate(expr.callee)
         if (value !is StarHasAttributes) throw RuntimeError(
             token = expr.name,
@@ -475,22 +464,19 @@ public class EvaluatorVisitor(
         return attr
     }
 
-    override fun visitListExpr(expr: ListExpr?): StarValue {
-        if (expr == null) throw RuntimeError(message = "list expression must not be null")
+    override fun visitListExpr(expr: ListExpr): StarValue {
         return StarList(
             contents = mutableListOf(*expr.elements.map { evaluate(it) }.toTypedArray())
         )
     }
 
-    override fun visitTupleExpr(expr: TupleExpr?): StarValue {
-        if (expr == null) throw RuntimeError(message = "tuple expression must not be null")
+    override fun visitTupleExpr(expr: TupleExpr): StarValue {
         return StarTuple(
-            contents = listOf(*expr.elements.map { evaluate(it) }.toTypedArray())
+            contents = listOf(*expr.elements.map { evaluate(it) }.toTypedArray()),
         )
     }
 
-    override fun visitSubscriptExpr(expr: SubscriptExpr?): StarValue {
-        if (expr == null) throw RuntimeError(message = "subscript expression must not be null")
+    override fun visitSubscriptExpr(expr: SubscriptExpr): StarValue {
         val starIdx = evaluate(expr.argument)
         if (starIdx !is StarInt) throw RuntimeError(message = "subscript expression must be an integer")
         val idx = starIdx.value

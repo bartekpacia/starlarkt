@@ -7,16 +7,16 @@ public data class File(
 //region Expressions
 
 public interface ExprVisitor<R> {
-    public fun visitBinaryExpr(expr: BinaryExpr?): R
-    public fun visitCallExpr(expr: CallExpr?): R
-    public fun visitGroupingExpr(expr: GroupingExpr?): R
-    public fun visitLiteralExpr(expr: LiteralExpr?): R
-    public fun visitUnaryExpr(expr: UnaryExpr?): R
-    public fun visitVariableExpr(expr: VariableExpr?): R
-    public fun visitAttributeExpr(expr: AttributeExpr?): R
-    public fun visitListExpr(expr: ListExpr?): R
-    public fun visitTupleExpr(expr: TupleExpr?): R
-    public fun visitSubscriptExpr(expr: SubscriptExpr?): R
+    public fun visitBinaryExpr(expr: BinaryExpr): R
+    public fun visitCallExpr(expr: CallExpr): R
+    public fun visitGroupingExpr(expr: GroupingExpr): R
+    public fun visitLiteralExpr(expr: LiteralExpr): R
+    public fun visitUnaryExpr(expr: UnaryExpr): R
+    public fun visitVariableExpr(expr: VariableExpr): R
+    public fun visitAttributeExpr(expr: AttributeExpr): R
+    public fun visitListExpr(expr: ListExpr): R
+    public fun visitTupleExpr(expr: TupleExpr): R
+    public fun visitSubscriptExpr(expr: SubscriptExpr): R
 }
 
 public abstract class Expr {
