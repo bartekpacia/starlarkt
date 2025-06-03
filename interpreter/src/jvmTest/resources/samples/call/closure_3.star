@@ -10,6 +10,6 @@ counter = make_counter()
 counter()
 counter()
 
-# 1
-# 2
+# runtime-error: Error: local variable i referenced before assignment
+# 
 # 
