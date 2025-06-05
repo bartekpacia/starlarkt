@@ -1,5 +1,5 @@
 [versions]
-kotlin = "2.2.20-dev-4833" # a dev build of Kotlin where the fix for KT-76457 is available
+kotlin = "2.2.0-RC"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
