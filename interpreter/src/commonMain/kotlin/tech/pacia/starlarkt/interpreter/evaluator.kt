@@ -53,7 +53,7 @@ public class EvaluatorVisitor(
     init {
         globals.set(
             name = "print",
-            value = StarBuiltinFunction("print", null) { interpreter, fn, args, kwargs ->
+            value = StarBuiltinFunction("print", null) { _, _, args, _ ->
                 insidePrintStmt = true
                 // TODO: handle "sep"
                 val sb = StringBuilder()
@@ -72,7 +72,7 @@ public class EvaluatorVisitor(
         )
         globals.set(
             name = "str",
-            value = StarBuiltinFunction("str", null) { interpreter, fn, args, kwargs ->
+            value = StarBuiltinFunction("str", null) { _, _, args, _ ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
                     message = "str: got ${args.size} arguments, want exactly $argCount",
@@ -89,7 +89,7 @@ public class EvaluatorVisitor(
              * @see <a href="https://docs.python.org/3/library/functions.html#repr">Built-in Functions | repr (Python Documentation)</a>
              */
             name = "repr",
-            value = StarBuiltinFunction("repr", null) { interpreter, fn, args, kwargs ->
+            value = StarBuiltinFunction("repr", null) { _, _, args, _ ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
                     message = "repr: got ${args.size} arguments, want exactly $argCount",
@@ -100,7 +100,7 @@ public class EvaluatorVisitor(
         )
         globals.set(
             name = "type",
-            value = StarBuiltinFunction("type", null) { interpreter, fn, args, kwargs ->
+            value = StarBuiltinFunction("type", null) { _, _, args, _ ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
                     message = "type: got ${args.size} arguments, want exactly $argCount",
@@ -110,7 +110,7 @@ public class EvaluatorVisitor(
         )
         globals.set(
             "dir",
-            value = StarBuiltinFunction("dir", null) { interpreter, fn, args, kwargs ->
+            value = StarBuiltinFunction("dir", null) { _, _, args, _ ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
                     message = "dir: got ${args.size} arguments, want exactly $argCount",
@@ -161,14 +161,16 @@ public class EvaluatorVisitor(
             }
 
             TokenType.MINUS -> {
-                if (left is StarInt && right is StarInt) StarInt(left.value - right.value)
-                else if (left is StarFloat && right is StarFloat) StarFloat(left.value - right.value)
-                else if (left is StarInt && right is StarFloat) StarFloat(left.value - right.value)
-                else if (left is StarFloat && right is StarInt) StarFloat(left.value - right.value)
-                else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '-' (minus)",
-                )
+                when (left) {
+                    is StarInt if right is StarInt -> StarInt(left.value - right.value)
+                    is StarFloat if right is StarFloat -> StarFloat(left.value - right.value)
+                    is StarInt if right is StarFloat -> StarFloat(left.value - right.value)
+                    is StarFloat if right is StarInt -> StarFloat(left.value - right.value)
+                    else -> throw RuntimeError(
+                        token = expr.operator,
+                        message = "operands '$left' and '$right' aren't supported by operator '-' (minus)",
+                    )
+                }
             }
 
             TokenType.SLASH -> {
@@ -182,87 +184,103 @@ public class EvaluatorVisitor(
                     return StarFloat(left / right)
                 }
 
-                if (left is StarInt && right is StarInt) fpDivision(left.value.toFloat(), right.value.toFloat())
-                else if (left is StarInt && right is StarFloat) fpDivision(left.value.toFloat(), right.value)
-                else if (left is StarFloat && right is StarInt) fpDivision(left.value, right.value.toFloat())
-                else if (left is StarFloat && right is StarFloat) fpDivision(left.value, right.value)
-                else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '/' (slash/divide)",
-                )
+                when (left) {
+                    is StarInt if right is StarInt -> fpDivision(left.value.toFloat(), right.value.toFloat())
+                    is StarInt if right is StarFloat -> fpDivision(left.value.toFloat(), right.value)
+                    is StarFloat if right is StarInt -> fpDivision(left.value, right.value.toFloat())
+                    is StarFloat if right is StarFloat -> fpDivision(left.value, right.value)
+                    else -> throw RuntimeError(
+                        token = expr.operator,
+                        message = "operands '$left' and '$right' aren't supported by operator '/' (slash/divide)",
+                    )
+                }
             }
 
             TokenType.STAR -> {
-                if (left is StarStr && right is StarInt) StarStr(left.value.repeat(right.value))
-                else if (left is StarInt && right is StarInt) left * right
-                else if (left is StarFloat && right is StarFloat) left * right
-                else if (left is StarInt && right is StarFloat) left * right
-                else if (left is StarFloat && right is StarInt) left * right
-                else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '*' (star/multiply)",
-                )
+                when (left) {
+                    is StarStr if right is StarInt -> StarStr(left.value.repeat(right.value))
+                    is StarInt if right is StarInt -> left * right
+                    is StarFloat if right is StarFloat -> left * right
+                    is StarInt if right is StarFloat -> left * right
+                    is StarFloat if right is StarInt -> left * right
+                    else -> throw RuntimeError(
+                        token = expr.operator,
+                        message = "operands '$left' and '$right' aren't supported by operator '*' (star/multiply)",
+                    )
+                }
             }
 
             TokenType.PLUS -> {
-                if (left is StarStr && right is StarStr) left + right
-                else if (left is StarInt && right is StarInt) left + right
-                else if (left is StarFloat && right is StarFloat) left + right
-                else if (left is StarInt && right is StarFloat) left + right
-                else if (left is StarFloat && right is StarInt) left + right
-                else if (left is StarList && right is StarList) {
-                    val newContents = mutableListOf<StarValue>()
-                    newContents.addAll(left.contents)
-                    newContents.addAll(right.contents)
-                    StarList(newContents)
-                } else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' (${(left::class.simpleName)}) and '$right' (${(right::class.simpleName)}) aren't supported by operator '+' (plus)",
-                )
+                when (left) {
+                    is StarStr if right is StarStr -> left + right
+                    is StarInt if right is StarInt -> left + right
+                    is StarFloat if right is StarFloat -> left + right
+                    is StarInt if right is StarFloat -> left + right
+                    is StarFloat if right is StarInt -> left + right
+                    is StarList if right is StarList -> {
+                        val newContents = mutableListOf<StarValue>()
+                        newContents.addAll(left.contents)
+                        newContents.addAll(right.contents)
+                        StarList(newContents)
+                    }
+
+                    else -> throw RuntimeError(
+                        token = expr.operator,
+                        message = "operands '$left' (${(left::class.simpleName)}) and '$right' (${(right::class.simpleName)}) aren't supported by operator '+' (plus)",
+                    )
+                }
             }
 
             TokenType.GREATER -> {
-                if (left is StarInt && right is StarInt) (left.value > right.value).toStarBool()
-                else if (left is StarFloat && right is StarFloat) (left.value > right.value).toStarBool()
-                else if (left is StarInt && right is StarFloat) (left.value > right.value).toStarBool()
-                else if (left is StarFloat && right is StarInt) (left.value > right.value).toStarBool()
-                else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '>' (greater)",
-                )
+                when (left) {
+                    is StarInt if right is StarInt -> (left.value > right.value).toStarBool()
+                    is StarFloat if right is StarFloat -> (left.value > right.value).toStarBool()
+                    is StarInt if right is StarFloat -> (left.value > right.value).toStarBool()
+                    is StarFloat if right is StarInt -> (left.value > right.value).toStarBool()
+                    else -> throw RuntimeError(
+                        token = expr.operator,
+                        message = "operands '$left' and '$right' aren't supported by operator '>' (greater)",
+                    )
+                }
             }
 
             TokenType.GREATER_EQUAL -> {
-                if (left is StarInt && right is StarInt) (left.value >= right.value).toStarBool()
-                else if (left is StarFloat && right is StarFloat) (left.value >= right.value).toStarBool()
-                else if (left is StarInt && right is StarFloat) (left.value >= right.value).toStarBool()
-                else if (left is StarFloat && right is StarInt) (left.value >= right.value).toStarBool()
-                else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '>=' (greater-equal)",
-                )
+                when (left) {
+                    is StarInt if right is StarInt -> (left.value >= right.value).toStarBool()
+                    is StarFloat if right is StarFloat -> (left.value >= right.value).toStarBool()
+                    is StarInt if right is StarFloat -> (left.value >= right.value).toStarBool()
+                    is StarFloat if right is StarInt -> (left.value >= right.value).toStarBool()
+                    else -> throw RuntimeError(
+                        token = expr.operator,
+                        message = "operands '$left' and '$right' aren't supported by operator '>=' (greater-equal)",
+                    )
+                }
             }
 
             TokenType.LESS -> {
-                if (left is StarInt && right is StarInt) (left.value < right.value).toStarBool()
-                else if (left is StarFloat && right is StarFloat) (left.value < right.value).toStarBool()
-                else if (left is StarInt && right is StarFloat) (left.value < right.value).toStarBool()
-                else if (left is StarFloat && right is StarInt) (left.value < right.value).toStarBool()
-                else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '${left.str.value}' and '${right.str.value}' aren't supported by operator '<' (less)",
-                )
+                when (left) {
+                    is StarInt if right is StarInt -> (left.value < right.value).toStarBool()
+                    is StarFloat if right is StarFloat -> (left.value < right.value).toStarBool()
+                    is StarInt if right is StarFloat -> (left.value < right.value).toStarBool()
+                    is StarFloat if right is StarInt -> (left.value < right.value).toStarBool()
+                    else -> throw RuntimeError(
+                        token = expr.operator,
+                        message = "operands '${left.str.value}' and '${right.str.value}' aren't supported by operator '<' (less)",
+                    )
+                }
             }
 
             TokenType.LESS_EQUAL -> {
-                if (left is StarInt && right is StarInt) (left.value <= right.value).toStarBool()
-                else if (left is StarFloat && right is StarFloat) (left.value <= right.value).toStarBool()
-                else if (left is StarInt && right is StarFloat) (left.value <= right.value).toStarBool()
-                else if (left is StarFloat && right is StarInt) (left.value <= right.value).toStarBool()
-                else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '<=' (less-equal)",
-                )
+                when (left) {
+                    is StarInt if right is StarInt -> (left.value <= right.value).toStarBool()
+                    is StarFloat if right is StarFloat -> (left.value <= right.value).toStarBool()
+                    is StarInt if right is StarFloat -> (left.value <= right.value).toStarBool()
+                    is StarFloat if right is StarInt -> (left.value <= right.value).toStarBool()
+                    else -> throw RuntimeError(
+                        token = expr.operator,
+                        message = "operands '$left' and '$right' aren't supported by operator '<=' (less-equal)",
+                    )
+                }
             }
 
             TokenType.PERCENT -> {
@@ -274,23 +292,28 @@ public class EvaluatorVisitor(
                     return StarFloat(left % right)
                 }
 
-                if (left is StarInt && right is StarInt) {
-                    if (right.value == 0) throw RuntimeError(
-                        token = expr.operator,
-                        message = "Integer modulo by zero",
+                when (left) {
+                    is StarInt if right is StarInt -> {
+                        if (right.value == 0) throw RuntimeError(
+                            token = expr.operator,
+                            message = "Integer modulo by zero",
+                        )
+                        left % right
+                    }
+
+                    is StarInt if right is StarFloat -> floatingPointModulo(left.value.toFloat(), right.value)
+                    is StarFloat if right is StarInt -> floatingPointModulo(left.value, right.value.toFloat())
+                    is StarFloat if right is StarFloat -> floatingPointModulo(left.value, right.value)
+                    is StarStr if right is StarStr -> StarStr(
+                        // TODO: implement proper String.format()
+                        left.value.replaceFirst(oldValue = "%s", newValue = right.value),
                     )
-                    left % right
-                } else if (left is StarInt && right is StarFloat) floatingPointModulo(left.value.toFloat(), right.value)
-                else if (left is StarFloat && right is StarInt) floatingPointModulo(left.value, right.value.toFloat())
-                else if (left is StarFloat && right is StarFloat) floatingPointModulo(left.value, right.value)
-                else if (left is StarStr && right is StarStr) StarStr(
-                    // TODO: implement proper String.format()
-                    left.value.replaceFirst(oldValue = "%s", newValue = right.value),
-                )
-                else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '%' (modulo)",
-                )
+
+                    else -> throw RuntimeError(
+                        token = expr.operator,
+                        message = "operands '$left' and '$right' aren't supported by operator '%' (modulo)",
+                    )
+                }
             }
 
             TokenType.LESS_LESS -> {
@@ -318,19 +341,23 @@ public class EvaluatorVisitor(
                     return StarFloat(floor(left / right))
                 }
 
-                if (left is StarInt && right is StarInt) {
-                    if (right.value == 0) throw RuntimeError(
+                when (left) {
+                    is StarInt if right is StarInt -> {
+                        if (right.value == 0) throw RuntimeError(
+                            token = expr.operator,
+                            message = "Floored division by zero",
+                        )
+                        StarInt(left.value.floorDiv(right.value))
+                    }
+
+                    is StarFloat if right is StarInt -> floorDivision(left.value, right.value.toFloat())
+                    is StarInt if right is StarFloat -> floorDivision(left.value.toFloat(), right.value)
+                    is StarFloat if right is StarFloat -> floorDivision(left.value, right.value)
+                    else -> throw RuntimeError(
                         token = expr.operator,
-                        message = "Floored division by zero",
+                        message = "operands '$left' and '$right' aren't supported by operator '//' (floor-div)",
                     )
-                    StarInt(left.value.floorDiv(right.value))
-                } else if (left is StarFloat && right is StarInt) floorDivision(left.value, right.value.toFloat())
-                else if (left is StarInt && right is StarFloat) floorDivision(left.value.toFloat(), right.value)
-                else if (left is StarFloat && right is StarFloat) floorDivision(left.value, right.value)
-                else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '//' (floor-div)",
-                )
+                }
             }
 
             TokenType.NOT_EQUAL -> {
@@ -389,8 +416,7 @@ public class EvaluatorVisitor(
     }
 
     override fun visitLiteralExpr(expr: LiteralExpr): StarValue {
-        val literalValue = expr.value
-        return when (literalValue) {
+        return when (val literalValue = expr.value) {
             is String -> StarStr(literalValue)
             is Int -> StarInt(literalValue)
             is Float -> StarFloat(literalValue)
@@ -453,13 +479,10 @@ public class EvaluatorVisitor(
             token = expr.name,
             message = "value ${value.str.value} of type ${value.type.value} doesn't support having attributes",
         )
-        val attr = value.attr(expr.name.lexeme)
-        if (attr == null) {
-            throw RuntimeError(
-                token = expr.name,
-                message = "Attribute '${expr.name.lexeme}' doesn't exist on type '${value.type.value}'",
-            )
-        }
+        val attr = value.attr(expr.name.lexeme) ?: throw RuntimeError(
+            token = expr.name,
+            message = "Attribute '${expr.name.lexeme}' doesn't exist on type '${value.type.value}'",
+        )
 
         return attr
     }
@@ -483,8 +506,7 @@ public class EvaluatorVisitor(
 
         return when (expr.callee) {
             is VariableExpr -> {
-                val value = environment.get(expr.callee.name)
-                return when (value) {
+                return when (val value = environment.get(expr.callee.name)) {
                     is StarStr -> {
                         val actualIndex = if (idx < 0 && idx >= -value.length) value.length - abs(idx)
                         else if (idx < value.length) idx
@@ -626,7 +648,7 @@ public class EvaluatorVisitor(
     override fun visitDefStmt(stmt: DefStmt) {
         val function = StarFunction(
             name = stmt.name.lexeme,
-            implementation = { interpreter: EvaluatorVisitor, args: StarTuple, kwargs: List<StarTuple> ->
+            implementation = { interpreter: EvaluatorVisitor, args: StarTuple, _: List<StarTuple> ->
                 val formalParameters = stmt.params
                 if (formalParameters.size != args.size) {
                     throw RuntimeError(
@@ -903,8 +925,7 @@ public value class StarList(
     }
 
     override fun attr(name: String): StarValue {
-        val function = methods[name]
-        if (function == null) throw RuntimeError(message = "attribute '$name' not found in '${this}'")
+        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}'")
         return function.bindReceiver(this)
     }
 

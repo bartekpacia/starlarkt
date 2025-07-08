@@ -148,6 +148,7 @@ public class Scanner(
         // Recognize lexemes
         val c = advance()
 
+        @Suppress("CascadeIf")
         if (c == ' ') {
             if (leadingSpaces == -1 || implicitLineJoining) return // Ignore spaces....
             leadingSpaces++ // ...unless we are consuming a new indented line
