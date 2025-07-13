@@ -20,7 +20,7 @@ abstract class BaseIntegrationTest {
         var expectedSyntaxError = ""
         var expectedRuntimeError = ""
         val expectedOutput =
-            content.split('\n').filter { line -> line.startsWith('#') }.map { line -> line.removePrefix("# ") }
+            content.split('\n').filter { line -> line.startsWith("# ") }.map { line -> line.removePrefix("# ") }
                 .onEach { line ->
                     if (line.startsWith("lexical-error")) {
                         expectedLexicalError += line.substringAfter(": ")
