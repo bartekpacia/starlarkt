@@ -87,6 +87,7 @@ public data class UnaryExpr(
 // TODO: Rename to VariableRefExpr, or IdentifierRefExpr?
 public data class VariableExpr(
     public var name: Token,
+    // internal val binding: Binding? = null, // set by resolver
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitVariableExpr(this)

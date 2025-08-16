@@ -1,6 +1,25 @@
 package tech.pacia.starlarkt.interpreter
 
 /**
+ * Represents a lexical environment. Blocks nest.
+ */
+internal class Block(
+    val parent: Block? = null, // null for file block
+    val children: MutableList<Block> = mutableListOf(),
+    val uses: MutableList<Use> = mutableListOf(),
+)
+
+internal class Binding(
+
+)
+
+/**
+ * Records an identifier and the environment in which it appears.
+ */
+internal class Use(val name: String, val block: Block) {}
+
+
+/**
  * A static analysis / resolver pass.
  *
  * ### Lexical blocks
@@ -11,6 +30,16 @@ package tech.pacia.starlarkt.interpreter
  * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#name-binding-and-variables">Name binding and variables (Starlark Spec)</a>
  */
 public class ResolverVisitor : ExprVisitor<Unit>, StmtVisitor<Unit> {
+    /**
+     * The current local environment: a linked list of blocks, innermost first. The tail of the list is the file block.
+     */
+    private val env: Block
+    private val file: Block // file block (contains load bindings)
+
+    public constructor() {
+        this.file = Block()
+        this.env = this.file
+    }
 
     //region Expressions
 
