@@ -127,6 +127,7 @@ public interface StmtVisitor<R> {
     public fun visitAssignStmt(stmt: AssignStmt): R
     public fun visitDefStmt(stmt: DefStmt): R
     public fun visitWhileStmt(stmt: WhileStmt): R
+    public fun visitForStmt(stmt: ForStmt): R
     public fun visitIfStmt(stmt: IfStmt): R
     public fun visitReturnStmt(stmt: ReturnStmt): R
     public fun visitBreakStmt(stmt: BreakStmt): R
@@ -159,6 +160,17 @@ public data class WhileStmt(
         return visitor.visitWhileStmt(this)
     }
 }
+
+public data class ForStmt(
+    public var iterator: Token,
+    public val iterable: Expr,
+    public val body: List<Stmt>,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitForStmt(this)
+    }
+}
+
 
 public data class IfStmt(
     public val condition: Expr,
