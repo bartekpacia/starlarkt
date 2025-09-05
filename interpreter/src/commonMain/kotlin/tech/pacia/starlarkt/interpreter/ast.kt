@@ -149,6 +149,15 @@ public data class DefStmt(
     }
 }
 
+public data class WhileStmt(
+    public val condition: Expr,
+    public val body: List<Stmt>,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitWhileStmt(this)
+    }
+}
+
 public data class IfStmt(
     public val condition: Expr,
     public val thenBranch: List<Stmt>,

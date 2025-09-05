@@ -534,15 +534,6 @@ public class Parser(
     //endregion
 }
 
-public data class WhileStmt(
-    public val condition: Expr,
-    public val body: List<Stmt>,
-) : Stmt() {
-    override fun <R> accept(visitor: StmtVisitor<R>): R {
-        return visitor.visitWhileStmt(this)
-    }
-}
-
 /**
  * A sentinel class used to unwind the parser in case it encounters invalid syntax.
  */
