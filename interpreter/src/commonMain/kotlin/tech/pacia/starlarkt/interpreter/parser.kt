@@ -188,8 +188,8 @@ public class Parser(
         if (match(TokenType.PASS)) return PassStmt(previous())
         // TODO: Implement LOAD
 
-        val expr =
-            expression() // TODO[shorthands]: Handle PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
+        // TODO: Implement shorthands: PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
+        val expr = expression()
         if (match(TokenType.EQUAL)) {
             val op = previous()
             val value = expression()
