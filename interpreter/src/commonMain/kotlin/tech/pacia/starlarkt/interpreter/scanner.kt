@@ -17,11 +17,7 @@ import tech.pacia.starlarkt.interpreter.TokenType.*
  */
 public enum class TokenType {
     // Single-character tokens
-    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET,
-    RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH,
-    STAR, PERCENT,
-    AMP, PIPE, CARET, TILDE,
-    SEMI, COLON, NL,
+    LEFT_PAREN, RIGHT_PAREN, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, DOT, MINUS, PLUS, SLASH, STAR, PERCENT, AMP, PIPE, CARET, TILDE, SEMI, COLON, NL,
 
     // Multi-character tokens
     EQUAL, NOT_EQUAL, EQUAL_EQUAL, GREATER, GREATER_GREATER, GREATER_EQUAL, LESS, LESS_LESS, LESS_EQUAL, SLASH_SLASH, PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL, SLASH_SLASH_EQUAL,
@@ -122,7 +118,7 @@ public class Scanner(
      */
     private var leadingSpaces = 0
 
-    private fun reportError(message: String, line: Int) {
+    private fun reportError(message: String) {
         onError("Lexical error at line $line: $message")
     }
 
@@ -148,8 +144,7 @@ public class Scanner(
         // Recognize lexemes
         val c = advance()
 
-        @Suppress("CascadeIf")
-        if (c == ' ') {
+        @Suppress("CascadeIf") if (c == ' ') {
             if (leadingSpaces == -1 || implicitLineJoining) return // Ignore spaces....
             leadingSpaces++ // ...unless we are consuming a new indented line
             return
@@ -175,10 +170,7 @@ public class Scanner(
             } else if (leadingSpaces < prevIndent) {
                 // Assert that one of the indents on the stack matches the current outdent we've just encountered
                 if (dents.none { it == leadingSpaces }) {
-                    reportError(
-                        message = "Unexpected outdent of size $leadingSpaces (does not match any previous indents)",
-                        line = line,
-                    )
+                    reportError("Unexpected outdent of size $leadingSpaces (does not match any previous indents)")
                     return
                 }
 
@@ -229,7 +221,7 @@ public class Scanner(
         else if (c == '!') {
             // In Starlark, the '!' doesn't negate. It's only used for inequality comparison.
             if (match('=')) addToken(NOT_EQUAL)
-            else reportError("Unexpected character '$c' (expected '='", line)
+            else reportError("Unexpected character '$c' (expected '='")
         } else if (c == '=') {
             if (match('=')) addToken(EQUAL_EQUAL)
             else addToken(EQUAL)
@@ -253,7 +245,7 @@ public class Scanner(
             } else if (c.isAlpha()) {
                 identifier()
             } else {
-                reportError("Unexpected character '$c'", line)
+                reportError("Unexpected character '$c'")
             }
         }
 
@@ -297,7 +289,7 @@ public class Scanner(
             val char = advance()
             if (char == startingQuote) break
             if (char == '\n') {
-                reportError("Unexpected newline in string literal", line)
+                reportError("Unexpected newline in string literal")
                 endsWithQuote = false
                 break
             }
@@ -336,10 +328,7 @@ public class Scanner(
         while (peek().isAlphaNumeric()) advance()
 
         val text = src.substring(start, current)
-        if (text in restrictedKeywords) reportError(
-            line = line,
-            message = "Restricted keyword '$text' cannot be used as an identifier",
-        )
+        if (text in restrictedKeywords) reportError("Restricted keyword '$text' cannot be used as an identifier")
 
         val tokenType = keywords[text] ?: IDENTIFIER // If not a keyword, then it's an identifier
         addToken(tokenType)
