@@ -46,7 +46,7 @@ public class Parser(
     private fun statement(): List<Stmt> {
         if (match(TokenType.DEF)) return listOf(defStmt())
         if (match(TokenType.IF)) return listOf(ifStmt())
-        // TODO: Implement FOR
+        if (match(TokenType.FOR)) return listOf(forStmt())
         if (match(TokenType.WHILE)) return listOf(whileStmt())
 
         return simpleStmt()
@@ -111,6 +111,20 @@ public class Parser(
             thenBranch = thenBody,
             elifBranches = elifBranches,
             elseBranch = elseBody,
+        )
+    }
+
+    private fun forStmt(): Stmt {
+        val name = consume(TokenType.IDENTIFIER, "Expected variable name after 'for' statement")
+        consume(TokenType.IN, "Expected 'in' after variable name")
+        val iterable = expression()
+        consume(TokenType.COLON, "Expected ':' after 'in' expression")
+        val body = suite()
+
+        return ForStmt(
+            iterator = name,
+            iterable = iterable,
+            body = body,
         )
     }
 

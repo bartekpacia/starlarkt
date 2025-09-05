@@ -121,6 +121,42 @@ public class EvaluatorVisitor(
                 return@StarBuiltinFunction StarList(contents = attrs)
             },
         )
+        globals.set(
+            "range",
+            value = StarBuiltinFunction("range", null) { _, _, args, _ ->
+                val minArgCount = 1
+                val maxArgCount = 3
+
+                when (args.size) {
+                    minArgCount -> {
+                        return@StarBuiltinFunction StarRange(end = extractArg<StarInt>(args, 0).value)
+                    }
+
+                    2 -> {
+                        return@StarBuiltinFunction StarRange(
+                            start = extractArg<StarInt>(args, 0).value,
+                            end = extractArg<StarInt>(args, 1).value,
+                        )
+                    }
+
+                    maxArgCount -> {
+                        return@StarBuiltinFunction StarRange(
+                            start = extractArg<StarInt>(args, 0).value,
+                            end = extractArg<StarInt>(args, 1).value,
+                            step = extractArg<StarInt>(args, 2).value,
+                        )
+                    }
+
+                    else -> {
+                        val quantifier = if (args.size < minArgCount) "least" else "most"
+                        val argCount = if (args.size < minArgCount) minArgCount else maxArgCount
+                        throw RuntimeError(
+                            message = "range: got ${args.size} arguments, want at $quantifier: $argCount",
+                        )
+                    }
+                }
+            },
+        )
     }
 
     public fun interpret(file: File) {
@@ -700,10 +736,34 @@ public class EvaluatorVisitor(
         }
     }
 
+    override fun visitForStmt(stmt: ForStmt) {
+        val iterable = evaluate(stmt.iterable) // evaluates to e.g. StarRange
+        if (iterable !is StarIterable) {
+            throw RuntimeError(message = "Type error: expected iterable, got ${iterable.type}")
+        }
+        val iterator = iterable.iterator()
+        while (iterator.hasNext()) {
+            val item = iterator.next()
+            environment.set(stmt.iterator.lexeme, item.toStarInt())
+
+            try {
+                for (stmt in stmt.body) {
+                    execute(stmt)
+                }
+            } catch (_: Break) {
+                break
+            } catch (_: Continue) {
+                continue
+            }
+        }
+    }
+
     override fun visitWhileStmt(stmt: WhileStmt) {
         while (evaluate(stmt.condition).bool.value) {
             try {
-                executeBlock(stmt.body, environment)
+                for (stmt in stmt.body) {
+                    execute(stmt)
+                }
             } catch (_: Break) {
                 break
             } catch (_: Continue) {
@@ -908,6 +968,27 @@ public value class StarStr(
 
 private fun String.toStarStr(): StarStr = StarStr(this)
 
+private fun Int.toStarInt(): StarInt = StarInt(this)
+
+internal inline fun <reified T : StarValue> starTypeName(): String = when (T::class) {
+    StarInt::class -> "int"
+    StarFloat::class -> "float"
+    StarStr::class -> "str"
+    StarBool::class -> "bool"
+    StarTuple::class -> "tuple"
+    StarList::class -> "list"
+    StarFunction::class -> "function"
+    StarBuiltinFunction::class -> "builtin_function_or_method"
+    StarRange::class -> "range"
+    else -> "unknown" // See KT-80751
+}
+
+internal inline fun <reified T : StarValue> extractArg(args: StarTuple, index: Int): T {
+    return args.contents[index] as? T ?: throw RuntimeError(
+        message = "range: for parameter $index: got ${args.contents[index].type}, want ${starTypeName<T>()}",
+    )
+}
+
 /**
  * A list is a mutable sequence of values.
  *
@@ -1013,6 +1094,10 @@ public interface StarCallable {
     ): StarValue
 }
 
+public interface StarIterable {
+    public fun iterator(): Iterator<Int>
+}
+
 /**
  * Function implemented in Starlark.
  *
@@ -1078,6 +1163,30 @@ public class StarBuiltinFunction<T : StarValue>(
      */
     public fun bindReceiver(receiver: T): StarBuiltinFunction<T> {
         return StarBuiltinFunction(name, receiver, implementation)
+    }
+}
+
+/**
+ * A special object returned by the built-in `range` function.
+ */
+internal class StarRange(
+    private val end: Int,
+    private val start: Int = 0,
+    private val step: Int = 1,
+) : StarValue, StarIterable {
+    override fun toString(): String = "StarRange:${buildRange()}"
+    override val str: StarStr = "range${buildRange()}".toStarStr()
+    override val type: StarStr = "range".toStarStr()
+    override val bool: StarBool = StarBool.True
+
+    override fun iterator(): Iterator<Int> {
+        return (start..<end step step).iterator()
+    }
+
+    private fun buildRange(): String {
+        return if (start != 0 && step != 1) "($start, $end, $step)"
+        else if (start != 0) "($start, $end)"
+        else "($end)"
     }
 }
 
