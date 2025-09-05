@@ -169,7 +169,8 @@ public class Parser(
 
     private fun smallStmt(): Stmt {
         if (match(TokenType.RETURN)) return returnStmt()
-        // TODO: Implement BREAK and CONTINUE
+        if (match(TokenType.BREAK)) return BreakStmt(previous())
+        if (match(TokenType.CONTINUE)) return ContinueStmt(previous())
         if (match(TokenType.PASS)) return PassStmt(previous())
         // TODO: Implement LOAD
 

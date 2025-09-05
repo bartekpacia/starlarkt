@@ -129,6 +129,8 @@ public interface StmtVisitor<R> {
     public fun visitWhileStmt(stmt: WhileStmt): R
     public fun visitIfStmt(stmt: IfStmt): R
     public fun visitReturnStmt(stmt: ReturnStmt): R
+    public fun visitBreakStmt(stmt: BreakStmt): R
+    public fun visitContinueStmt(stmt: ContinueStmt): R
     public fun visitPassStmt(stmt: PassStmt): R
 }
 
@@ -194,6 +196,22 @@ public data class ReturnStmt(
 ) : Stmt() {
     override fun <R> accept(visitor: StmtVisitor<R>): R {
         return visitor.visitReturnStmt(this)
+    }
+}
+
+public data class BreakStmt(
+    public val keyword: Token,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitBreakStmt(this)
+    }
+}
+
+public data class ContinueStmt(
+    public val keyword: Token,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitContinueStmt(this)
     }
 }
 

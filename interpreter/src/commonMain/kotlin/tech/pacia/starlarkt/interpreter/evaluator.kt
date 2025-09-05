@@ -701,20 +701,28 @@ public class EvaluatorVisitor(
     }
 
     override fun visitWhileStmt(stmt: WhileStmt) {
-        var evalResult = evaluate(stmt.condition)
-        while (evalResult.bool.value) {
+        while (evaluate(stmt.condition).bool.value) {
             try {
                 executeBlock(stmt.body, environment)
-            } catch (_: Return) {
-                return
+            } catch (_: Break) {
+                break
+            } catch (_: Continue) {
+                continue
             }
-            evalResult = evaluate(stmt.condition)
         }
     }
 
     override fun visitReturnStmt(stmt: ReturnStmt) {
         val value = if (stmt.expr != null) evaluate(stmt.expr) else StarNoneValue
         throw Return(value)
+    }
+
+    override fun visitBreakStmt(stmt: BreakStmt) {
+        throw Break()
+    }
+
+    override fun visitContinueStmt(stmt: ContinueStmt) {
+        throw Continue()
     }
 
     override fun visitPassStmt(stmt: PassStmt) {}
@@ -741,6 +749,16 @@ public class RuntimeError(
 private class Return(
     val value: StarValue,
 ) : RuntimeException()
+
+/**
+ * Sentinel exception which represents immediately exiting the current loop.
+ */
+private class Break : RuntimeException()
+
+/**
+ * Sentinel exception which represents immediately skipping the current loop iteration.
+ */
+private class Continue : RuntimeException()
 
 /**
  * The interface that all types in Starlark must implement.
