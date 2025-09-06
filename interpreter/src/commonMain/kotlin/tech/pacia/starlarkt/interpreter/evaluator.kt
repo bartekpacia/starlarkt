@@ -670,7 +670,7 @@ public class EvaluatorVisitor(
                     message = "Variable '${stmt.lhs.name}' is not defined",
                 )
 
-                // TODO[shorthands]: Handle PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
+                // TODO: Handle PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
                 val newValue = evaluate(stmt.rhs)
 
                 currentEnvironment.set(stmt.lhs.name.lexeme, newValue)
@@ -761,7 +761,7 @@ public class EvaluatorVisitor(
     override fun visitForStmt(stmt: ForStmt) {
         val iterable = evaluate(stmt.iterable) // evaluates to e.g. StarRange
         if (iterable !is StarIterable) {
-            throw RuntimeError(message = "Type error: expected iterable, got ${iterable.type}")
+            throw RuntimeError(message = "${iterable.type.value} value is not iterable")
         }
         val iterator = iterable.iterator()
         while (iterator.hasNext()) {
@@ -988,26 +988,30 @@ public value class StarStr(
     public operator fun get(index: Int): StarStr = StarStr(value[index].toString())
 
     override fun attr(name: String): StarValue {
-        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}')
+        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}'")
         return function.bindReceiver(this)
     }
 
-    override fun attrNames(): List<StarValue> = methods.map { it.key.toStarStr() }.sortedBy { it.value }
+    override fun attrNames(): List<StarValue> = attrNames(methods)
 
     public companion object {
         public val methods: Map<String, StarBuiltinFunction<StarStr>> = mapOf(
             "upper" to StarBuiltinFunction("upper") { _, fn, _, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
-                fn.receiver.value.uppercase().toStarStr()
+                return@StarBuiltinFunction fn.receiver.value.uppercase().toStarStr()
             },
             "lower" to StarBuiltinFunction("lower") { _, fn, _, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
-                fn.receiver.value.lowercase().toStarStr()
+                return@StarBuiltinFunction fn.receiver.value.lowercase().toStarStr()
             },
             "capitalize" to StarBuiltinFunction("capitalize") { _, fn, _, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
                 val s = fn.receiver.value
-                if (s.isEmpty()) "".toStarStr() else (s.substring(0, 1).uppercase() + s.substring(1).lowercase()).toStarStr()
+                return@StarBuiltinFunction if (s.isEmpty()) {
+                    "".toStarStr()
+                } else {
+                    (s.take(1).uppercase() + s.substring(1).lowercase()).toStarStr()
+                }
             },
             "title" to StarBuiltinFunction("title") { _, fn, _, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
@@ -1027,7 +1031,7 @@ public value class StarStr(
                         newWord = true
                     }
                 }
-                sb.toString().toStarStr()
+                return@StarBuiltinFunction sb.toString().toStarStr()
             },
             "islower" to StarBuiltinFunction("islower") { _, fn, _, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
@@ -1039,7 +1043,7 @@ public value class StarStr(
                         if (ch != ch.lowercaseChar()) return@StarBuiltinFunction false.toStarBool()
                     }
                 }
-                (hasCased && s.any { it.isLetter() }).toStarBool()
+                return@StarBuiltinFunction (hasCased && s.any { it.isLetter() }).toStarBool()
             },
             "isupper" to StarBuiltinFunction("isupper") { _, fn, _, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
@@ -1051,7 +1055,7 @@ public value class StarStr(
                         if (ch != ch.uppercaseChar()) return@StarBuiltinFunction false.toStarBool()
                     }
                 }
-                (hasCased && s.any { it.isLetter() }).toStarBool()
+                return@StarBuiltinFunction (hasCased && s.any { it.isLetter() }).toStarBool()
             },
             "istitle" to StarBuiltinFunction("istitle") { _, fn, _, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
@@ -1071,7 +1075,28 @@ public value class StarStr(
                         newWord = true
                     }
                 }
-                hasCased.toStarBool()
+                return@StarBuiltinFunction hasCased.toStarBool()
+            },
+            // Character classes
+            "isalpha" to StarBuiltinFunction("isalpha") { _, fn, _, _ ->
+                val s = fn.receiver?.value ?: throw RuntimeError(message = "receiver must not be null")
+                if (s.isEmpty()) return@StarBuiltinFunction StarBool.False
+                return@StarBuiltinFunction s.all { it.isLetter() }.toStarBool()
+            },
+            "isdigit" to StarBuiltinFunction("isdigit") { _, fn, _, _ ->
+                val s = fn.receiver?.value ?: throw RuntimeError(message = "receiver must not be null")
+                if (s.isEmpty()) return@StarBuiltinFunction StarBool.False
+                return@StarBuiltinFunction s.all { it.isDigit() }.toStarBool()
+            },
+            "isalnum" to StarBuiltinFunction("isalnum") { _, fn, _, _ ->
+                val s = fn.receiver?.value ?: throw RuntimeError(message = "receiver must not be null")
+                if (s.isEmpty()) return@StarBuiltinFunction StarBool.False
+                return@StarBuiltinFunction s.all { it.isLetterOrDigit() }.toStarBool()
+            },
+            "isspace" to StarBuiltinFunction("isspace") { _, fn, _, _ ->
+                val s = fn.receiver?.value ?: throw RuntimeError(message = "receiver must not be null")
+                if (s.isEmpty()) return@StarBuiltinFunction StarBool.False
+                return@StarBuiltinFunction s.all { it.isWhitespace() }.toStarBool()
             },
         )
     }
@@ -1096,7 +1121,7 @@ internal inline fun <reified T : StarValue> starTypeName(): String = when (T::cl
 
 internal inline fun <reified T : StarValue> extractArg(args: StarTuple, index: Int): T {
     return args.contents[index] as? T ?: throw RuntimeError(
-        message = "range: for parameter $index: got ${args.contents[index].type}, want ${starTypeName<T>()}",
+        message = "range: for parameter ${index + 1}: got ${args.contents[index].type.value}, want ${starTypeName<T>()}",
     )
 }
 
@@ -1135,25 +1160,27 @@ public value class StarList(
     }
 
     override fun attr(name: String): StarValue {
-        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}')
+        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}'")
         return function.bindReceiver(this)
     }
 
-    override fun attrNames(): List<StarValue> = methods.map { it.key.toStarStr() }.sortedBy { it.value }
+    override fun attrNames(): List<StarValue> = attrNames(methods)
 
     override fun iterator(): Iterator<StarValue> = contents.iterator()
 
     public companion object {
-        public val methods: Map<String, StarBuiltinFunction<StarList>> =
-            mapOf("clear" to StarBuiltinFunction("clear") { _, fn, _, _ ->
+        public val methods: Map<String, StarBuiltinFunction<StarList>> = mapOf(
+            "clear" to StarBuiltinFunction("clear") { _, fn, _, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
                 fn.receiver.contents.clear()
-                StarNoneValue
-            }, "append" to StarBuiltinFunction("append") { _, fn, args, _ ->
+                return@StarBuiltinFunction StarNoneValue
+            },
+            "append" to StarBuiltinFunction("append") { _, fn, args, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
                 fn.receiver.contents.add(args[0])
-                StarNoneValue
-            }, "extend" to StarBuiltinFunction("extend") { _, fn, args, _ ->
+                return@StarBuiltinFunction StarNoneValue
+            },
+            "extend" to StarBuiltinFunction("extend") { _, fn, args, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
                 if (args.size != 1) throw RuntimeError(message = "extend: got ${args.size} arguments, want 1")
 
@@ -1163,8 +1190,9 @@ public value class StarList(
                 for (item in iterable.iterator()) {
                     fn.receiver.contents.add(item)
                 }
-                StarNoneValue
-            }, "index" to StarBuiltinFunction("index") { _, fn, args, _ ->
+                return@StarBuiltinFunction StarNoneValue
+            },
+            "index" to StarBuiltinFunction("index") { _, fn, args, _ ->
                 val receiver = fn.receiver ?: throw RuntimeError(message = "receiver must not be null")
                 val minArgCount = 1
                 val maxArgsCount = 3
@@ -1196,15 +1224,18 @@ public value class StarList(
                 if (j > n) j = n
                 var k = i
                 while (k < j) {
-                    if (receiver.contents[k] == target) return@StarBuiltinFunction StarInt(k)
+                    if (receiver.contents[k] == target) {
+                        return@StarBuiltinFunction StarInt(k)
+                    }
                     k++
                 }
                 throw RuntimeError(message = "index: value ${target.str.value} not in list")
-            }, "insert" to StarBuiltinFunction("insert") { _, fn, args, _ ->
+            },
+            "insert" to StarBuiltinFunction("insert") { _, fn, args, _ ->
                 val receiver = fn.receiver ?: throw RuntimeError(message = "receiver must not be null")
                 if (args.size != 2) throw RuntimeError(message = "insert: got ${args.size} arguments, want 2")
                 val idxVal = args[0]
-                if (idxVal !is StarInt) throw RuntimeError(message = "insert: for parameter 0: got ${idxVal.type.value}, want int")
+                if (idxVal !is StarInt) throw RuntimeError(message = "insert: for parameter 1: got ${idxVal.type.value}, want int")
                 var i = idxVal.value
                 val v = args[1]
                 val n = receiver.size
@@ -1212,8 +1243,9 @@ public value class StarList(
                 if (i < 0) i = 0
                 if (i > n) i = n
                 receiver.contents.add(i, v)
-                StarNoneValue
-            }, "pop" to StarBuiltinFunction("pop") { _, fn, args, _ ->
+                return@StarBuiltinFunction StarNoneValue
+            },
+            "pop" to StarBuiltinFunction("pop") { _, fn, args, _ ->
                 val receiver = fn.receiver ?: throw RuntimeError(message = "receiver must not be null")
                 val n = receiver.size
                 val minArgs = 0
@@ -1226,14 +1258,14 @@ public value class StarList(
                 if (n == 0) throw RuntimeError(message = "pop from empty list")
                 var i = if (args.size == 1) {
                     val a0 = args[0]
-                    if (a0 !is StarInt) throw RuntimeError(message = "pop: for parameter 0: got ${a0.type.value}, want int")
+                    if (a0 !is StarInt) throw RuntimeError(message = "pop: for parameter 1: got ${a0.type.value}, want int")
                     a0.value
                 } else n - 1
                 if (i < 0) i += n
                 if (i !in 0..<n) throw RuntimeError(message = "pop index out of range")
-                val value = receiver.contents.removeAt(i)
-                value
-            }, "remove" to StarBuiltinFunction("remove") { _, fn, args, _ ->
+                return@StarBuiltinFunction receiver.contents.removeAt(i)
+            },
+            "remove" to StarBuiltinFunction("remove") { _, fn, args, _ ->
                 val receiver = fn.receiver ?: throw RuntimeError(message = "receiver must not be null")
                 if (args.size != 1) throw RuntimeError(message = "remove: got ${args.size} arguments, want 1")
                 val target = args[0]
@@ -1246,10 +1278,14 @@ public value class StarList(
                     }
                 }
                 throw RuntimeError(message = "remove: value ${target.str.value} not in list")
-            })
+            },
+        )
     }
 }
 
+internal fun attrNames(values: Map<String, StarValue>): List<StarStr> {
+    return values.map { value -> value.key.toStarStr() }.sortedBy { name -> name.value }
+}
 
 /**
  * A tuple is an immutable sequence of values.

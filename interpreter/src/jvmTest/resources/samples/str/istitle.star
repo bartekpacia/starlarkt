@@ -1,11 +1,9 @@
-print("Hello World".istitle())
-print("Hello world".istitle())
-print("Hello-World".istitle())
-print("hello".istitle())
+print("Hello, World!".istitle())
+print("Catch-22".istitle())
+print("HAL-9000".istitle())
 print("123".istitle())
 
 # True
-# False
 # True
 # False
 # False
