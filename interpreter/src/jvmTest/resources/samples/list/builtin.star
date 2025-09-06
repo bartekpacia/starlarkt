@@ -1,5 +1,5 @@
 lst = []
 dir(lst)
 
-# ["append", "clear"]
+# ["append", "clear", "extend"]
 # 

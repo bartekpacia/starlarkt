@@ -75,7 +75,7 @@ public class EvaluatorVisitor(
             value = StarBuiltinFunction("str", null) { _, _, args, _ ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
-                    message = "str: got ${args.size} arguments, want exactly $argCount",
+                    message = "str: got ${args.size} arguments, want $argCount",
                 )
                 return@StarBuiltinFunction args.contents.first().str
             },
@@ -92,7 +92,7 @@ public class EvaluatorVisitor(
             value = StarBuiltinFunction("repr", null) { _, _, args, _ ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
-                    message = "repr: got ${args.size} arguments, want exactly $argCount",
+                    message = "repr: got ${args.size} arguments, want $argCount",
                 )
                 val arg = args.contents.first()
                 return@StarBuiltinFunction arg.str
@@ -103,17 +103,17 @@ public class EvaluatorVisitor(
             value = StarBuiltinFunction("type", null) { _, _, args, _ ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
-                    message = "type: got ${args.size} arguments, want exactly $argCount",
+                    message = "type: got ${args.size} arguments, want $argCount",
                 )
                 return@StarBuiltinFunction args.contents.first().type
             },
         )
         globals.set(
-            "dir",
+            name = "dir",
             value = StarBuiltinFunction("dir", null) { _, _, args, _ ->
                 val argCount = 1
                 if (args.size != argCount) throw RuntimeError(
-                    message = "dir: got ${args.size} arguments, want exactly $argCount",
+                    message = "dir: got ${args.size} arguments, want $argCount",
                 )
                 val value = args.contents.first()
                 val attrs = mutableListOf<StarValue>()
@@ -765,8 +765,8 @@ public class EvaluatorVisitor(
         }
         val iterator = iterable.iterator()
         while (iterator.hasNext()) {
-            val item = iterator.next()
-            environment.set(stmt.iterator.lexeme, item.toStarInt())
+            val value = iterator.next()
+            environment.set(stmt.iterator.lexeme, value)
 
             try {
                 for (stmt in stmt.body) {
@@ -1020,7 +1020,7 @@ internal inline fun <reified T : StarValue> extractArg(args: StarTuple, index: I
 @JvmInline
 public value class StarList(
     public val contents: MutableList<StarValue>,
-) : StarValue, StarHasAttributes {
+) : StarValue, StarHasAttributes, StarIterable {
     override fun toString(): String = "StarList:$contents"
     override val str: StarStr
         get() = toStr(this.contents).toStarStr()
@@ -1051,6 +1051,7 @@ public value class StarList(
     }
 
     override fun attrNames(): List<StarValue> = methods.map { it.key.toStarStr() }.sortedBy { it.value }
+    override fun iterator(): Iterator<StarValue> = contents.iterator()
 
     public companion object {
         public val methods: Map<String, StarBuiltinFunction<StarList>> = mapOf(
@@ -1064,6 +1065,18 @@ public value class StarList(
                 fn.receiver.contents.add(args[0])
                 StarNoneValue
             },
+            "extend" to StarBuiltinFunction("extend") { _, fn, args, _ ->
+                if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
+                if (args.size != 1) throw RuntimeError(message = "extend: got ${args.size} arguments, want 1")
+
+                val iterable = args[0] as? StarIterable ?: throw RuntimeError(
+                    message = "extend: got ${args[0].type.value}, want iterable",
+                )
+                for (item in iterable.iterator()) {
+                    fn.receiver.contents.add(item)
+                }
+                StarNoneValue
+            }
         )
     }
 }
@@ -1117,7 +1130,7 @@ public interface StarCallable {
 }
 
 public interface StarIterable {
-    public fun iterator(): Iterator<Int>
+    public fun iterator(): Iterator<StarValue>
 }
 
 /**
@@ -1204,7 +1217,13 @@ internal class StarRange(
     val progression: IntProgression
         get() = (start..<end step step)
 
-    override fun iterator(): Iterator<Int> = progression.iterator()
+    override fun iterator(): Iterator<StarValue> {
+        val iterator = progression.iterator()
+        return object : Iterator<StarValue> {
+            override fun next(): StarValue = iterator.next().toStarInt()
+            override fun hasNext(): Boolean = iterator.hasNext()
+        }
+    }
 
     private fun buildRange(): String {
         return if (start != 0 && step != 1) "($start, $end, $step)"
