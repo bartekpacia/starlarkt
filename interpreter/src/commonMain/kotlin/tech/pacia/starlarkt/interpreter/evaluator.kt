@@ -988,7 +988,7 @@ public value class StarStr(
     public operator fun get(index: Int): StarStr = StarStr(value[index].toString())
 
     override fun attr(name: String): StarValue {
-        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}')
+        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}'")
         return function.bindReceiver(this)
     }
 
@@ -1007,7 +1007,8 @@ public value class StarStr(
             "capitalize" to StarBuiltinFunction("capitalize") { _, fn, _, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
                 val s = fn.receiver.value
-                if (s.isEmpty()) "".toStarStr() else (s.substring(0, 1).uppercase() + s.substring(1).lowercase()).toStarStr()
+                if (s.isEmpty()) "".toStarStr()
+                else (s.take(1).uppercase() + s.substring(1).lowercase()).toStarStr()
             },
             "title" to StarBuiltinFunction("title") { _, fn, _, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
@@ -1073,6 +1074,31 @@ public value class StarStr(
                 }
                 hasCased.toStarBool()
             },
+            // Character classes
+            "isalpha" to StarBuiltinFunction("isalpha") { _, fn, _, _ ->
+                val s = fn.receiver?.value ?: throw RuntimeError(message = "receiver must not be null")
+                if (s.isEmpty()) return@StarBuiltinFunction StarBool.False
+                for (ch in s) if (!ch.isLetter()) return@StarBuiltinFunction StarBool.False
+                StarBool.True
+            },
+            "isdigit" to StarBuiltinFunction("isdigit") { _, fn, _, _ ->
+                val s = fn.receiver?.value ?: throw RuntimeError(message = "receiver must not be null")
+                if (s.isEmpty()) return@StarBuiltinFunction StarBool.False
+                for (ch in s) if (!ch.isDigit()) return@StarBuiltinFunction StarBool.False
+                StarBool.True
+            },
+            "isalnum" to StarBuiltinFunction("isalnum") { _, fn, _, _ ->
+                val s = fn.receiver?.value ?: throw RuntimeError(message = "receiver must not be null")
+                if (s.isEmpty()) return@StarBuiltinFunction StarBool.False
+                for (ch in s) if (!ch.isLetterOrDigit()) return@StarBuiltinFunction StarBool.False
+                StarBool.True
+            },
+            "isspace" to StarBuiltinFunction("isspace") { _, fn, _, _ ->
+                val s = fn.receiver?.value ?: throw RuntimeError(message = "receiver must not be null")
+                if (s.isEmpty()) return@StarBuiltinFunction StarBool.False
+                for (ch in s) if (!ch.isWhitespace()) return@StarBuiltinFunction StarBool.False
+                StarBool.True
+            },
         )
     }
 }
@@ -1135,7 +1161,7 @@ public value class StarList(
     }
 
     override fun attr(name: String): StarValue {
-        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}')
+        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}'")
         return function.bindReceiver(this)
     }
 
