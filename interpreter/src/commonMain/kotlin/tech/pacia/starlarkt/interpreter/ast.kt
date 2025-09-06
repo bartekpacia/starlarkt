@@ -103,7 +103,7 @@ public data class AttributeExpr(
 }
 
 public data class ListExpr(
-    public val elements: MutableList<Expr>,
+    public val elements: List<Expr>,
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitListExpr(this)
