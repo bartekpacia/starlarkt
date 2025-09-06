@@ -29,7 +29,13 @@ abstract class BaseIntegrationTest {
                     } else if (line.startsWith("runtime-error")) {
                         expectedRuntimeError += line.substringAfter(": ")
                     }
-                }.joinToString("\n") { line -> line.substringAfter(": ") }
+                }.joinToString("\n") { line ->
+                    if (expectedLexicalError.isNotEmpty() || expectedSyntaxError.isNotEmpty() || expectedRuntimeError.isNotEmpty()) {
+                        line.substringAfter(": ")
+                    } else {
+                        line
+                    }
+                }
 
         val scanner = Scanner(
             src = content,
