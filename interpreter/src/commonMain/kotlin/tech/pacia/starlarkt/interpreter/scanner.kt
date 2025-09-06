@@ -186,9 +186,13 @@ public class Scanner(
 
         if (c == '(') addToken(LEFT_PAREN)
         else if (c == ')') addToken(RIGHT_PAREN)
-        else if (c == '{') addToken(LEFT_BRACE)
-        else if (c == '}') addToken(RIGHT_BRACE)
-        else if (c == '[') {
+        else if (c == '{') {
+            addToken(LEFT_BRACE)
+            implicitLineJoining = true
+        } else if (c == '}') {
+            addToken(RIGHT_BRACE)
+            implicitLineJoining = false
+        } else if (c == '[') {
             addToken(LEFT_BRACKET)
             implicitLineJoining = true
         } else if (c == ']') {

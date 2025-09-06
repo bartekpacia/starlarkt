@@ -116,6 +116,10 @@ class CallTest : ParametrizedBaseIntegrationTest() {
     override val testDataPath = "call"
 }
 
+class DictTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "dict"
+}
+
 class ListTest : ParametrizedBaseIntegrationTest() {
     override val testDataPath = "list"
 }

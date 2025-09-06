@@ -551,6 +551,10 @@ public class EvaluatorVisitor(
         )
     }
 
+    override fun visitDictExpr(expr: DictExpr): StarValue {
+        TODO("Not yet implemented")
+    }
+
     override fun visitTupleExpr(expr: TupleExpr): StarValue {
         return StarTuple(
             contents = listOf(*expr.elements.map { evaluate(it) }.toTypedArray()),

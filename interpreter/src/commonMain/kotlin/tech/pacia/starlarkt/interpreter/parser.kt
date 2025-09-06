@@ -186,7 +186,6 @@ public class Parser(
         if (match(TokenType.BREAK)) return BreakStmt(previous())
         if (match(TokenType.CONTINUE)) return ContinueStmt(previous())
         if (match(TokenType.PASS)) return PassStmt(previous())
-        // TODO: Implement LOAD
 
         // TODO: Implement shorthands: PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
         val expr = expression()
@@ -200,6 +199,8 @@ public class Parser(
                 rhs = value,
             )
         }
+
+        if (match(TokenType.LOAD)) TODO("Implement LOAD")
 
         return ExprStmt(expr)
     }
@@ -441,15 +442,13 @@ public class Parser(
             return LiteralExpr(value = previous().literal)
         }
 
+        // TODO: Implement bytes
+
         if (match(TokenType.LEFT_BRACKET)) {
             val elements = mutableListOf<Expr>()
             while (!match(TokenType.RIGHT_BRACKET)) {
                 elements.add(expression())
                 match(TokenType.COMMA)
-                match(TokenType.NL)
-                while (peek().type == TokenType.INDENT) {
-                    match(TokenType.INDENT)
-                }
             }
             return ListExpr(elements = elements)
         }
@@ -471,7 +470,19 @@ public class Parser(
         }
 
         // TODO: Implement ListComp
-        // TODO: Implement DictExpr
+
+        if (match(TokenType.LEFT_BRACE)) {
+            val entries = mutableListOf<Pair<Expr, Expr>>()
+            while (!match(TokenType.RIGHT_BRACE)) {
+                val key = expression()
+                consume(TokenType.COLON, "Expected ':' after dictionary key")
+                val value = expression()
+                entries.add(Pair(key, value))
+                match(TokenType.COMMA)
+            }
+            return DictExpr(entries = entries)
+        }
+
         // TODO: Implement DictComp
 
         if (match(TokenType.LEFT_PAREN)) {
