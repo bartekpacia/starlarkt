@@ -1076,6 +1076,92 @@ public value class StarList(
                     fn.receiver.contents.add(item)
                 }
                 StarNoneValue
+            },
+            "index" to StarBuiltinFunction("index") { _, fn, args, _ ->
+                val receiver = fn.receiver ?: throw RuntimeError(message = "receiver must not be null")
+                val minArgCount = 1
+                val maxArgsCount = 3
+                if (args.size !in minArgCount..maxArgsCount) {
+                    val quantifier = if (args.size < minArgCount) "least" else "most"
+                    val count = if (args.size < minArgCount) minArgCount else maxArgsCount
+                    throw RuntimeError(message = "index: got ${args.size} arguments, want at $quantifier: $count")
+                }
+                val target = args[0]
+                val n = receiver.size
+                var start = 0
+                var end = n
+                if (args.size >= 2) {
+                    val a1 = args[1]
+                    if (a1 !is StarInt) throw RuntimeError(message = "index: for parameter 1: got ${a1.type.value}, want int")
+                    start = a1.value
+                }
+                if (args.size == 3) {
+                    val a2 = args[2]
+                    if (a2 !is StarInt) throw RuntimeError(message = "index: for parameter 2: got ${a2.type.value}, want int")
+                    end = a2.value
+                }
+                // normalize slice bounds like Python
+                var i = if (start < 0) n + start else start
+                var j = if (end < 0) n + end else end
+                if (i < 0) i = 0
+                if (i > n) i = n
+                if (j < 0) j = 0
+                if (j > n) j = n
+                var k = i
+                while (k < j) {
+                    if (receiver.contents[k] == target) return@StarBuiltinFunction StarInt(k)
+                    k++
+                }
+                throw RuntimeError(message = "index: value ${target.str.value} not in list")
+            },
+            "insert" to StarBuiltinFunction("insert") { _, fn, args, _ ->
+                val receiver = fn.receiver ?: throw RuntimeError(message = "receiver must not be null")
+                if (args.size != 2) throw RuntimeError(message = "insert: got ${args.size} arguments, want 2")
+                val idxVal = args[0]
+                if (idxVal !is StarInt) throw RuntimeError(message = "insert: for parameter 0: got ${idxVal.type.value}, want int")
+                var i = idxVal.value
+                val v = args[1]
+                val n = receiver.size
+                if (i < 0) i += n
+                if (i < 0) i = 0
+                if (i > n) i = n
+                receiver.contents.add(i, v)
+                StarNoneValue
+            },
+            "pop" to StarBuiltinFunction("pop") { _, fn, args, _ ->
+                val receiver = fn.receiver ?: throw RuntimeError(message = "receiver must not be null")
+                val n = receiver.size
+                val minArgs = 0
+                val maxArgs = 1
+                if (args.size !in minArgs..maxArgs) {
+                    val quantifier = if (args.size < minArgs) "least" else "most"
+                    val count = if (args.size < minArgs) minArgs else maxArgs
+                    throw RuntimeError(message = "pop: got ${args.size} arguments, want at $quantifier: $count")
+                }
+                if (n == 0) throw RuntimeError(message = "pop from empty list")
+                var i = if (args.size == 1) {
+                    val a0 = args[0]
+                    if (a0 !is StarInt) throw RuntimeError(message = "pop: for parameter 0: got ${a0.type.value}, want int")
+                    a0.value
+                } else n - 1
+                if (i < 0) i += n
+                if (i !in 0..<n) throw RuntimeError(message = "pop index out of range")
+                val value = receiver.contents.removeAt(i)
+                value
+            },
+            "remove" to StarBuiltinFunction("remove") { _, fn, args, _ ->
+                val receiver = fn.receiver ?: throw RuntimeError(message = "receiver must not be null")
+                if (args.size != 1) throw RuntimeError(message = "remove: got ${args.size} arguments, want 1")
+                val target = args[0]
+                val it = receiver.contents.listIterator()
+                while (it.hasNext()) {
+                    val idx = it.nextIndex()
+                    if (it.next() == target) {
+                        receiver.contents.removeAt(idx)
+                        return@StarBuiltinFunction StarNoneValue
+                    }
+                }
+                throw RuntimeError(message = "remove: value ${target.str.value} not in list")
             }
         )
     }
