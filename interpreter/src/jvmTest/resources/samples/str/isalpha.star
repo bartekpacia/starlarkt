@@ -1,10 +1,8 @@
-print("hello".isalpha())
-print("Hello".isalpha())
-print("abc123".isalpha())
+print("ABC".isalpha())
+print("Catch-22".isalpha())
 print("".isalpha())
 print("ĄĘ".isalpha())
 
-# True
 # True
 # False
 # False

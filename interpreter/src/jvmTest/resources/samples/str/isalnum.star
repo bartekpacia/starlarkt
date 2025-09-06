@@ -1,14 +1,6 @@
-print("abc123".isalnum())
-print("abc".isalnum())
-print("123".isalnum())
-print("abc 123".isalnum())
-print("".isalnum())
-print("abc!".isalnum())
+print("base64".isalnum())
+print("Catch-22".isalnum())
 
 # True
-# True
-# True
-# False
-# False
 # False
 # 

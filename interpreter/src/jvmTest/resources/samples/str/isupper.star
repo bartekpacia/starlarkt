@@ -1,10 +1,8 @@
-print("HELLO".isupper())
-print("Hello".isupper())
-print("HELLO123".isupper())
-print("123".isupper())
+print("HAL-9000".isupper())
+print("Catch-22".isupper())
+print("123".isupper())     
 
 # True
 # False
-# True
 # False
 # 
