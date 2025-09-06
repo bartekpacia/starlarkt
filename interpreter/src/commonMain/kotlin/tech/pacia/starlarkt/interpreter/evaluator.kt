@@ -428,6 +428,28 @@ public class EvaluatorVisitor(
                 return StarInt(left.value and right.value)
             }
 
+            TokenType.IN -> {
+                if (right is StarList) return right.contents.contains(left).toStarBool()
+                if (right is StarTuple) return right.contents.contains(left).toStarBool()
+                if (left is StarStr && right is StarStr) return (right.value.contains(left.value)).toStarBool()
+                if (left is StarInt && right is StarRange) return right.progression.contains(left.value).toStarBool()
+                throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator 'in'",
+                )
+            }
+
+            TokenType.NOT_IN -> {
+                if (right is StarList) return (!right.contents.contains(left)).toStarBool()
+                if (right is StarTuple) return (!right.contents.contains(left)).toStarBool()
+                if (left is StarStr && right is StarStr) return (!right.value.contains(left.value)).toStarBool()
+                if (left is StarInt && right is StarRange) return (!right.progression.contains(left.value)).toStarBool()
+                throw RuntimeError(
+                    token = expr.operator,
+                    message = "operands '$left' and '$right' aren't supported by operator 'not in'",
+                )
+            }
+
             else -> {
                 throw RuntimeError(
                     token = expr.operator,
@@ -1179,9 +1201,10 @@ internal class StarRange(
     override val type: StarStr = "range".toStarStr()
     override val bool: StarBool = StarBool.True
 
-    override fun iterator(): Iterator<Int> {
-        return (start..<end step step).iterator()
-    }
+    val progression: IntProgression
+        get() = (start..<end step step)
+
+    override fun iterator(): Iterator<Int> = progression.iterator()
 
     private fun buildRange(): String {
         return if (start != 0 && step != 1) "($start, $end, $step)"

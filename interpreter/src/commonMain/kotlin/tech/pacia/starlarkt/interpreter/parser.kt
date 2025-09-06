@@ -226,6 +226,9 @@ public class Parser(
         return or()
     }
 
+//    private fun binaryExpr(): Expr {
+//    }
+
     private fun or(): Expr {
         var expr = and()
 
@@ -274,10 +277,14 @@ public class Parser(
                 TokenType.LESS_EQUAL,
                 TokenType.GREATER_EQUAL,
                 TokenType.IN,
-                // TokenType.NOT, // TODO: Implement 'not in'
+                TokenType.NOT,
             )
         ) {
-            val operator = previous()
+            var operator = previous()
+            if (operator.type == TokenType.NOT) {
+                consume(TokenType.IN, "Expected 'in' after 'not'")
+                operator = operator.copy(type = TokenType.NOT_IN, lexeme = "not in")
+            }
             val right = comparison()
             expr = BinaryExpr(expr, operator, right)
         }
