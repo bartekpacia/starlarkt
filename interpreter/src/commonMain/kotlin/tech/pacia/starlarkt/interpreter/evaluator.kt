@@ -992,7 +992,7 @@ public value class StarStr(
         return function.bindReceiver(this)
     }
 
-    override fun attrNames(): List<StarValue> = methods.map { it.key.toStarStr() }.sortedBy { it.value }
+    override fun attrNames(): List<StarValue> = attrNames(methods)
 
     public companion object {
         public val methods: Map<String, StarBuiltinFunction<StarStr>> = mapOf(
@@ -1165,7 +1165,7 @@ public value class StarList(
         return function.bindReceiver(this)
     }
 
-    override fun attrNames(): List<StarValue> = methods.map { it.key.toStarStr() }.sortedBy { it.value }
+    override fun attrNames(): List<StarValue> = attrNames(methods)
 
     override fun iterator(): Iterator<StarValue> = contents.iterator()
 
@@ -1276,6 +1276,9 @@ public value class StarList(
     }
 }
 
+internal fun attrNames(values: Map<String, StarValue>): List<StarStr> {
+    return values.map { value -> value.key.toStarStr() }.sortedBy { name -> name.value }
+}
 
 /**
  * A tuple is an immutable sequence of values.
