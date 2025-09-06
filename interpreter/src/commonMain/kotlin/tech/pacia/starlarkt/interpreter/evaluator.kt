@@ -988,7 +988,7 @@ public value class StarStr(
     public operator fun get(index: Int): StarStr = StarStr(value[index].toString())
 
     override fun attr(name: String): StarValue {
-        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}'")
+        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}')
         return function.bindReceiver(this)
     }
 
@@ -999,7 +999,81 @@ public value class StarStr(
             "upper" to StarBuiltinFunction("upper") { _, fn, _, _ ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
                 fn.receiver.value.uppercase().toStarStr()
-            })
+            },
+            "lower" to StarBuiltinFunction("lower") { _, fn, _, _ ->
+                if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
+                fn.receiver.value.lowercase().toStarStr()
+            },
+            "capitalize" to StarBuiltinFunction("capitalize") { _, fn, _, _ ->
+                if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
+                val s = fn.receiver.value
+                if (s.isEmpty()) "".toStarStr() else (s.substring(0, 1).uppercase() + s.substring(1).lowercase()).toStarStr()
+            },
+            "title" to StarBuiltinFunction("title") { _, fn, _, _ ->
+                if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
+                val s = fn.receiver.value
+                var newWord = true
+                val sb = StringBuilder(s.length)
+                for (ch in s) {
+                    if (ch.isLetter()) {
+                        if (newWord) {
+                            sb.append(ch.uppercaseChar())
+                            newWord = false
+                        } else {
+                            sb.append(ch.lowercaseChar())
+                        }
+                    } else {
+                        sb.append(ch)
+                        newWord = true
+                    }
+                }
+                sb.toString().toStarStr()
+            },
+            "islower" to StarBuiltinFunction("islower") { _, fn, _, _ ->
+                if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
+                val s = fn.receiver.value
+                var hasCased = false
+                for (ch in s) {
+                    if (ch.isLetter()) {
+                        hasCased = true
+                        if (ch != ch.lowercaseChar()) return@StarBuiltinFunction false.toStarBool()
+                    }
+                }
+                (hasCased && s.any { it.isLetter() }).toStarBool()
+            },
+            "isupper" to StarBuiltinFunction("isupper") { _, fn, _, _ ->
+                if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
+                val s = fn.receiver.value
+                var hasCased = false
+                for (ch in s) {
+                    if (ch.isLetter()) {
+                        hasCased = true
+                        if (ch != ch.uppercaseChar()) return@StarBuiltinFunction false.toStarBool()
+                    }
+                }
+                (hasCased && s.any { it.isLetter() }).toStarBool()
+            },
+            "istitle" to StarBuiltinFunction("istitle") { _, fn, _, _ ->
+                if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
+                val s = fn.receiver.value
+                var hasCased = false
+                var newWord = true
+                for (ch in s) {
+                    if (ch.isLetter()) {
+                        hasCased = true
+                        if (newWord) {
+                            if (ch != ch.uppercaseChar()) return@StarBuiltinFunction false.toStarBool()
+                            newWord = false
+                        } else {
+                            if (ch != ch.lowercaseChar()) return@StarBuiltinFunction false.toStarBool()
+                        }
+                    } else {
+                        newWord = true
+                    }
+                }
+                hasCased.toStarBool()
+            },
+        )
     }
 }
 
@@ -1061,7 +1135,7 @@ public value class StarList(
     }
 
     override fun attr(name: String): StarValue {
-        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}'")
+        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}')
         return function.bindReceiver(this)
     }
 
