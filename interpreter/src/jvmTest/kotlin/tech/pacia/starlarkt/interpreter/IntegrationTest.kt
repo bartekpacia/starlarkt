@@ -19,6 +19,7 @@ abstract class BaseIntegrationTest {
         var expectedLexicalError = ""
         var expectedSyntaxError = ""
         var expectedRuntimeError = ""
+        var expectedSemanticError = ""
         val expectedOutput =
             content.split('\n').filter { line -> line.startsWith("# ") }.map { line -> line.removePrefix("# ") }
                 .onEach { line ->
@@ -26,6 +27,8 @@ abstract class BaseIntegrationTest {
                         expectedLexicalError += line.substringAfter(": ")
                     } else if (line.startsWith("syntax-error")) {
                         expectedSyntaxError += line.substringAfter(": ")
+                    } else if (line.startsWith("semantic-error")) {
+                        expectedSemanticError += line.substringAfter(": ")
                     } else if (line.startsWith("runtime-error")) {
                         expectedRuntimeError += line.substringAfter(": ")
                     }
@@ -136,6 +139,10 @@ class LoopsTest : ParametrizedBaseIntegrationTest() {
 
 class MathTest : ParametrizedBaseIntegrationTest() {
     override val testDataPath = "math"
+}
+
+class SemaTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "sema"
 }
 
 class StrTest : ParametrizedBaseIntegrationTest() {
