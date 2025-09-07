@@ -29,7 +29,13 @@ abstract class BaseIntegrationTest {
                     } else if (line.startsWith("runtime-error")) {
                         expectedRuntimeError += line.substringAfter(": ")
                     }
-                }.joinToString("\n") { line -> line.substringAfter(": ") }
+                }.joinToString("\n") { line ->
+                    if (expectedLexicalError.isNotEmpty() || expectedSyntaxError.isNotEmpty() || expectedRuntimeError.isNotEmpty()) {
+                        line.substringAfter(": ")
+                    } else {
+                        line
+                    }
+                }
 
         val scanner = Scanner(
             src = content,
@@ -114,6 +120,10 @@ class IfTest : ParametrizedBaseIntegrationTest() {
 
 class CallTest : ParametrizedBaseIntegrationTest() {
     override val testDataPath = "call"
+}
+
+class DictTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "dict"
 }
 
 class ListTest : ParametrizedBaseIntegrationTest() {

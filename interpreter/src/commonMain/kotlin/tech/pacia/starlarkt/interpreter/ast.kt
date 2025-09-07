@@ -15,6 +15,7 @@ public interface ExprVisitor<R> {
     public fun visitVariableExpr(expr: VariableExpr): R
     public fun visitAttributeExpr(expr: AttributeExpr): R
     public fun visitListExpr(expr: ListExpr): R
+    public fun visitDictExpr(expr: DictExpr): R
     public fun visitTupleExpr(expr: TupleExpr): R
     public fun visitSubscriptExpr(expr: SubscriptExpr): R
 }
@@ -107,6 +108,14 @@ public data class ListExpr(
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitListExpr(this)
+    }
+}
+
+public data class DictExpr(
+    public val entries: List<Pair<Expr, Expr>>,
+) : Expr() {
+    override fun <R> accept(visitor: ExprVisitor<R>): R {
+        return visitor.visitDictExpr(this)
     }
 }
 
