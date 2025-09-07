@@ -6,13 +6,13 @@
 
 </div>
 
-Implementation of Starlark in pure Kotlin.
+Implementation of [Starlark](https://github.com/bazelbuild/starlark) in pure Kotlin.
 
 > Starlark is strongly influenced by Python, Starlark syntax is
 > a strict subset of Python, and Starlark semantics is almost a subset of
 > that language.
 >
-> – Starlark spec
+> – [Starlark spec](https://github.com/bazelbuild/starlark/blob/master/spec.md)
 
 ## Goals
 
