@@ -138,6 +138,10 @@ class MathTest : ParametrizedBaseIntegrationTest() {
     override val testDataPath = "math"
 }
 
+class SetTest : ParametrizedBaseIntegrationTest() {
+    override val testDataPath = "set"
+}
+
 class StrTest : ParametrizedBaseIntegrationTest() {
     override val testDataPath = "str"
 }

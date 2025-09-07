@@ -122,7 +122,27 @@ public class EvaluatorVisitor(
             },
         )
         globals.set(
-            "range",
+            name = "set",
+            value = StarBuiltinFunction("set", null) { _, _, args, kwargs ->
+                val maxArgCount = 1
+                if (kwargs.contents.isNotEmpty()) throw RuntimeError(message = "set: unexpected keyword arguments")
+                if (args.size > maxArgCount) throw RuntimeError(
+                    message = "set: got ${args.size} arguments, want at most $maxArgCount",
+                )
+                val contents = mutableSetOf<StarValue>()
+                if (args.size == 1) {
+                    val arg = args[0] as? StarIterable ?: throw RuntimeError(
+                        message = "set: for parameter 1: got ${args[0].type.str.value}, want iterable"
+                    )
+                    for (item in arg.iterator()) {
+                        contents.add(item)
+                    }
+                }
+                return@StarBuiltinFunction StarSet(contents = contents)
+            },
+        )
+        globals.set(
+            name = "range",
             value = StarBuiltinFunction("range", null) { _, _, args, _ ->
                 val minArgCount = 1
                 val maxArgCount = 3
@@ -1384,17 +1404,60 @@ public value class StarTuple(
 
     public operator fun get(index: Int): StarValue = contents[index]
 
-    private fun toStr(value: List<StarValue>): String {
+    private fun toStr(list: List<StarValue>): String {
         return buildString {
             append("(")
-            for (i in value.indices) {
-                val element = value[i]
-                val isLast = i == value.size - 1
+            list.forEachIndexed { i, element ->
                 append(element.str.value)
+                val isLast = i == list.size - 1
                 if (!isLast) append(", ")
             }
             append(")")
         }
+    }
+}
+
+@JvmInline
+public value class StarSet(
+    public val contents: MutableSet<StarValue> = mutableSetOf(),
+) : StarValue, StarHasAttributes {
+    override fun toString(): String = "StarSet:$contents"
+    override val str: StarStr
+        get() = toStr(contents).toStarStr()
+    override val type: StarStr
+        get() = "set".toStarStr()
+    override val bool: StarBool
+        get() = (contents.isNotEmpty()).toStarBool()
+
+    private fun toStr(set: Set<StarValue>): String {
+        return buildString {
+            append("(")
+            set.forEachIndexed { i, element ->
+                append(element.str.value)
+                val isLast = i == set.size - 1
+                if (!isLast) append(", ")
+            }
+            append(")")
+        }
+    }
+
+    override fun attr(name: String): StarValue {
+        val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}'")
+        return function.bindReceiver(this)
+    }
+
+    override fun attrNames(): List<StarValue> = attrNames(methods)
+
+    public companion object {
+        public val methods: Map<String, StarBuiltinFunction<StarSet>> = mapOf(
+            "clear" to StarBuiltinFunction("clear") { _, fn, args, kwargs ->
+                if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
+                if (args.contents.isNotEmpty()) throw RuntimeError(message = "clear: got ${args.size} arguments, want 0")
+                if (kwargs.contents.isNotEmpty()) throw RuntimeError(message = "clear: unexpected keyword arguments")
+                fn.receiver.contents.clear()
+                return@StarBuiltinFunction StarNoneValue
+            },
+        )
     }
 }
 
