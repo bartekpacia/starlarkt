@@ -1,5 +1,11 @@
 # starlarkt
 
+<div align="center">
+
+![project logo](.idea/icon.svg)
+
+</div>
+
 Implementation of Starlark in pure Kotlin.
 
 > Starlark is strongly influenced by Python, Starlark syntax is
@@ -21,7 +27,7 @@ Implementation of Starlark in pure Kotlin.
 
   starlarkt is currently a tree-walk interpreter.
   [The Go implementation of Starlark is a bytecode virtual machine](https://github.com/google/starlark-go/blob/master/internal/compile/compile.go).
-  In the future a bytecode virtual machine may be implemented for starlarkt, but it's not deemed important. 
+  In the future a bytecode virtual machine may be implemented for starlarkt, but it's not deemed important.
 
 ## Resources
 

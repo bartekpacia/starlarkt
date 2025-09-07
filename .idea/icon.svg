@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <path style="fill:#AB286B;"      d="M144 32 l112 112 -112 112 l-112 -112z"/> <!-- left left top -->
+  <path style="fill:#75126E;"    d="M32 144 v112 l112 112 v-112z"/> <!-- left left bottom -->
+
+  <path style="fill:#AB286B;"      d="M368 32  l112 112 -112 112 -112 -112z"/> <!-- right right top -->
+  <path style="fill:#75126E;"     d="M480 144 v112 l-112 112 v-112z"/> <!-- right right bottom -->
+
+  <path style="fill:#BC1BE5;"     d="M256 144 l112 112 -112 112 -112 -112z"/> <!-- middle -->
+  <path style="fill:#AB28EC;"  d="M256 368 v112 l-112 -112  v-112z"/>  <!-- left bottom -->
+  <path style="fill:#8B48FA;" d="M256 368 l112 -112 v112 l-112 112z"/> <!-- right bottom -->
+</svg>
