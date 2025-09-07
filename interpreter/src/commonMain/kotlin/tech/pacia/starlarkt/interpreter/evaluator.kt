@@ -1105,6 +1105,89 @@ public value class StarStr(
                 if (s.isEmpty()) return@StarBuiltinFunction StarBool.False
                 return@StarBuiltinFunction s.all { it.isWhitespace() }.toStarBool()
             },
+            // Search and membership
+            "startswith" to StarBuiltinFunction("startswith") { _, fn, args, _ ->
+                val receiver = fn.receiver ?: throw RuntimeError(message = "receiver must not be null")
+                val s = receiver.value
+                val minArgCount = 1
+                val maxArgCount = 3
+                if (args.size !in minArgCount..maxArgCount) {
+                    val quantifier = if (args.size < minArgCount) "least" else "most"
+                    val count = if (args.size < minArgCount) minArgCount else maxArgCount
+                    throw RuntimeError(message = "startswith: got ${args.size} arguments, want at $quantifier: $count")
+                }
+                val a0 = args[0]
+                val prefix = when (a0) {
+                    is StarStr -> a0.value
+                    else -> throw RuntimeError(message = "startswith: for parameter 1: got ${a0.type.value}, want str")
+                }
+                val n = s.length
+                var i = 0
+                var j = n
+                if (args.size >= 2) {
+                    val a1 = args[1]
+                    if (a1 !is StarInt) throw RuntimeError(message = "startswith: for parameter 2: got ${a1.type.value}, want int")
+                    i = a1.value
+                }
+                if (args.size == 3) {
+                    val a2 = args[2]
+                    if (a2 !is StarInt) throw RuntimeError(message = "startswith: for parameter 3: got ${a2.type.value}, want int")
+                    j = a2.value
+                }
+                // normalize slice bounds like Python
+                i = if (i < 0) n + i else i
+                j = if (j < 0) n + j else j
+                if (i < 0) i = 0
+                if (i > n) i = n
+                if (j < 0) j = 0
+                if (j > n) j = n
+                if (i > j) {
+                    return@StarBuiltinFunction (prefix.isEmpty()).toStarBool()
+                }
+                val sub = s.substring(i, j)
+                return@StarBuiltinFunction sub.startsWith(prefix).toStarBool()
+            },
+            "endswith" to StarBuiltinFunction("endswith") { _, fn, args, _ ->
+                val receiver = fn.receiver ?: throw RuntimeError(message = "receiver must not be null")
+                val s = receiver.value
+                val minArgCount = 1
+                val maxArgCount = 3
+                if (args.size !in minArgCount..maxArgCount) {
+                    val quantifier = if (args.size < minArgCount) "least" else "most"
+                    val count = if (args.size < minArgCount) minArgCount else maxArgCount
+                    throw RuntimeError(message = "endswith: got ${args.size} arguments, want at $quantifier: $count")
+                }
+                val a0 = args[0]
+                val suffix = when (a0) {
+                    is StarStr -> a0.value
+                    else -> throw RuntimeError(message = "endswith: for parameter 1: got ${a0.type.value}, want str")
+                }
+                val n = s.length
+                var i = 0
+                var j = n
+                if (args.size >= 2) {
+                    val a1 = args[1]
+                    if (a1 !is StarInt) throw RuntimeError(message = "endswith: for parameter 2: got ${a1.type.value}, want int")
+                    i = a1.value
+                }
+                if (args.size == 3) {
+                    val a2 = args[2]
+                    if (a2 !is StarInt) throw RuntimeError(message = "endswith: for parameter 3: got ${a2.type.value}, want int")
+                    j = a2.value
+                }
+                // normalize slice bounds like Python
+                i = if (i < 0) n + i else i
+                j = if (j < 0) n + j else j
+                if (i < 0) i = 0
+                if (i > n) i = n
+                if (j < 0) j = 0
+                if (j > n) j = n
+                if (i > j) {
+                    return@StarBuiltinFunction (suffix.isEmpty()).toStarBool()
+                }
+                val sub = s.substring(i, j)
+                return@StarBuiltinFunction sub.endsWith(suffix).toStarBool()
+            },
         )
     }
 }

@@ -1,5 +1,5 @@
 s = ""
 dir(s)
 
-# ["capitalize", "isalnum", "isalpha", "isdigit", "islower", "isspace", "istitle", "isupper", "lower", "title", "upper"]
+# ["capitalize", "endswith", "isalnum", "isalpha", "isdigit", "islower", "isspace", "istitle", "isupper", "lower", "startswith", "title", "upper"]
 # 
