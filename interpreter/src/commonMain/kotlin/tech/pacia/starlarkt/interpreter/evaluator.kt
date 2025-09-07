@@ -565,53 +565,52 @@ public class EvaluatorVisitor(
     }
 
     override fun visitSubscriptExpr(expr: SubscriptExpr): StarValue {
-        val starIdx = evaluate(expr.argument)
-        if (starIdx !is StarInt) throw RuntimeError(message = "subscript expression must be an integer")
-        val idx = starIdx.value
+        val arg = evaluate(expr.argument)
 
         return when (expr.callee) {
             is VariableExpr -> {
                 return when (val value = environment.get(expr.callee.name)) {
                     is StarStr -> {
-                        val actualIndex = if (idx < 0 && idx >= -value.length) value.length - abs(idx)
-                        else if (idx < value.length) idx
-                        else throw RuntimeError(
-                            token = expr.callee.name,
-                            message = "string index $idx out of range [${-value.length}:${value.length - 1}]",
-                        )
-                        value[actualIndex]
+                        if (arg !is StarInt) throw RuntimeError(message = "got str, want int")
+                        val idx = subscriptIndex(arg.value, value.value.length)
+                        value[idx]
                     }
 
                     is StarList -> {
-                        val actualIndex = if (idx < 0 && idx >= -value.size) value.size - abs(idx)
-                        else if (idx < value.size) idx
-                        else throw RuntimeError(
-                            token = expr.callee.name,
-                            message = "list index $idx out of range [${-value.size}:${value.size - 1}]",
-                        )
-                        value.contents[actualIndex]
+                        if (arg !is StarInt) throw RuntimeError(message = "got str, want int")
+                        val idx = subscriptIndex(arg.value, value.size)
+                        value.contents[idx]
                     }
 
                     is StarTuple -> {
-                        val actualIndex = if (idx < 0 && idx >= -value.size) value.size - abs(idx)
-                        else if (idx < value.size) idx
-                        else throw RuntimeError(
-                            token = expr.callee.name,
-                            message = "tuple index $idx out of range [${-value.size}:${value.size - 1}]",
-                        )
-                        value[actualIndex]
+                        if (arg !is StarInt) throw RuntimeError(message = "got str, want int")
+                        val idx = subscriptIndex(arg.value, value.size)
+                        value[idx]
                     }
 
-                    else -> throw RuntimeError(message = "variable ref doesn't resolve to string, list, or tuple")
+                    is StarDict -> {
+                        if (arg is StarList || arg is StarDict) throw RuntimeError(
+                            message = "unhashable type: ${arg.type.value}",
+                        )
+                        value.contents[arg] ?: throw RuntimeError(message = "key ${arg.str.value} not in dict")
+                    }
+
+                    else -> throw RuntimeError(
+                        message = "unhandled index operation ${value.type.value}[${arg.type.value}]",
+                    )
                 }
             }
 
             is ListExpr -> {
+                if (arg !is StarInt) throw RuntimeError(message = "subscript expression must be an integer")
+                val idx = arg.value
                 evaluate(expr.callee.elements[idx])
             }
 
             // Shouldn't ListExpr be a LiteralExpr?
             is LiteralExpr -> {
+                if (arg !is StarInt) throw RuntimeError(message = "subscript expression must be an integer")
+                val idx = arg.value
                 val value = evaluate(expr.callee)
                 if (value !is StarStr) throw RuntimeError(
                     message = "subscript expression must be a StarStr (found ${value::class.simpleName})",
@@ -1133,11 +1132,20 @@ internal inline fun <reified T : StarValue> extractArg(args: StarTuple, index: I
     )
 }
 
+internal fun subscriptIndex(idx: Int, size: Int): Int {
+    if (idx < 0) {
+        return size + idx
+    } else if (idx >= size) {
+        throw RuntimeError(message = "index $idx out of range [${-size}:${size - 1}]")
+    }
+    return idx
+}
+
 /**
  * A list is a mutable sequence of values.
  *
  * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#lists">Data types | Lists (Starlark Spec)</a>
- * @see <a href="https://docs.python.org/3/library/stdtypes.html#lists">Sequence Types | Lists (Python Documentation)</a>
+ * @see <a href="https://docs.python.org/3/library/stdtypes.html#lists">Sequence Types | list (Python Documentation)</a>
  */
 @JvmInline
 public value class StarList(
@@ -1291,6 +1299,12 @@ public value class StarList(
     }
 }
 
+/**
+ * A dictionary is a mutable mapping from keys to values.
+ *
+ * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#dictionaries">Data types | Dictionaries (Starlark Spec)</a>
+ * @see <a href="https://docs.python.org/3/library/stdtypes.html#mapping-types-dict">Mapping Types | dict (Python Documentation)</a>
+ */
 @JvmInline
 public value class StarDict(
     // Map keys must be hashable.
@@ -1351,7 +1365,7 @@ internal fun attrNames(values: Map<String, StarValue>): List<StarStr> {
  * A tuple is an immutable sequence of values.
  *
  * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#tuples">Data types | Tuples (Starlark Spec)</a>
- * @see <a href="https://docs.python.org/3/library/stdtypes.html#tuples">Sequence Types | Tuples (Python Documentation)</a>
+ * @see <a href="https://docs.python.org/3/library/stdtypes.html#tuples">Sequence Types | tuple (Python Documentation)</a>
  */
 @JvmInline
 public value class StarTuple(
@@ -1359,7 +1373,7 @@ public value class StarTuple(
 ) : StarValue {
     override fun toString(): String = "StarTuple:$contents"
     override val str: StarStr
-        get() = toStr(this.contents).toStarStr()
+        get() = toStr(contents).toStarStr()
     override val type: StarStr
         get() = "tuple".toStarStr()
     override val bool: StarBool
