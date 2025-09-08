@@ -20,6 +20,7 @@ Implementation of [Starlark](https://github.com/bazelbuild/starlark) in pure Kot
 - passes upstream test suite even
 - pure Kotlin Multiplatform (no dependency on the JVM)
 - simplicity of implementation
+- well-documented and reasonably clean code
 
 ## Non-goals
 
