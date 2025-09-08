@@ -131,7 +131,7 @@ public class EvaluatorVisitor(
                 )
                 val contents = mutableSetOf<StarValue>()
                 if (args.size == 1) {
-                    val arg = args[0] as? StarIterable ?: throw RuntimeError(
+                    val arg = args[0] as? StarCollection ?: throw RuntimeError(
                         message = "set: for parameter 1: got ${args[0].type.str.value}, want iterable"
                     )
                     for (item in arg.iterator()) {
@@ -449,10 +449,8 @@ public class EvaluatorVisitor(
             }
 
             TokenType.IN -> {
-                if (right is StarList) return right.contents.contains(left).toStarBool()
-                if (right is StarTuple) return right.contents.contains(left).toStarBool()
-                if (left is StarStr && right is StarStr) return (right.value.contains(left.value)).toStarBool()
-                if (left is StarInt && right is StarRange) return right.progression.contains(left.value).toStarBool()
+                if (right is StarStr) return (right.contains(left))
+                if (right is StarCollection) return right.contains(left)
                 throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator 'in'",
@@ -460,10 +458,8 @@ public class EvaluatorVisitor(
             }
 
             TokenType.NOT_IN -> {
-                if (right is StarList) return (!right.contents.contains(left)).toStarBool()
-                if (right is StarTuple) return (!right.contents.contains(left)).toStarBool()
-                if (left is StarStr && right is StarStr) return (!right.value.contains(left.value)).toStarBool()
-                if (left is StarInt && right is StarRange) return (!right.progression.contains(left.value)).toStarBool()
+                if (right is StarStr) return (!right.contains(left))
+                if (right is StarCollection) return !right.contains(left)
                 throw RuntimeError(
                     token = expr.operator,
                     message = "operands '$left' and '$right' aren't supported by operator 'not in'",
@@ -787,7 +783,7 @@ public class EvaluatorVisitor(
 
     override fun visitForStmt(stmt: ForStmt) {
         val iterable = evaluate(stmt.iterable) // evaluates to e.g. StarRange
-        if (iterable !is StarIterable) {
+        if (iterable !is StarCollection) {
             throw RuntimeError(message = "${iterable.type.value} value is not iterable")
         }
         val iterator = iterable.iterator()
@@ -912,13 +908,27 @@ public interface StarCallable {
     ): StarValue
 }
 
-public interface StarIterable {
+/**
+ * A data structure of a defined length that contains multiple elements.
+ *
+ * - Element membership can be tested using the `in` operator.
+ * - Elements can be processed in a `for` loop or comprehension
+ *
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#collection-types">Collection types (Starlark Spec)</a>
+ */
+public interface StarCollection {
+    public fun len(): StarInt
+    public fun contains(other: StarValue): StarBool
     public fun iterator(): Iterator<StarValue>
 }
 
 /**
- * A HasAttrs value has fields or methods that may be read by a dot expression (y = x.f).
- * Attribute names may be listed using the built-in 'dir' function.
+ * The interface of types that may have attributes, i.e., fields and methods.
+ *
+ * Attributes may be read by a dot expression (`y = x.f`).
+ * Attribute names may be listed using the built-in `dir` function.
+ *
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#dot-expressions">Dot expressions (Starlark Spec)</a>
  */
 public interface StarHasAttributes {
     public fun attr(name: String): StarValue?
@@ -950,6 +960,8 @@ public sealed class StarBool(public val value: Boolean) : StarValue {
 
     public data object True : StarBool(true)
     public data object False : StarBool(false)
+
+    public operator fun not(): StarBool = if (value) False else True
 }
 
 private fun Boolean.toStarBool(): StarBool = if (this) StarBool.True else StarBool.False
@@ -1033,6 +1045,15 @@ public value class StarStr(
     }
 
     override fun attrNames(): List<StarValue> = attrNames(methods)
+
+    public fun len(): StarInt = value.length.toStarInt()
+
+    public fun contains(other: StarValue): StarBool {
+        if (other !is StarStr) {
+            throw RuntimeError(message = "'in <str>' requires str as left operand, not ${other.type.value}")
+        }
+        return (other.value in value).toStarBool()
+    }
 
     public companion object {
         public val methods: Map<String, StarBuiltinFunction<StarStr>> = mapOf(
@@ -1183,7 +1204,7 @@ internal fun subscriptIndex(idx: Int, size: Int): Int {
 @JvmInline
 public value class StarList(
     public val contents: MutableList<StarValue> = mutableListOf(),
-) : StarValue, StarHasAttributes, StarIterable {
+) : StarValue, StarHasAttributes, StarCollection {
     override fun toString(): String = "StarList:$contents"
     override val str: StarStr
         get() = toStr(contents).toStarStr()
@@ -1215,6 +1236,10 @@ public value class StarList(
 
     override fun attrNames(): List<StarValue> = attrNames(methods)
 
+    override fun len(): StarInt = contents.size.toStarInt()
+
+    override fun contains(other: StarValue): StarBool = (other in contents).toStarBool()
+
     override fun iterator(): Iterator<StarValue> = contents.iterator()
 
     public companion object {
@@ -1233,7 +1258,7 @@ public value class StarList(
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
                 if (args.size != 1) throw RuntimeError(message = "extend: got ${args.size} arguments, want 1")
 
-                val iterable = args[0] as? StarIterable ?: throw RuntimeError(
+                val iterable = args[0] as? StarCollection ?: throw RuntimeError(
                     message = "extend: got ${args[0].type.value}, want iterable",
                 )
                 for (item in iterable.iterator()) {
@@ -1346,7 +1371,7 @@ public value class StarDict(
     // Attempting to use a non-hashable value as a key in a dictionary results in a dynamic error.
     // Idea: check hashability at insertion time.
     public val contents: MutableMap<StarValue, StarValue> = mutableMapOf(), // TODO: Make sure it preserves insertion order
-) : StarValue, StarHasAttributes {
+) : StarValue, StarHasAttributes, StarCollection {
     override fun toString(): String = "StarDict:$contents"
     override val str: StarStr
         get() = toStr(contents).toStarStr()
@@ -1377,6 +1402,12 @@ public value class StarDict(
 
     override fun attrNames(): List<StarValue> = attrNames(methods)
 
+    override fun len(): StarInt = contents.size.toStarInt()
+
+    override fun contains(other: StarValue): StarBool = (other in contents).toStarBool()
+
+    override fun iterator(): Iterator<StarValue> = contents.keys.iterator()
+
     public companion object {
         public val methods: Map<String, StarBuiltinFunction<StarDict>> = mapOf(
             "clear" to StarBuiltinFunction("clear") { _, fn, args, kwargs ->
@@ -1403,7 +1434,7 @@ internal fun attrNames(values: Map<String, StarValue>): List<StarStr> {
 @JvmInline
 public value class StarTuple(
     public val contents: List<StarValue> = listOf(),
-) : StarValue {
+) : StarValue, StarHasAttributes, StarCollection {
     override fun toString(): String = "StarTuple:$contents"
     override val str: StarStr
         get() = toStr(contents).toStarStr()
@@ -1428,12 +1459,22 @@ public value class StarTuple(
             append(")")
         }
     }
+
+    override fun attr(name: String): StarValue? = null // Tuples have no methods.
+
+    override fun attrNames(): List<StarValue> = emptyList()
+
+    override fun len(): StarInt = contents.size.toStarInt()
+
+    override fun contains(other: StarValue): StarBool = (other in contents).toStarBool()
+
+    override fun iterator(): Iterator<StarValue> = contents.iterator()
 }
 
 @JvmInline
 public value class StarSet(
     public val contents: MutableSet<StarValue> = mutableSetOf(),
-) : StarValue, StarHasAttributes {
+) : StarValue, StarHasAttributes, StarCollection {
     override fun toString(): String = "StarSet:$contents"
     override val str: StarStr
         get() = toStr(contents).toStarStr()
@@ -1460,6 +1501,12 @@ public value class StarSet(
     }
 
     override fun attrNames(): List<StarValue> = attrNames(methods)
+
+    override fun len(): StarInt = contents.size.toStarInt()
+
+    override fun contains(other: StarValue): StarBool = (other in contents).toStarBool()
+
+    override fun iterator(): Iterator<StarValue> = contents.iterator()
 
     public companion object {
         public val methods: Map<String, StarBuiltinFunction<StarSet>> = mapOf(
@@ -1549,7 +1596,7 @@ internal class StarRange(
     private val end: Int,
     private val start: Int = 0,
     private val step: Int = 1,
-) : StarValue, StarIterable {
+) : StarValue, StarCollection {
     override fun toString(): String = "StarRange:${buildRange()}"
     override val str: StarStr = "range${buildRange()}".toStarStr()
     override val type: StarStr = "range".toStarStr()
@@ -1558,6 +1605,15 @@ internal class StarRange(
 
     val progression: IntProgression
         get() = (start..<end step step)
+
+    override fun len(): StarInt = progression.count().toStarInt()
+
+    override fun contains(other: StarValue): StarBool {
+        if (other !is StarInt) {
+            throw RuntimeError(message = "'in <range>' requires int as left operand, not ${other.type.value}")
+        }
+        return (other.value in progression).toStarBool()
+    }
 
     override fun iterator(): Iterator<StarValue> {
         val iterator = progression.iterator()
