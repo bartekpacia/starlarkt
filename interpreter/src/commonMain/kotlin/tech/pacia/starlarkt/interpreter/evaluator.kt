@@ -903,6 +903,19 @@ public interface StarValue {
     public val bool: StarBool
 }
 
+public interface StarCallable {
+    public val name: String
+    public fun call(
+        interpreter: EvaluatorVisitor,
+        args: StarTuple,
+        kwargs: StarDict,
+    ): StarValue
+}
+
+public interface StarIterable {
+    public fun iterator(): Iterator<StarValue>
+}
+
 /**
  * A HasAttrs value has fields or methods that may be read by a dot expression (y = x.f).
  * Attribute names may be listed using the built-in 'dir' function.
@@ -1459,20 +1472,6 @@ public value class StarSet(
             },
         )
     }
-}
-
-
-public interface StarCallable {
-    public val name: String
-    public fun call(
-        interpreter: EvaluatorVisitor,
-        args: StarTuple,
-        kwargs: StarDict,
-    ): StarValue
-}
-
-public interface StarIterable {
-    public fun iterator(): Iterator<StarValue>
 }
 
 /**
