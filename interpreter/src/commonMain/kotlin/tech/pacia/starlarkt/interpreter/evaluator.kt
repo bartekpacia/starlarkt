@@ -198,7 +198,7 @@ public class EvaluatorVisitor(
      * Evaluates a single binary expression.
      *
      * Result of arithmetic operations has type `float` unless both operands have type `int`
-     * ([source](https://github.com/google/starlark-go/blob/master/doc/spec.md#arithmetic-operations)).
+     * ([source](https://github.com/bazelbuild/starlark/blob/master/spec.md#arithmetic-operations)).
      */
     override fun visitBinaryExpr(expr: BinaryExpr): StarValue {
         val left: StarValue = evaluate(expr.left)
@@ -872,7 +872,7 @@ private class Continue : RuntimeException()
 /**
  * The interface that all types in Starlark must implement.
  *
- * Starlark has 11 [core data types](https://github.com/google/starlark-go/blob/master/doc/spec.md#data-types).
+ * Starlark has 11 [core data types](https://github.com/bazelbuild/starlark/blob/master/spec.md#data-types).
  * An application that embeds the Starlark interpreter may define additional types that behave like Starlark values.
  */
 public interface StarValue {
@@ -928,7 +928,7 @@ public interface StarHasAttributes {
 /**
  * A distinguished value used to indicate the absence of any other value.
  *
- * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#none">Data types | None (Starlark Spec)</a>
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#none">Data types | None (Starlark Spec)</a>
  * @see <a href="https://docs.python.org/3/library/stdtypes.html#the-null-object">Other Built-in Types | The Null Object (Python Documentation)</a>
  */
 public object StarNoneValue : StarValue {
@@ -939,7 +939,7 @@ public object StarNoneValue : StarValue {
 }
 
 /**
- * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#booleans">Data types | bool (Starlark Spec)</a>
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#booleans">Data types | bool (Starlark Spec)</a>
  * @see <a href="https://docs.python.org/3/library/stdtypes.html#boolean-type-bool">Boolean Type | bool (Python Documentation)</a>
  */
 public sealed class StarBool(public val value: Boolean) : StarValue {
@@ -955,7 +955,7 @@ public sealed class StarBool(public val value: Boolean) : StarValue {
 private fun Boolean.toStarBool(): StarBool = if (this) StarBool.True else StarBool.False
 
 /**
- * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#integers">Data types | Integers (Starlark Spec)</a>
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#integers">Data types | Integers (Starlark Spec)</a>
  * @see <a href="https://docs.python.org/3/library/stdtypes.html#numeric-types-int-float-complex">Numeric Types – int, float, complex (Python Documentation)</a>
  */
 @JvmInline
@@ -980,7 +980,7 @@ public value class StarInt(
 }
 
 /**
- * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#floating-point-numbers">Data types | Floating-point numbers (Starlark Spec)</a>
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#floating-point-numbers">Data types | Floating-point numbers (Starlark Spec)</a>
  * @see <a href="https://docs.python.org/3/library/stdtypes.html#numeric-types-int-float-complex">Numeric Types – int, float, complex (Python Documentation)</a>
  */
 @JvmInline
@@ -1006,7 +1006,7 @@ public value class StarFloat(
 }
 
 /**
- * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#strings">Data types | Strings (Starlark Spec)</a>
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#strings">Data types | Strings (Starlark Spec)</a>
  * @see <a href="https://docs.python.org/3/library/stdtypes.html#text-sequence-type-str">Text Sequence Type | str (Python Documentation)</a>
  */
 @JvmInline
@@ -1177,7 +1177,7 @@ internal fun subscriptIndex(idx: Int, size: Int): Int {
 /**
  * A list is a mutable sequence of values.
  *
- * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#lists">Data types | Lists (Starlark Spec)</a>
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#lists">Data types | Lists (Starlark Spec)</a>
  * @see <a href="https://docs.python.org/3/library/stdtypes.html#lists">Sequence Types | list (Python Documentation)</a>
  */
 @JvmInline
@@ -1335,7 +1335,7 @@ public value class StarList(
 /**
  * A dictionary is a mutable mapping from keys to values.
  *
- * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#dictionaries">Data types | Dictionaries (Starlark Spec)</a>
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#dictionaries">Data types | Dictionaries (Starlark Spec)</a>
  * @see <a href="https://docs.python.org/3/library/stdtypes.html#mapping-types-dict">Mapping Types | dict (Python Documentation)</a>
  */
 @JvmInline
@@ -1397,7 +1397,7 @@ internal fun attrNames(values: Map<String, StarValue>): List<StarStr> {
 /**
  * A tuple is an immutable sequence of values.
  *
- * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#tuples">Data types | Tuples (Starlark Spec)</a>
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#tuples">Data types | Tuples (Starlark Spec)</a>
  * @see <a href="https://docs.python.org/3/library/stdtypes.html#tuples">Sequence Types | tuple (Python Documentation)</a>
  */
 @JvmInline
@@ -1477,7 +1477,7 @@ public value class StarSet(
 /**
  * Function implemented in Starlark.
  *
- * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#functions">Data types | Functions (Starlark Spec)</a>
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#functions">Data types | Functions (Starlark Spec)</a>
  */
 public class StarFunction(
     public override val name: String,
@@ -1500,7 +1500,7 @@ public class StarFunction(
  *
  * Also known as `builtin_function_or_method`.
  *
- * @see <a href="https://github.com/google/starlark-go/blob/master/doc/spec.md#built-in-functions">Data types | Built-in functions (Starlark Spec)</a>
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#built-in-functions">Data types | Built-in functions (Starlark Spec)</a>
  */
 public class StarBuiltinFunction<T : StarValue>(
     public override val name: String,

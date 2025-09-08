@@ -149,7 +149,7 @@ public abstract class Stmt {
 }
 
 /**
- * See [Function definitions](https://github.com/google/starlark-go/blob/master/doc/spec.md#function-definitions).
+ * See [Function definitions](https://github.com/bazelbuild/starlark/blob/master/spec.md#function-definitions).
  */
 public data class DefStmt(
     public val name: Token,

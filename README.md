@@ -34,6 +34,7 @@ Implementation of [Starlark](https://github.com/bazelbuild/starlark) in pure Kot
 
 - [overview](https://bazel.build/rules/language)
 - [Starlark implementation in Go by Google](https://github.com/google/starlark-go):
+    - [spec (Bazel (official?) version)][bazel_spec]
     - [spec (Go version)][go_spec], including [grammar][go_grammar]
     - [implementation doc](https://github.com/google/starlark-go/blob/master/doc/impl.md)
 - [Starlark implementation in Java by Google](https://github.com/bazelbuild/bazel/tree/master/src/main/java/net/starlark/java)
@@ -45,14 +46,6 @@ Implementation of [Starlark](https://github.com/bazelbuild/starlark) in pure Kot
 - [awesome-starlark](https://github.com/laurentlb/awesome-starlark)
 
 Yes, the useful info is kinda all over the place.
-
-[go_spec]: https://github.com/google/starlark-go/blob/master/doc/spec.md
-
-[go_grammar]: https://github.com/google/starlark-go/blob/master/syntax/grammar.txt
-
-[java_spec]: https://github.com/bazelbuild/starlark/blob/master/spec.md
-
-[java_grammar]: https://github.com/bazelbuild/starlark/blob/master/spec.md#grammar-reference
 
 ## Development
 
@@ -91,3 +84,13 @@ Run tests (on JVM, because it supports JUnit, which has more cool features than 
 ```console
 $ ./gradlew :interpreter:jvmTest
 ```
+
+[bazel_spec]: https://github.com/bazelbuild/starlark/blob/master/spec.md
+
+[go_spec]: https://github.com/google/starlark-go/blob/master/doc/spec.md
+
+[go_grammar]: https://github.com/google/starlark-go/blob/master/syntax/grammar.txt
+
+[java_spec]: https://github.com/bazelbuild/starlark/blob/master/spec.md
+
+[java_grammar]: https://github.com/bazelbuild/starlark/blob/master/spec.md#grammar-reference

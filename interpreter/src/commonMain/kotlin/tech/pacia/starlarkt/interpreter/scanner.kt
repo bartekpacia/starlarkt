@@ -13,7 +13,7 @@ import tech.pacia.starlarkt.interpreter.TokenType.*
  *
  *  Each token is formed from the longest sequence of characters that would form a valid token of each kind.
  *
- *  See the [relevant spec fragment "Lexical Elements"](https://github.com/google/starlark-go/blob/master/doc/spec.md#lexical-elements).
+ *  See the [relevant spec fragment "Lexical Elements"](https://github.com/bazelbuild/starlark/blob/master/spec.md#lexical-elements).
  */
 public enum class TokenType {
     // Single-character tokens
