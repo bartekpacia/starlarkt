@@ -6,6 +6,9 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
 import tech.pacia.starlarkt.interpreter.*
+import tech.pacia.starlarkt.interpreter.runtime.EvaluatorVisitor
+import tech.pacia.starlarkt.interpreter.runtime.StarBuiltinFunction
+import tech.pacia.starlarkt.interpreter.runtime.StarInt
 
 val fs = SystemFileSystem
 

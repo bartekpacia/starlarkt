@@ -64,7 +64,7 @@ abstract class BaseIntegrationTest {
 
         val actualOutput = StringBuilder()
         val program = parse()
-        val evaluator = EvaluatorVisitor(
+        val evaluator = _root_ide_package_.tech.pacia.starlarkt.interpreter.runtime.EvaluatorVisitor(
             onRuntimeError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) },
             onOutput = { text -> actualOutput.append(text) },
         )
