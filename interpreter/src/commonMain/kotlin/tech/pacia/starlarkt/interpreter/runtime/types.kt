@@ -70,6 +70,16 @@ public interface StarCollection {
 }
 
 /**
+ * A data structure whose elements can be accessed with an integer index or a slice expression.
+ *
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#collection-types">Collection types (Starlark Spec)</a>
+ */
+public interface StarSequence {
+    public operator fun get(index: Int): StarValue
+    public fun slice(indices: IntRange): StarSequence
+}
+
+/**
  * The interface of types that may have attributes, i.e., fields and methods.
  *
  * Attributes may be read by a dot expression (`y = x.f`).
@@ -100,7 +110,7 @@ public object StarNoneValue : StarValue {
 }
 
 /**
- * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#booleans">Data types | bool (Starlark Spec)</a>
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#booleans">Data types | Booleans (Starlark Spec)</a>
  * @see <a href="https://docs.python.org/3/library/stdtypes.html#boolean-type-bool">Boolean Type | bool (Python Documentation)</a>
  */
 public sealed class StarBool(public val value: Boolean) : StarValue {
@@ -322,7 +332,7 @@ public value class StarStr(
 @JvmInline
 public value class StarList(
     public val contents: MutableList<StarValue> = mutableListOf(),
-) : StarValue, StarHasAttributes, StarCollection {
+) : StarValue, StarHasAttributes, StarCollection, StarSequence {
     override fun toString(): String = "StarList:$contents"
     override val str: StarStr
         get() = toStr(contents).toStarStr()
@@ -359,6 +369,10 @@ public value class StarList(
     override fun contains(other: StarValue): StarBool = (other in contents).toStarBool()
 
     override fun iterator(): Iterator<StarValue> = contents.iterator()
+
+    override operator fun get(index: Int): StarValue = contents[index]
+
+    override fun slice(indices: IntRange): StarSequence = StarList(contents.slice(indices).toMutableList())
 
     public companion object {
         public val methods: Map<String, StarBuiltinFunction<StarList>> = mapOf(
@@ -476,6 +490,55 @@ public value class StarList(
 }
 
 /**
+ * A tuple is an immutable sequence of values.
+ *
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#tuples">Data types | Tuples (Starlark Spec)</a>
+ * @see <a href="https://docs.python.org/3/library/stdtypes.html#tuples">Sequence Types | tuple (Python Documentation)</a>
+ */
+@JvmInline
+public value class StarTuple(
+    public val contents: List<StarValue> = listOf(),
+) : StarValue, StarHasAttributes, StarCollection, StarSequence {
+    override fun toString(): String = "StarTuple:$contents"
+    override val str: StarStr
+        get() = toStr(contents).toStarStr()
+    override val type: StarStr
+        get() = "tuple".toStarStr()
+    override val bool: StarBool
+        get() = (contents.isNotEmpty()).toStarBool()
+
+    public val size: Int
+        get() = contents.size
+
+    private fun toStr(list: List<StarValue>): String {
+        return buildString {
+            append("(")
+            list.forEachIndexed { i, element ->
+                append(element.str.value)
+                val isLast = i == list.size - 1
+                if (!isLast) append(", ")
+            }
+            append(")")
+        }
+    }
+
+    override fun attr(name: String): StarValue? = null // Tuples have no methods.
+
+    override fun attrNames(): List<StarValue> = emptyList()
+
+    override fun len(): StarInt = contents.size.toStarInt()
+
+    override fun contains(other: StarValue): StarBool = (other in contents).toStarBool()
+
+    override fun iterator(): Iterator<StarValue> = contents.iterator()
+
+    override operator fun get(index: Int): StarValue = contents[index]
+
+    override fun slice(indices: IntRange): StarSequence = StarTuple(contents.slice(indices))
+}
+
+
+/**
  * A dictionary is a mutable mapping from keys to values.
  *
  * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#dictionaries">Data types | Dictionaries (Starlark Spec)</a>
@@ -537,56 +600,6 @@ public value class StarDict(
             },
         )
     }
-}
-
-internal fun attrNames(values: Map<String, StarValue>): List<StarStr> {
-    return values.map { value -> value.key.toStarStr() }.sortedBy { name -> name.value }
-}
-
-/**
- * A tuple is an immutable sequence of values.
- *
- * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#tuples">Data types | Tuples (Starlark Spec)</a>
- * @see <a href="https://docs.python.org/3/library/stdtypes.html#tuples">Sequence Types | tuple (Python Documentation)</a>
- */
-@JvmInline
-public value class StarTuple(
-    public val contents: List<StarValue> = listOf(),
-) : StarValue, StarHasAttributes, StarCollection {
-    override fun toString(): String = "StarTuple:$contents"
-    override val str: StarStr
-        get() = toStr(contents).toStarStr()
-    override val type: StarStr
-        get() = "tuple".toStarStr()
-    override val bool: StarBool
-        get() = (contents.isNotEmpty()).toStarBool()
-
-    public val size: Int
-        get() = contents.size
-
-    public operator fun get(index: Int): StarValue = contents[index]
-
-    private fun toStr(list: List<StarValue>): String {
-        return buildString {
-            append("(")
-            list.forEachIndexed { i, element ->
-                append(element.str.value)
-                val isLast = i == list.size - 1
-                if (!isLast) append(", ")
-            }
-            append(")")
-        }
-    }
-
-    override fun attr(name: String): StarValue? = null // Tuples have no methods.
-
-    override fun attrNames(): List<StarValue> = emptyList()
-
-    override fun len(): StarInt = contents.size.toStarInt()
-
-    override fun contains(other: StarValue): StarBool = (other in contents).toStarBool()
-
-    override fun iterator(): Iterator<StarValue> = contents.iterator()
 }
 
 @JvmInline

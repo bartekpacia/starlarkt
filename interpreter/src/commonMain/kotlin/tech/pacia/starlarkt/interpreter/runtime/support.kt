@@ -27,3 +27,7 @@ internal fun subscriptIndex(idx: Int, size: Int): Int {
     }
     return idx
 }
+
+internal fun attrNames(values: Map<String, StarValue>): List<StarStr> {
+    return values.map { value -> value.key.toStarStr() }.sortedBy { name -> name.value }
+}
