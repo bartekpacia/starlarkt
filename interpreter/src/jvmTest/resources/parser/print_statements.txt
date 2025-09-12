@@ -1,0 +1,12 @@
+ExprStmt
+  expr: CallExpr
+    callee: VariableExpr name='print'
+    arg0: BinaryExpr operator='+'
+      left: LiteralExpr value='2'
+      right: LiteralExpr value='4'
+ExprStmt
+  expr: CallExpr
+    callee: VariableExpr name='print'
+    arg0: BinaryExpr operator='+'
+      left: LiteralExpr value='hello '
+      right: LiteralExpr value='world'

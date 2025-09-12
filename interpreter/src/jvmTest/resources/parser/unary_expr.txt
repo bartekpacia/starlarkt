@@ -1,0 +1,8 @@
+AssignStmt
+  lhs: VariableExpr name='a'
+  rhs: UnaryExpr operator='-'
+    right: LiteralExpr value='2'
+AssignStmt
+  lhs: VariableExpr name='b'
+  rhs: UnaryExpr operator='-'
+    right: LiteralExpr value='999'

@@ -1,0 +1,20 @@
+AssignStmt
+  lhs: VariableExpr name='i'
+  rhs: LiteralExpr value='0'
+WhileStmt
+  condition: BinaryExpr operator='<'
+    left: VariableExpr name='i'
+    right: LiteralExpr value='10'
+  stmt0: AssignStmt
+    lhs: VariableExpr name='i'
+    rhs: BinaryExpr operator='+'
+      left: VariableExpr name='i'
+      right: LiteralExpr value='1'
+  stmt1: ExprStmt
+    expr: CallExpr
+      callee: VariableExpr name='print'
+      arg0: VariableExpr name='i'
+ExprStmt
+  expr: CallExpr
+    callee: VariableExpr name='print'
+    arg0: LiteralExpr value='done'

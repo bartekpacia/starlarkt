@@ -1,0 +1,11 @@
+AssignStmt
+  lhs: VariableExpr name='x'
+  rhs: ListExpr
+    element0: LiteralExpr value='1'
+    element1: LiteralExpr value='2'
+    element2: LiteralExpr value='3'
+AssignStmt
+  lhs: SubscriptExpr
+    callee: VariableExpr name='x'
+    argument: LiteralExpr value='0'
+  rhs: LiteralExpr value='10'

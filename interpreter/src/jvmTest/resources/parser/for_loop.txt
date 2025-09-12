@@ -1,0 +1,15 @@
+ForStmt iterator='a'
+  iterable: CallExpr
+    callee: VariableExpr name='range'
+    arg0: LiteralExpr value='5'
+  stmt0: IfStmt
+    condition: BinaryExpr operator='>'
+      left: VariableExpr name='a'
+      right: LiteralExpr value='3'
+    thenBranch0: ExprStmt
+      expr: CallExpr
+        callee: VariableExpr name='print'
+        arg0: VariableExpr name='a'
+    thenBranch1: BreakStmt
+    elseBranch0: ContinueStmt
+  stmt1: PassStmt

@@ -1,0 +1,11 @@
+AssignStmt
+  lhs: VariableExpr name='a'
+  rhs: LiteralExpr value='1'
+AssignStmt
+  lhs: VariableExpr name='b'
+  rhs: LiteralExpr value='2'
+AssignStmt
+  lhs: VariableExpr name='c'
+  rhs: BinaryExpr operator='+'
+    left: VariableExpr name='a'
+    right: VariableExpr name='b'

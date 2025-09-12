@@ -1,0 +1,13 @@
+DefStmt name='foo'
+  stmt0: ExprStmt
+    expr: CallExpr
+      callee: VariableExpr name='print'
+      arg0: LiteralExpr value='foo called'
+  stmt1: ExprStmt
+    expr: CallExpr
+      callee: VariableExpr name='print'
+      arg0: LiteralExpr value='yo'
+ExprStmt
+  expr: CallExpr
+    callee: VariableExpr name='print'
+    arg0: LiteralExpr value='ok'

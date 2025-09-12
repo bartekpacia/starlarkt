@@ -1,0 +1,13 @@
+AssignStmt
+  lhs: VariableExpr name='d'
+  rhs: DictExpr
+    key0: LiteralExpr value='a'
+    value0: LiteralExpr value='1'
+    key1: LiteralExpr value='b'
+    value1: LiteralExpr value='2'
+    key2: LiteralExpr value='c'
+    value2: LiteralExpr value='3'
+ExprStmt
+  expr: CallExpr
+    callee: VariableExpr name='print'
+    arg0: VariableExpr name='d'

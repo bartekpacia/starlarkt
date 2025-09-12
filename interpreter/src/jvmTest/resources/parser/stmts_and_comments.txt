@@ -1,0 +1,4 @@
+ExprStmt
+  expr: CallExpr
+    callee: VariableExpr name='print'
+    arg0: LiteralExpr value='hey'

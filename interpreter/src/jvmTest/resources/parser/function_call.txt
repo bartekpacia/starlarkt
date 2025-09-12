@@ -1,0 +1,10 @@
+AssignStmt
+  lhs: VariableExpr name='lst'
+  rhs: ListExpr
+    element0: LiteralExpr value='1'
+    element1: LiteralExpr value='2'
+ExprStmt
+  expr: CallExpr
+    callee: AttributeExpr:append
+      callee: VariableExpr name='lst'
+    arg0: LiteralExpr value='42'

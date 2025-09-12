@@ -1,0 +1,10 @@
+AssignStmt
+  lhs: VariableExpr name='t'
+  rhs: TupleExpr
+    element0: LiteralExpr value='1'
+    element1: LiteralExpr value='2'
+    element2: LiteralExpr value='3'
+ExprStmt
+  expr: CallExpr
+    callee: VariableExpr name='print'
+    arg0: VariableExpr name='t'
