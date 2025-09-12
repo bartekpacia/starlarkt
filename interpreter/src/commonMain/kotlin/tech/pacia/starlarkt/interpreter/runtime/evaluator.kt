@@ -386,10 +386,6 @@ public class EvaluatorVisitor(
         return callee.call(this, args, kwargs)
     }
 
-    override fun visitGroupingExpr(expr: GroupingExpr): StarValue {
-        return evaluate(expr.expr)
-    }
-
     override fun visitLiteralExpr(expr: LiteralExpr): StarValue {
         return when (val literalValue = expr.value) {
             is String -> StarStr(literalValue)

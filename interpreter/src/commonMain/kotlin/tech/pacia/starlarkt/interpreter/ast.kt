@@ -9,7 +9,6 @@ public data class File(
 public interface ExprVisitor<R> {
     public fun visitBinaryExpr(expr: BinaryExpr): R
     public fun visitCallExpr(expr: CallExpr): R
-    public fun visitGroupingExpr(expr: GroupingExpr): R
     public fun visitLiteralExpr(expr: LiteralExpr): R
     public fun visitUnaryExpr(expr: UnaryExpr): R
     public fun visitVariableExpr(expr: VariableExpr): R
@@ -57,14 +56,6 @@ public data class SubscriptExpr(
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitSubscriptExpr(this)
-    }
-}
-
-public data class GroupingExpr(
-    public val expr: Expr,
-) : Expr() {
-    override fun <R> accept(visitor: ExprVisitor<R>): R {
-        return visitor.visitGroupingExpr(this)
     }
 }
 

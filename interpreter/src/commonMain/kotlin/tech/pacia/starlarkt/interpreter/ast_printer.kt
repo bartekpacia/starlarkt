@@ -118,10 +118,6 @@ public class AstDumpPrinter : ExprVisitor<Unit>, StmtVisitor<Unit> {
         indent--
     }
 
-    override fun visitGroupingExpr(expr: GroupingExpr) {
-        TODO("Not yet implemented")
-    }
-
     override fun visitLiteralExpr(expr: LiteralExpr) {
         heading("LiteralExpr value='${expr.value}'")
     }
