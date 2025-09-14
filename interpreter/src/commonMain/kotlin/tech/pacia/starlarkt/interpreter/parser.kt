@@ -31,7 +31,7 @@ public class Parser(
         return null
     }
 
-    //region "Normal" productions
+    //region Productions for statements
 
     private fun file(): File {
         val statements = mutableListOf<Stmt>()
@@ -205,19 +205,9 @@ public class Parser(
         return ExprStmt(expr)
     }
 
-    /**
-     * Parses a 'test', a single-component expression.
-     */
-    private fun test(): Expr {
-        // TODO: Implement LAMBDA
-        // TODO: Implement IF
-
-        return expression()
-    }
-
     //endregion
 
-    //region Productions for expression precedence
+    //region Productions for expressions (taking precedence into account)
 
     // The precedence of these productions conforms to Python.
     // See https://docs.python.org/3/reference/expressions.html#operator-precedence
