@@ -53,6 +53,17 @@ public class Parser(
     }
 
     private fun defStmt(): Stmt {
+        fun parameters(): List<Token> {
+            if (check(TokenType.RIGHT_PAREN)) return emptyList()
+
+            val params = mutableListOf(parameter())
+            while (match(TokenType.COMMA)) {
+                params.add(parameter())
+            }
+
+            return params
+        }
+
         val name = consume(TokenType.IDENTIFIER, "Expected function name after 'def'")
         consume(TokenType.LEFT_PAREN, "Expected '(' after function name")
         val params = parameters()
@@ -67,17 +78,6 @@ public class Parser(
             params = params,
             body = body,
         )
-    }
-
-    private fun parameters(): List<Token> {
-        if (check(TokenType.RIGHT_PAREN)) return emptyList()
-
-        val params = mutableListOf(parameter())
-        while (match(TokenType.COMMA)) {
-            params.add(parameter())
-        }
-
-        return params
     }
 
     private fun parameter(): Token {
@@ -224,11 +224,34 @@ public class Parser(
     // (Not 100% sure but pretty sure) 
 
     private fun expression(): Expr {
-        return or()
+        return lambdaExpr()
     }
 
-//    private fun binaryExpr(): Expr {
-//    }
+    private fun lambdaExpr(): Expr {
+        if (match(TokenType.LAMBDA)) {
+            val lambdaToken = previous()
+
+            fun parameters(): List<Token> {
+                val params = mutableListOf(parameter())
+                while (match(TokenType.COMMA)) {
+                    params.add(parameter())
+                }
+
+                return params
+            }
+
+            val parameters = parameters()
+            consume(TokenType.COLON, "Expected ':' after lambda parameter list")
+            val body = or()
+            return LambdaExpr(
+                params = parameters,
+                body = body,
+                lambdaToken = lambdaToken,
+            )
+        }
+
+        return or()
+    }
 
     private fun or(): Expr {
         var expr = and()

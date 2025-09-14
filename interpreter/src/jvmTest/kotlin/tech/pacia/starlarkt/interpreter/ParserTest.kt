@@ -44,7 +44,6 @@ class ParserTest {
                 dynamicTest(file.name) {
                     val starlarkFile = file.name
                     val fixtureFile = file.name.replace(".star", ".txt")
-                    println("name: ${file.name}")
                     doSingleTest(
                         starlarkFile = starlarkFile,
                         fixtureFile = fixtureFile,

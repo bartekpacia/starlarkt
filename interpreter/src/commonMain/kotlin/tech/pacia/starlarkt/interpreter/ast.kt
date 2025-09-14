@@ -9,6 +9,7 @@ public data class File(
 public interface ExprVisitor<R> {
     public fun visitBinaryExpr(expr: BinaryExpr): R
     public fun visitCallExpr(expr: CallExpr): R
+    public fun visitLambdaExpr(expr: LambdaExpr): R
     public fun visitLiteralExpr(expr: LiteralExpr): R
     public fun visitUnaryExpr(expr: UnaryExpr): R
     public fun visitVariableExpr(expr: VariableExpr): R
@@ -64,6 +65,16 @@ public data class LiteralExpr(
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitLiteralExpr(this)
+    }
+}
+
+public data class LambdaExpr(
+    public val params: List<Token>,
+    public val body: Expr,
+    public val lambdaToken: Token,
+) : Expr() {
+    override fun <R> accept(visitor: ExprVisitor<R>): R {
+        return visitor.visitLambdaExpr(this)
     }
 }
 

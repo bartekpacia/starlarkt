@@ -118,6 +118,13 @@ public class AstDumpPrinter : ExprVisitor<Unit>, StmtVisitor<Unit> {
         indent--
     }
 
+    override fun visitLambdaExpr(expr: LambdaExpr) {
+        heading("LambdaExpr params='${expr.params.joinToString(", ") { it.lexeme }}'")
+        indent++
+        field("body") { expr.body.accept(this) }
+        indent--
+    }
+
     override fun visitLiteralExpr(expr: LiteralExpr) {
         heading("LiteralExpr value='${expr.value}'")
     }

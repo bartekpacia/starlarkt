@@ -31,7 +31,9 @@ public class Environment(public val parent: Environment? = null, public val name
 
         if (parent != null) return parent.get(name)
 
-        throw RuntimeError(name, "Identifier '${name.lexeme}' is undefined")
+        println("Variable '${name.lexeme}' not found... Dumping environment:")
+        println(this)
+        throw RuntimeError(name, "Identifier '${name.lexeme}' on line ${name.line} is undefined")
     }
 
     public fun has(name: String): Boolean = values.contains(name)
@@ -386,6 +388,25 @@ public class EvaluatorVisitor(
         return callee.call(this, args, kwargs)
     }
 
+    override fun visitLambdaExpr(expr: LambdaExpr): StarValue {
+        return StarFunction(
+            name = "lambda",
+            implementation = { _, args, kwargs ->
+                if (args.size != expr.params.size) {
+                    throw RuntimeError(
+                        token = expr.lambdaToken,
+                        message = "Expected ${expr.params.size} arguments, got ${args.size}",
+                    )
+                }
+                val newEnvironment = Environment(parent = environment, name = "lambda")
+                expr.params.forEachIndexed { index, param ->
+                    newEnvironment.set(param.lexeme, args[index])
+                }
+                return@StarFunction this.evaluateExpressionInEnvironment(expr.body, newEnvironment)
+            },
+        )
+    }
+
     override fun visitLiteralExpr(expr: LiteralExpr): StarValue {
         return when (val literalValue = expr.value) {
             is String -> StarStr(literalValue)
@@ -546,7 +567,7 @@ public class EvaluatorVisitor(
         stmt.accept(this)
     }
 
-    private fun executeBlock(statements: List<Stmt>, environment: Environment) {
+    private fun executeStatementInEnvironment(statements: List<Stmt>, environment: Environment) {
         val previousEnvironment = this.environment
         try {
             this.environment = environment
@@ -556,6 +577,19 @@ public class EvaluatorVisitor(
         } finally {
             this.environment = previousEnvironment
         }
+    }
+
+    private fun evaluateExpressionInEnvironment(expr: Expr, environment: Environment): StarValue {
+        val previousEnvironment = this.environment
+        var retval: StarValue = StarNoneValue
+        try {
+            println("Evaluating expr $expr in environment $environment")
+            this.environment = environment
+            retval = evaluate(expr)
+        } finally {
+            this.environment = previousEnvironment
+        }
+        return retval
     }
 
     private fun evaluate(expr: Expr?): StarValue {
@@ -639,7 +673,7 @@ public class EvaluatorVisitor(
                     // TODO: pass kwargs
                 }
                 try {
-                    interpreter.executeBlock(statements = stmt.body, environment = newEnvironment)
+                    interpreter.executeStatementInEnvironment(statements = stmt.body, environment = newEnvironment)
                 } catch (`return`: Return) {
                     return@StarFunction `return`.value
                 }

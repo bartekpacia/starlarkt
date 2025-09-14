@@ -1,0 +1,11 @@
+AssignStmt
+  lhs: VariableExpr name='neg'
+  rhs: LambdaExpr params='x'
+    body: UnaryExpr operator='-'
+      right: VariableExpr name='x'
+AssignStmt
+  lhs: VariableExpr name='sum'
+  rhs: LambdaExpr params='x, y'
+    body: BinaryExpr operator='+'
+      left: VariableExpr name='x'
+      right: VariableExpr name='y'
