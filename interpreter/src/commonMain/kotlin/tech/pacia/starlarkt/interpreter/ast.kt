@@ -10,6 +10,7 @@ public interface ExprVisitor<R> {
     public fun visitBinaryExpr(expr: BinaryExpr): R
     public fun visitCallExpr(expr: CallExpr): R
     public fun visitLambdaExpr(expr: LambdaExpr): R
+    public fun visitIfExpr(expr: IfExpr): R
     public fun visitLiteralExpr(expr: LiteralExpr): R
     public fun visitUnaryExpr(expr: UnaryExpr): R
     public fun visitVariableExpr(expr: VariableExpr): R
@@ -75,6 +76,16 @@ public data class LambdaExpr(
 ) : Expr() {
     override fun <R> accept(visitor: ExprVisitor<R>): R {
         return visitor.visitLambdaExpr(this)
+    }
+}
+
+public data class IfExpr(
+    public val condition: Expr,
+    public val thenBranch: Expr,
+    public val elseBranch: Expr,
+) : Expr() {
+    override fun <R> accept(visitor: ExprVisitor<R>): R {
+        return visitor.visitIfExpr(this)
     }
 }
 

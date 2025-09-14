@@ -125,6 +125,15 @@ public class AstDumpPrinter : ExprVisitor<Unit>, StmtVisitor<Unit> {
         indent--
     }
 
+    override fun visitIfExpr(expr: IfExpr) {
+        heading("IfExpr")
+        indent++
+        field("condition") { expr.condition.accept(this) }
+        field("thenBranch") { expr.thenBranch.accept(this) }
+        field("elseBranch") { expr.elseBranch.accept(this) }
+        indent--
+    }
+
     override fun visitLiteralExpr(expr: LiteralExpr) {
         heading("LiteralExpr value='${expr.value}'")
     }

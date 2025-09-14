@@ -242,7 +242,7 @@ public class Parser(
 
             val parameters = parameters()
             consume(TokenType.COLON, "Expected ':' after lambda parameter list")
-            val body = or()
+            val body = ifExpr()
             return LambdaExpr(
                 params = parameters,
                 body = body,
@@ -250,7 +250,25 @@ public class Parser(
             )
         }
 
-        return or()
+        return ifExpr()
+    }
+
+    private fun ifExpr(): Expr {
+        val maybeThenExpr = or()
+
+        if (match(TokenType.IF)) {
+            val condition = expression()
+            consume(TokenType.ELSE, "Expected 'else' after 'if' statement condition")
+            val elseExpr = or()
+
+            return IfExpr(
+                condition = condition,
+                thenBranch = maybeThenExpr,
+                elseBranch = elseExpr,
+            )
+        }
+
+        return maybeThenExpr
     }
 
     private fun or(): Expr {

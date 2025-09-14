@@ -30,9 +30,6 @@ public class Environment(public val parent: Environment? = null, public val name
         }
 
         if (parent != null) return parent.get(name)
-
-        println("Variable '${name.lexeme}' not found... Dumping environment:")
-        println(this)
         throw RuntimeError(name, "Identifier '${name.lexeme}' on line ${name.line} is undefined")
     }
 
@@ -407,6 +404,15 @@ public class EvaluatorVisitor(
         )
     }
 
+    override fun visitIfExpr(expr: IfExpr): StarValue {
+        val conditionResult = evaluate(expr.condition)
+        return if (conditionResult.bool.value) {
+            evaluate(expr.thenBranch)
+        } else {
+            evaluate(expr.elseBranch)
+        }
+    }
+
     override fun visitLiteralExpr(expr: LiteralExpr): StarValue {
         return when (val literalValue = expr.value) {
             is String -> StarStr(literalValue)
@@ -583,7 +589,6 @@ public class EvaluatorVisitor(
         val previousEnvironment = this.environment
         var retval: StarValue = StarNoneValue
         try {
-            println("Evaluating expr $expr in environment $environment")
             this.environment = environment
             retval = evaluate(expr)
         } finally {
