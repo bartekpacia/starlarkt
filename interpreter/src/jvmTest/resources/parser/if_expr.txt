@@ -1,0 +1,5 @@
+ExprStmt
+  expr: IfExpr
+    condition: VariableExpr name='enabled'
+    thenBranch: LiteralExpr value='yes'
+    elseBranch: LiteralExpr value='no'
