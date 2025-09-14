@@ -102,6 +102,12 @@ public class EvaluatorVisitor(
     override fun visitBinaryExpr(expr: BinaryExpr): StarValue {
         val left: StarValue = evaluate(expr.left)
         val right: StarValue = evaluate(expr.right)
+
+        fun invalidTypes(wantedOperator: String): Nothing = throw RuntimeError(
+            token = expr.operator,
+            message = "operands '${left.type.value}' and '${right.type.value}' aren't supported by operator '$wantedOperator'",
+        )
+
         return when (expr.operator.type) {
             OR -> {
                 if (left.bool.value) StarBool.True
@@ -121,10 +127,7 @@ public class EvaluatorVisitor(
                     is StarFloat if right is StarFloat -> StarFloat(left.value - right.value)
                     is StarInt if right is StarFloat -> StarFloat(left.value - right.value)
                     is StarFloat if right is StarInt -> StarFloat(left.value - right.value)
-                    else -> throw RuntimeError(
-                        token = expr.operator,
-                        message = "operands '$left' and '$right' aren't supported by operator '-' (minus)",
-                    )
+                    else -> invalidTypes("'-' (minus)")
                 }
             }
 
@@ -144,10 +147,7 @@ public class EvaluatorVisitor(
                     is StarInt if right is StarFloat -> fpDivision(left.value.toFloat(), right.value)
                     is StarFloat if right is StarInt -> fpDivision(left.value, right.value.toFloat())
                     is StarFloat if right is StarFloat -> fpDivision(left.value, right.value)
-                    else -> throw RuntimeError(
-                        token = expr.operator,
-                        message = "operands '$left' and '$right' aren't supported by operator '/' (slash/divide)",
-                    )
+                    else -> invalidTypes("'/' (slash)")
                 }
             }
 
@@ -158,10 +158,8 @@ public class EvaluatorVisitor(
                     is StarFloat if right is StarFloat -> left * right
                     is StarInt if right is StarFloat -> left * right
                     is StarFloat if right is StarInt -> left * right
-                    else -> throw RuntimeError(
-                        token = expr.operator,
-                        message = "operands '$left' and '$right' aren't supported by operator '*' (star/multiply)",
-                    )
+                    is StarFloat if right is StarFloat -> left * right
+                    else -> invalidTypes("* (star)")
                 }
             }
 
@@ -179,10 +177,7 @@ public class EvaluatorVisitor(
                         StarList(newContents)
                     }
 
-                    else -> throw RuntimeError(
-                        token = expr.operator,
-                        message = "operands '$left' (${(left.type.value)}) and '$right' (${(right.type.value)}) aren't supported by operator '+' (plus)",
-                    )
+                    else -> invalidTypes("'+' (plus)")
                 }
             }
 
@@ -192,10 +187,7 @@ public class EvaluatorVisitor(
                     is StarFloat if right is StarFloat -> (left.value > right.value).toStarBool()
                     is StarInt if right is StarFloat -> (left.value > right.value).toStarBool()
                     is StarFloat if right is StarInt -> (left.value > right.value).toStarBool()
-                    else -> throw RuntimeError(
-                        token = expr.operator,
-                        message = "operands '$left' and '$right' aren't supported by operator '>' (greater)",
-                    )
+                    else -> invalidTypes("'>' (greater)")
                 }
             }
 
@@ -205,10 +197,7 @@ public class EvaluatorVisitor(
                     is StarFloat if right is StarFloat -> (left.value >= right.value).toStarBool()
                     is StarInt if right is StarFloat -> (left.value >= right.value).toStarBool()
                     is StarFloat if right is StarInt -> (left.value >= right.value).toStarBool()
-                    else -> throw RuntimeError(
-                        token = expr.operator,
-                        message = "operands '$left' and '$right' aren't supported by operator '>=' (greater-equal)",
-                    )
+                    else -> invalidTypes("'>=' (greater-equal)")
                 }
             }
 
@@ -218,10 +207,7 @@ public class EvaluatorVisitor(
                     is StarFloat if right is StarFloat -> (left.value < right.value).toStarBool()
                     is StarInt if right is StarFloat -> (left.value < right.value).toStarBool()
                     is StarFloat if right is StarInt -> (left.value < right.value).toStarBool()
-                    else -> throw RuntimeError(
-                        token = expr.operator,
-                        message = "operands '${left.str.value}' and '${right.str.value}' aren't supported by operator '<' (less)",
-                    )
+                    else -> invalidTypes("'<' (less)")
                 }
             }
 
@@ -231,10 +217,7 @@ public class EvaluatorVisitor(
                     is StarFloat if right is StarFloat -> (left.value <= right.value).toStarBool()
                     is StarInt if right is StarFloat -> (left.value <= right.value).toStarBool()
                     is StarFloat if right is StarInt -> (left.value <= right.value).toStarBool()
-                    else -> throw RuntimeError(
-                        token = expr.operator,
-                        message = "operands '$left' and '$right' aren't supported by operator '<=' (less-equal)",
-                    )
+                    else -> invalidTypes("'<=' (less-equal)")
                 }
             }
 
@@ -264,27 +247,18 @@ public class EvaluatorVisitor(
                         left.value.replaceFirst(oldValue = "%s", newValue = right.value),
                     )
 
-                    else -> throw RuntimeError(
-                        token = expr.operator,
-                        message = "operands '$left' and '$right' aren't supported by operator '%' (modulo)",
-                    )
+                    else -> invalidTypes("% (modulo)")
                 }
             }
 
             LESS_LESS -> {
                 if (left is StarInt && right is StarInt) StarInt(left.value shl right.value)
-                else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '<<' (left-shift)",
-                )
+                else invalidTypes("<< (left-shift)")
             }
 
             GREATER_GREATER -> {
                 if (left is StarInt && right is StarInt) StarInt(left.value shr right.value)
-                else throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '>>' (left-right)",
-                )
+                else invalidTypes(">> (right-shift)")
             }
 
             SLASH_SLASH -> {
@@ -308,10 +282,7 @@ public class EvaluatorVisitor(
                     is StarFloat if right is StarInt -> floorDivision(left.value, right.value.toFloat())
                     is StarInt if right is StarFloat -> floorDivision(left.value.toFloat(), right.value)
                     is StarFloat if right is StarFloat -> floorDivision(left.value, right.value)
-                    else -> throw RuntimeError(
-                        token = expr.operator,
-                        message = "operands '$left' and '$right' aren't supported by operator '//' (floor-div)",
-                    )
+                    else -> invalidTypes("'//' (floor-div)")
                 }
             }
 
@@ -324,45 +295,30 @@ public class EvaluatorVisitor(
             }
 
             PIPE -> {
-                if (left !is StarInt || right !is StarInt) throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '|' (pipe)",
-                )
+                if (left !is StarInt || right !is StarInt) invalidTypes("| (pipe)")
                 return StarInt(left.value or right.value)
             }
 
             CARET -> {
-                if (left !is StarInt || right !is StarInt) throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '^' (caret)",
-                )
+                if (left !is StarInt || right !is StarInt) invalidTypes("^ (caret)")
                 return StarInt(left.value xor right.value)
             }
 
             AMP -> {
-                if (left !is StarInt || right !is StarInt) throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator '&' (and)",
-                )
+                if (left !is StarInt || right !is StarInt) invalidTypes("& (and)")
                 return StarInt(left.value and right.value)
             }
 
             IN -> {
                 if (right is StarStr) return (right.contains(left))
                 if (right is StarCollection) return right.contains(left)
-                throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator 'in'",
-                )
+                invalidTypes("in")
             }
 
             NOT_IN -> {
                 if (right is StarStr) return (!right.contains(left))
                 if (right is StarCollection) return !right.contains(left)
-                throw RuntimeError(
-                    token = expr.operator,
-                    message = "operands '$left' and '$right' aren't supported by operator 'not in'",
-                )
+                invalidTypes("not in")
             }
 
             else -> {
