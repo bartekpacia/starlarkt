@@ -41,6 +41,12 @@ public object Builtins {
         return@StarBuiltinFunction args.contents.first().type
     }
 
+    /**
+     * Returns a new sorted list with the names of the [attributes][StarHasAttributes] of its operand.
+     *
+     * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#dir">dir (Starlark Spec)</a>
+     * @see <a href="https://docs.python.org/3/library/functions.html#dir">Built-in Functions | dir (Python Documentation)</a>
+     */
     public val dir: StarBuiltinFunction<Nothing> = StarBuiltinFunction("dir", null) { _, _, args, _ ->
         val argCount = 1
         if (args.size != argCount) throw RuntimeError(

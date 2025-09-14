@@ -181,7 +181,7 @@ public class EvaluatorVisitor(
 
                     else -> throw RuntimeError(
                         token = expr.operator,
-                        message = "operands '$left' (${(left::class.simpleName)}) and '$right' (${(right::class.simpleName)}) aren't supported by operator '+' (plus)",
+                        message = "operands '$left' (${(left.type.value)}) and '$right' (${(right.type.value)}) aren't supported by operator '+' (plus)",
                     )
                 }
             }
@@ -506,26 +506,31 @@ public class EvaluatorVisitor(
     override fun visitSubscriptExpr(expr: SubscriptExpr): StarValue {
         val arg = evaluate(expr.argument)
 
+        fun unhandledIndexOp(value: StarValue): Nothing = throw RuntimeError(
+            message = "unhandled index operation ${value.type.value}[${arg.type.value}]",
+        )
+
+        fun incorrectType(value: StarValue, expected: String): Nothing = throw RuntimeError(
+            message = "got ${value.type.value}, want $expected"
+        )
+
         return when (expr.callee) {
             is VariableExpr -> {
                 return when (val value = environment.get(expr.callee.name)) {
+                    // sequence + dict + str + bytes
+                    is StarSequence -> {
+                        if (arg !is StarInt) incorrectType(arg, "int")
+                        val idx1 = subscriptIndex(arg.value, value.len().value)
+                        value[idx1]
+                    }
+
                     is StarStr -> {
-                        if (arg !is StarInt) throw RuntimeError(message = "got str, want int")
+                        if (arg !is StarInt) throw RuntimeError(message = "got ${value.type.value}, want int")
                         val idx = subscriptIndex(arg.value, value.value.length)
                         value[idx]
                     }
 
-                    is StarList -> {
-                        if (arg !is StarInt) throw RuntimeError(message = "got str, want int")
-                        val idx = subscriptIndex(arg.value, value.size)
-                        value.contents[idx]
-                    }
-
-                    is StarTuple -> {
-                        if (arg !is StarInt) throw RuntimeError(message = "got str, want int")
-                        val idx = subscriptIndex(arg.value, value.size)
-                        value[idx]
-                    }
+                    // TODO: Support StarBytes
 
                     is StarDict -> {
                         if (arg is StarList || arg is StarDict) throw RuntimeError(
@@ -534,33 +539,41 @@ public class EvaluatorVisitor(
                         value.contents[arg] ?: throw RuntimeError(message = "key ${arg.str.value} not in dict")
                     }
 
-                    else -> throw RuntimeError(
-                        message = "unhandled index operation ${value.type.value}[${arg.type.value}]",
-                    )
+                    else -> unhandledIndexOp(value)
                 }
             }
 
             is ListExpr -> {
-                if (arg !is StarInt) throw RuntimeError(message = "subscript expression must be an integer")
-                val idx = arg.value
-                evaluate(expr.callee.elements[idx])
+                if (arg !is StarInt) throw RuntimeError(message = "list index: got ${arg.type.value}, want int")
+                val idx = subscriptIndex(arg.value, expr.callee.elements.size)
+                val list = evaluate(expr.callee) as StarList
+                list[idx]
+            }
+
+            is TupleExpr -> {
+                if (arg !is StarInt) throw RuntimeError(message = "tuple index: got ${arg.type.value}, want int")
+                val idx = subscriptIndex(arg.value, expr.callee.elements.size)
+                val tuple = evaluate(expr.callee) as StarTuple
+                tuple[idx]
+            }
+
+            is DictExpr -> {
+                if (arg is StarList || arg is StarDict) throw RuntimeError(
+                    message = "unhashable type: ${arg.type.value}",
+                )
+                val dict = evaluate(expr.callee) as StarDict
+                dict.contents[arg] ?: StarNoneValue
             }
 
             // Shouldn't ListExpr be a LiteralExpr?
             is LiteralExpr -> {
                 if (arg !is StarInt) throw RuntimeError(message = "subscript expression must be an integer")
-                val idx = arg.value
                 val value = evaluate(expr.callee)
                 if (value !is StarStr) throw RuntimeError(
-                    message = "subscript expression must be a StarStr (found ${value::class.simpleName})",
+                    message = "subscript expression must be a str (found ${value.type.value})",
                 )
-                // val value = expr.callee.value as StarStr
-                val actualIndex = if (idx < 0 && idx >= -value.length) value.length - abs(idx)
-                else if (idx < value.length) idx
-                else throw RuntimeError(
-                    message = "string index $idx out of range [${-value.length}:${value.length - 1}]",
-                )
-                return value[actualIndex]
+                val idx = subscriptIndex(arg.value, value.len().value)
+                return value[idx]
             }
 
             else -> throw RuntimeError(

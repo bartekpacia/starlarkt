@@ -46,7 +46,7 @@ public interface StarValue {
     public val bool: StarBool
 }
 
-public interface StarCallable {
+public interface StarCallable : StarValue {
     public val name: String
     public fun call(
         interpreter: EvaluatorVisitor,
@@ -63,18 +63,18 @@ public interface StarCallable {
  *
  * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#collection-types">Collection types (Starlark Spec)</a>
  */
-public interface StarCollection {
+public interface StarCollection : StarValue {
     public fun len(): StarInt
     public fun contains(other: StarValue): StarBool
     public fun iterator(): Iterator<StarValue>
 }
 
 /**
- * A data structure whose elements can be accessed with an integer index or a slice expression.
+ * A [StarCollection] that additionally supports subscript and slicing expressions.
  *
  * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#collection-types">Collection types (Starlark Spec)</a>
  */
-public interface StarSequence {
+public interface StarSequence : StarCollection {
     public operator fun get(index: Int): StarValue
     public fun slice(indices: IntRange): StarSequence
 }
@@ -83,11 +83,12 @@ public interface StarSequence {
  * The interface of types that may have attributes, i.e., fields and methods.
  *
  * Attributes may be read by a dot expression (`y = x.f`).
- * Attribute names may be listed using the built-in `dir` function.
+ *
+ * Attribute names may be listed using the [built-in `dir` function][Builtins.dir].
  *
  * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#dot-expressions">Dot expressions (Starlark Spec)</a>
  */
-public interface StarHasAttributes {
+public interface StarHasAttributes : StarValue {
     public fun attr(name: String): StarValue?
     public fun attrNames(): List<StarValue>
 }
