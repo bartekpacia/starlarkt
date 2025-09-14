@@ -1,0 +1,6 @@
+ExprStmt
+  expr: BinaryExpr operator='-'
+    left: BinaryExpr operator='-'
+      left: LiteralExpr value='10'
+      right: LiteralExpr value='3'
+    right: LiteralExpr value='2'

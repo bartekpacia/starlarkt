@@ -343,22 +343,11 @@ public class Parser(
         return expr
     }
 
+    // Higher precedence than shift
     private fun term(): Expr {
         var expr = factor()
 
         while (match(TokenType.PLUS, TokenType.MINUS)) {
-            val operator = previous()
-            val right = term()
-            expr = BinaryExpr(expr, operator, right)
-        }
-
-        return expr
-    }
-
-    private fun factor(): Expr {
-        var expr = unary()
-
-        while (match(TokenType.STAR, TokenType.PERCENT, TokenType.SLASH, TokenType.SLASH_SLASH)) {
             val operator = previous()
             val right = factor()
             expr = BinaryExpr(expr, operator, right)
@@ -367,8 +356,22 @@ public class Parser(
         return expr
     }
 
+    // Higher precedence than "term"
+    private fun factor(): Expr {
+        var expr = unary()
+
+        while (match(TokenType.STAR, TokenType.PERCENT, TokenType.SLASH, TokenType.SLASH_SLASH)) {
+            val operator = previous()
+            val right = unary()
+            expr = BinaryExpr(expr, operator, right)
+        }
+
+        return expr
+    }
+
     // TODO: Implement Positive, negative, bitwise NOT
 
+    // Higher precedence than "factor"
     private fun unary(): Expr {
         val expr = if (match(TokenType.MINUS, TokenType.PLUS, TokenType.TILDE)) {
             val operator = previous()
@@ -384,6 +387,7 @@ public class Parser(
     /**
      * Subscription, slicing, call, attribute reference
      */
+    // Higher precedence than "unary"
     private fun call(): Expr {
         var expr = operand()
         while (true) {
