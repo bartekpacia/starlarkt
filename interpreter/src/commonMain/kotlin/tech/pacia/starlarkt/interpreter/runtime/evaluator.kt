@@ -597,10 +597,7 @@ public class EvaluatorVisitor(
         return retval
     }
 
-    private fun evaluate(expr: Expr?): StarValue {
-        if (expr == null) throw RuntimeError(message = "expression to evaluate must not be null")
-        return expr.accept(this)
-    }
+    private fun evaluate(expr: Expr): StarValue = expr.accept(this)
 
     override fun visitExprStmt(stmt: ExprStmt) {
         val evaluatedValue = evaluate(stmt.expr)
