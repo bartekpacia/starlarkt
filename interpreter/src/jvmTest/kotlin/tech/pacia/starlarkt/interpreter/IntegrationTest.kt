@@ -1,19 +1,33 @@
 package tech.pacia.starlarkt.interpreter
 
+import kotlinx.io.buffered
 import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readString
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.TestFactory
+import tech.pacia.starlarkt.interpreter.runtime.EvaluatorVisitor
+import tech.pacia.starlarkt.interpreter.runtime.LoadException
+import tech.pacia.starlarkt.interpreter.runtime.ModuleResolver
+import java.io.FileNotFoundException
 import java.nio.file.Files
+import kotlin.io.bufferedReader
 import kotlin.io.path.name
+import kotlin.io.readText
 import kotlin.streams.asSequence
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.use
 
 abstract class BaseIntegrationTest {
     abstract val testDataPath: String
 
-    fun doSingleTest(filename: String, testDataPath: String) {
+    fun doSingleTest(
+        filename: String,
+        testDataPath: String,
+        moduleResolver: ModuleResolver,
+    ) {
         val testFilePath = Path("/samples", testDataPath, filename)
         val content =
             this::class.java.getResourceAsStream(testFilePath.toString())?.bufferedReader()?.use { it.readText() }
@@ -66,12 +80,16 @@ abstract class BaseIntegrationTest {
         }
 
         val actualOutput = StringBuilder()
-        val program = parse()
-        val evaluator = _root_ide_package_.tech.pacia.starlarkt.interpreter.runtime.EvaluatorVisitor(
+        val file = parse()
+        val evaluator = EvaluatorVisitor(
             onRuntimeError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) },
             onOutput = { text -> actualOutput.append(text) },
+            moduleResolver = moduleResolver,
         )
-        val evaluate: () -> Unit? = { evaluator.interpret(program!!) }
+        val evaluate: () -> Unit? = c@{
+            evaluator.interpret(file!!)
+            return@c null
+        }
 
         if (expectedRuntimeError.isNotEmpty()) {
             val exception = assertFailsWith<AssertionError> { evaluate() }
@@ -104,11 +122,55 @@ abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
                     doSingleTest(
                         filename = nioPath.name,
                         testDataPath = testDataPath,
+                        moduleResolver = { _: String -> throw AssertionError("not supported") },
                     )
                 }
             }
             .toList()
     }
+}
+
+abstract class ParametrizedDirectoryBaseIntegrationTest : BaseIntegrationTest() {
+    private val fs = SystemFileSystem
+
+    override val testDataPath: String
+        get() = "load"
+
+    @TestFactory
+    fun runSingle(): Iterable<DynamicTest> {
+        val testDirPath = Path("/samples", testDataPath)
+        val testDirUri = this::class.java.getResource(testDirPath.toString())?.toURI()
+            ?: throw IllegalStateException("Test directory not found: $testDirPath")
+
+        val testDirNioPath = java.nio.file.Path.of(testDirUri)
+        return Files.list(testDirNioPath)
+            .asSequence()
+            .filter { nioPath -> Files.isDirectory(nioPath) }
+            .map { nioPath ->
+                dynamicTest(nioPath.name) {
+                    doSingleTest(
+                        filename = nioPath.name + "/main.star",
+                        testDataPath = testDataPath,
+                        moduleResolver = c@{ moduleName: String ->
+                            val fileNioPath = nioPath.resolve(moduleName)
+                            return@c try {
+                                fs.source(Path(fileNioPath.toString())).buffered().use { source ->
+                                    source.readString()
+                                }
+                            } catch (nfe: FileNotFoundException) {
+                                throw LoadException(moduleName, nfe)
+                            }
+                        },
+                    )
+                }
+            }
+            .toList()
+    }
+
+}
+
+class LoadTest : ParametrizedDirectoryBaseIntegrationTest() {
+    override val testDataPath = "load"
 }
 
 class GenericIntegrationTest : ParametrizedBaseIntegrationTest() {

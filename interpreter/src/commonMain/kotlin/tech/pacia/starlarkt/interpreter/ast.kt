@@ -155,6 +155,7 @@ public interface StmtVisitor<R> {
     public fun visitBreakStmt(stmt: BreakStmt): R
     public fun visitContinueStmt(stmt: ContinueStmt): R
     public fun visitPassStmt(stmt: PassStmt): R
+    public fun visitLoadStmt(stmt: LoadStmt): R
 }
 
 public abstract class Stmt {
@@ -257,5 +258,14 @@ public data class PassStmt(
     }
 }
 
+public data class LoadStmt(
+    public val keyword: Token,
+    public val literalStrings: List<String>,
+    public val namedLiteralStrings: List<Pair<String, String>>,
+) : Stmt() {
+    override fun <R> accept(visitor: StmtVisitor<R>): R {
+        return visitor.visitLoadStmt(this)
+    }
+}
 
 //endregion

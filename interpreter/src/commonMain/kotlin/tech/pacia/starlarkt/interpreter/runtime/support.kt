@@ -1,5 +1,10 @@
 package tech.pacia.starlarkt.interpreter.runtime
 
+public data class Module(
+    // TODO: add name?
+    public val globals: Map<String, StarValue>,
+)
+
 internal inline fun <reified T : StarValue> starTypeName(): String = when (T::class) {
     StarInt::class -> "int"
     StarFloat::class -> "float"

@@ -1,0 +1,15 @@
+LoadStmt
+  arg0: 'hello'
+LoadStmt
+  arg0: 'hello'
+  arg1: 'symbol'
+LoadStmt
+  arg0: 'module.star'
+  arg1: 'x'
+  arg2: 'y'
+  arg3: 'z'
+LoadStmt
+  arg0: 'module.star'
+  arg1: 'x'
+  arg2: 'y'
+  arg3: 'z'
