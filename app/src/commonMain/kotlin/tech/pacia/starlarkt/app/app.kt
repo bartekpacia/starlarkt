@@ -5,16 +5,25 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
-import tech.pacia.starlarkt.interpreter.*
+import tech.pacia.starlarkt.interpreter.Parser
+import tech.pacia.starlarkt.interpreter.Scanner
 import tech.pacia.starlarkt.interpreter.runtime.EvaluatorVisitor
 import tech.pacia.starlarkt.interpreter.runtime.StarBuiltinFunction
 import tech.pacia.starlarkt.interpreter.runtime.StarInt
 
 val fs = SystemFileSystem
 
+fun resolveFileFromLocalFileSystem(moduleName: String): String {
+    println("Loading module $moduleName")
+    return fs.source(Path(moduleName)).buffered().use { source ->
+        source.readString()
+    }
+}
+
 val evaluator = EvaluatorVisitor(
     onRuntimeError = { errorMessage, _ -> println(errorMessage) },
     onOutput = ::print,
+    moduleResolver = ::resolveFileFromLocalFileSystem,
 ).apply {
     globals.set(
         name = "time",
@@ -41,9 +50,8 @@ fun execute(args: Array<String>) {
 }
 
 private fun runFile(path: String) {
-    val fileContent = fs.source(Path(path)).buffered().use { source ->
-        source.readString()
-    }
+    println("Running $path...")
+    val fileContent = resolveFileFromLocalFileSystem(path)
 
     run(fileContent)
 }

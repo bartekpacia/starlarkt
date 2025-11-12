@@ -6,12 +6,14 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 public class Environment(public val parent: Environment? = null, public val name: String) {
-    private val values: MutableMap<String, StarValue> = mutableMapOf()
+    private val _values: MutableMap<String, StarValue> = mutableMapOf()
+    public val values: Map<String, StarValue>
+        get() = _values
 
     override fun toString(): String {
         return buildString {
             append("Environment($name):\n")
-            for ((key, value) in values) {
+            for ((key, value) in _values) {
                 append("  $key = ${value.str}\n")
             }
             parent?.toString()?.lines()?.forEach { line ->
@@ -21,28 +23,76 @@ public class Environment(public val parent: Environment? = null, public val name
     }
 
     public fun set(name: String, value: StarValue) {
-        values[name] = value
+        _values[name] = value
     }
 
     public fun get(name: Token): StarValue {
-        if (values.contains(name.lexeme)) {
-            return values[name.lexeme] ?: StarNoneValue
+        if (_values.contains(name.lexeme)) {
+            return _values[name.lexeme] ?: StarNoneValue
         }
 
         if (parent != null) return parent.get(name)
         throw RuntimeError(name, "Identifier '${name.lexeme}' on line ${name.line} is undefined")
     }
 
-    public fun has(name: String): Boolean = values.contains(name)
+    public fun has(name: String): Boolean = _values.contains(name)
 }
 
+public class LoadException(moduleName: String, cause: Throwable?) : RuntimeException("cannot load $moduleName", cause)
+
 /**
- * Implements the interpreter. It walks the AST in the post-order traversal fashion (each node evaluates its children
- * before doing its own work)
+ * Resolves a Starlark module (in other words: a Starlark file) specified by the passed string argument into its text.
+ *
+ * The implementation determines how this string argument is interpreted.
+ * It can be, for example, a path in the local file system or a URL.
+ *
+ * Must throw [LoadException] if resolving fails.
+ *
+ * @see EvaluatorVisitor
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#load-statements">Load statements (Starlark spec)</a>
+ */
+public typealias ModuleResolver = (moduleName: String) -> String
+
+/**
+ * Implements the interpreter.
+ * It walks the AST in the post-order traversal fashion (each node evaluates its children before doing its own work).
+ *
+ * Evaluator evaluates a single Starlark module (in other words, a single Starlark file).
+ * However, this file can contain load statements that trigger resolving, loading, and execution of other Starlark files.
+ * For each such file, a new instance of [EvaluatorVisitor] is created.
+ *
+ * ## Terminology
+ *
+ * Loading a Starlark module can be divided into the 3 stages, described below.
+ * 
+ * If any of the stages fails, the whole loading process fails.
+ * In this case, [ModuleResolver] must throw a [LoadException], with the original exception as the cause.
+ *
+ * ### Resolving
+ *
+ * Transforming the first argument of `load()` (e.g. `lib/routines.star`) into a String (see [ModuleResolver]).
+ *
+ * Usually involves disk I/O or network calls.
+ *
+ * ### Preparing
+ *
+ * Scanning (see [Scanner]), parsing (see [Parser]), and semantic analysis (see: TODO).
+ *
+ * Results in a [File] (the top-level AST container).
+ *
+ * ### Execution
+ *
+ * Executing the file (responsibility of this class).
+ *
+ * Performed by the [interpret] method.
+ *
+ * Results in a [Module] and possibly some side effects, such as `print`s
+ * (the only side effect achievable with the built-in functions only). 
  */
 public class EvaluatorVisitor(
     private val onRuntimeError: (errorMessage: String, cause: Throwable) -> Unit,
     private val onOutput: (text: String) -> Unit,
+    private val moduleResolver: ModuleResolver,
 ) : ExprVisitor<StarValue>, StmtVisitor<Unit> {
 
     public val globals: Environment = Environment(name = "root")
@@ -78,7 +128,7 @@ public class EvaluatorVisitor(
         globals.set(name = "range", value = Builtins.range)
     }
 
-    public fun interpret(file: File) {
+    public fun interpret(file: File): Module {
         try {
             for (stmt in file.statements) {
                 execute(stmt)
@@ -91,6 +141,10 @@ public class EvaluatorVisitor(
             }
             onRuntimeError(message, err)
         }
+
+        return Module(
+            globals = globals.values,
+        )
     }
 
     /**
@@ -734,6 +788,68 @@ public class EvaluatorVisitor(
     override fun visitPassStmt(stmt: PassStmt) {
         // no-op
     }
+
+    override fun visitLoadStmt(stmt: LoadStmt) {
+        // TODO: execute a file to get a module. after execution save the module in cache.
+
+        val moduleName = stmt.literalStrings.firstOrNull() ?: throw RuntimeError(
+            message = "first operand of load statement must be a string literal",
+            token = stmt.keyword,
+        )
+
+        if (stmt.literalStrings.size < 2) {
+            throw RuntimeError(
+                message = "load statement must import at least 1 symbol",
+                token = stmt.keyword,
+            )
+        }
+
+        // TODO: run scanner, parser, and interpreter on the file
+        val module: Module
+        try {
+            val moduleText = moduleResolver(moduleName)
+            module = loadModule(moduleText)
+        } catch (err: LoadException) {
+            throw RuntimeError(
+                token = stmt.keyword,
+                message = "Failed to load module '$moduleName': ${err.message}",
+            )
+        } catch (err: RuntimeError) {
+            throw RuntimeError(
+                token = stmt.keyword,
+                message = "Failed to load module '$moduleName': ${err.message}",
+            )
+        }
+
+        for (literalString in stmt.literalStrings.subList(1, stmt.literalStrings.size)) {
+            val value = module.globals[literalString] ?: throw RuntimeError(
+                token = stmt.keyword,
+                message = "name $literalString' not found in module $moduleName",
+            )
+            environment.set(literalString, value)
+        }
+        for ((name, literalString) in stmt.namedLiteralStrings) {
+            // TODO: handle named arguments to load()
+        }
+    }
+
+    private fun loadModule(moduleText: String): Module {
+        val tokens = Scanner(
+            src = moduleText,
+            onError = { message -> throw RuntimeError(message = message) },
+        ).scanTokens()
+
+        val file = Parser(
+            tokens = tokens,
+            onError = { errorMessage, _ -> throw RuntimeError(message = errorMessage) },
+        ).parse()!!
+
+        return EvaluatorVisitor(
+            onOutput = onOutput,
+            onRuntimeError = onRuntimeError,
+            moduleResolver = moduleResolver,
+        ).interpret(file)
+    }
 }
 
 internal fun isEqual(left: Any?, right: Any?): StarBool {
@@ -753,6 +869,8 @@ public class RuntimeError(
 
 /**
  * Sentinel exception which represents returning from a function call.
+ *
+ * This is a "control flow exception".
  */
 private class Return(
     val value: StarValue,
@@ -760,11 +878,15 @@ private class Return(
 
 /**
  * Sentinel exception which represents immediately exiting the current loop.
+ *
+ * This is a "control flow exception".
  */
 private class Break : RuntimeException()
 
 /**
  * Sentinel exception which represents immediately skipping the current loop iteration.
+ *
+ * This is a "control flow exception".
  */
 private class Continue : RuntimeException()
 

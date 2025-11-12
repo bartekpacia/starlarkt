@@ -186,6 +186,7 @@ public class Parser(
         if (match(TokenType.BREAK)) return BreakStmt(previous())
         if (match(TokenType.CONTINUE)) return ContinueStmt(previous())
         if (match(TokenType.PASS)) return PassStmt(previous())
+        if (match(TokenType.LOAD)) return loadStmt()
 
         // TODO: Implement shorthands: PLUS_EQUAL, MINUS_EQUAL, STAR_EQUAL, SLASH_EQUAL, PERCENT_EQUAL
         val expr = expression()
@@ -200,9 +201,28 @@ public class Parser(
             )
         }
 
-        if (match(TokenType.LOAD)) TODO("Implement LOAD")
 
         return ExprStmt(expr)
+    }
+
+    private fun loadStmt(): Stmt {
+        val keywordToken = previous()
+        consume(TokenType.LEFT_PAREN, "Expected '(' after 'load'")
+        val literalStrings = mutableListOf<String>()
+        while (!check(TokenType.RIGHT_PAREN)) {
+            if (match(TokenType.STRING)) {
+                literalStrings.add(previous().lexeme.drop(1).dropLast(1))
+            }
+            if (!match(TokenType.COMMA)) {
+                break
+            }
+        }
+        consume(TokenType.RIGHT_PAREN, "Expected ')' after load value")
+        return LoadStmt(
+            keyword = keywordToken,
+            literalStrings = literalStrings,
+            namedLiteralStrings = listOf(),
+        )
     }
 
     //endregion

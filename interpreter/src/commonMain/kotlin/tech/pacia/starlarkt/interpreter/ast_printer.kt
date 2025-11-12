@@ -100,6 +100,15 @@ public class AstDumpPrinter : ExprVisitor<Unit>, StmtVisitor<Unit> {
         heading("PassStmt")
     }
 
+    override fun visitLoadStmt(stmt: LoadStmt) {
+        heading("LoadStmt")
+        indent++
+        stmt.literalStrings.forEachIndexed { i, arg ->
+            field("arg$i") { heading("'$arg'") }
+        }
+        indent--
+    }
+
     override fun visitBinaryExpr(expr: BinaryExpr) {
         heading("BinaryExpr operator='${expr.operator.lexeme}'")
         indent++
