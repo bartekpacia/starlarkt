@@ -11,6 +11,21 @@ internal fun Int.toStarInt(): StarInt = StarInt(this)
 
 internal fun String.quote(): String = "\"$this\"" // TODO: implement more logic, see syntax/quote.go:236
 
+private fun parenthesizedToString(value: StarCollection): String {
+    return buildString {
+        append("(")
+        val size = value.len().value
+        var i = 0
+        value.iterator().forEach { element ->
+            append(element.str.value)
+            val isLast = i == size - 1
+            if (!isLast) append(", ")
+            i++
+        }
+        append(")")
+    }
+}
+
 //region Core interfaces
 /**
  * The interface that all types in Starlark must implement.
@@ -502,7 +517,7 @@ public value class StarTuple(
 ) : StarValue, StarHasAttributes, StarCollection, StarSequence {
     override fun toString(): String = "StarTuple:$contents"
     override val str: StarStr
-        get() = toStr(contents).toStarStr()
+        get() = parenthesizedToString(this).toStarStr()
     override val type: StarStr
         get() = "tuple".toStarStr()
     override val bool: StarBool
@@ -510,18 +525,6 @@ public value class StarTuple(
 
     public val size: Int
         get() = contents.size
-
-    private fun toStr(list: List<StarValue>): String {
-        return buildString {
-            append("(")
-            list.forEachIndexed { i, element ->
-                append(element.str.value)
-                val isLast = i == list.size - 1
-                if (!isLast) append(", ")
-            }
-            append(")")
-        }
-    }
 
     override fun attr(name: String): StarValue? = null // Tuples have no methods.
 
@@ -609,23 +612,11 @@ public value class StarSet(
 ) : StarValue, StarHasAttributes, StarCollection {
     override fun toString(): String = "StarSet:$contents"
     override val str: StarStr
-        get() = toStr(contents).toStarStr()
+        get() = parenthesizedToString(this).toStarStr()
     override val type: StarStr
         get() = "set".toStarStr()
     override val bool: StarBool
         get() = (contents.isNotEmpty()).toStarBool()
-
-    private fun toStr(set: Set<StarValue>): String {
-        return buildString {
-            append("(")
-            set.forEachIndexed { i, element ->
-                append(element.str.value)
-                val isLast = i == set.size - 1
-                if (!isLast) append(", ")
-            }
-            append(")")
-        }
-    }
 
     override fun attr(name: String): StarValue {
         val function = methods[name] ?: throw RuntimeError(message = "attribute '$name' not found in '${this}'")
