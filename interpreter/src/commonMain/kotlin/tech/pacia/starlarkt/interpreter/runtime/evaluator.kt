@@ -287,26 +287,26 @@ public class EvaluatorVisitor(
             }
 
             NOT_EQUAL -> {
-                return isNotEqual(left, right)
+                isNotEqual(left, right)
             }
 
             EQUAL_EQUAL -> {
-                return isEqual(left, right)
+                isEqual(left, right)
             }
 
             PIPE -> {
                 if (left !is StarInt || right !is StarInt) invalidTypes("| (pipe)")
-                return StarInt(left.value or right.value)
+                StarInt(left.value or right.value)
             }
 
             CARET -> {
                 if (left !is StarInt || right !is StarInt) invalidTypes("^ (caret)")
-                return StarInt(left.value xor right.value)
+                StarInt(left.value xor right.value)
             }
 
             AMP -> {
                 if (left !is StarInt || right !is StarInt) invalidTypes("& (and)")
-                return StarInt(left.value and right.value)
+                StarInt(left.value and right.value)
             }
 
             IN -> {
@@ -344,7 +344,7 @@ public class EvaluatorVisitor(
     override fun visitLambdaExpr(expr: LambdaExpr): StarValue {
         return StarFunction(
             name = "lambda",
-            implementation = { _, args, kwargs ->
+            implementation = { _, args, _ ->
                 if (args.size != expr.params.size) {
                     throw RuntimeError(
                         token = expr.lambdaToken,
@@ -472,7 +472,7 @@ public class EvaluatorVisitor(
 
         return when (expr.callee) {
             is VariableExpr -> {
-                return when (val value = environment.get(expr.callee.name)) {
+                when (val value = environment.get(expr.callee.name)) {
                     // sequence + dict + str + bytes
                     is StarSequence -> {
                         if (arg !is StarInt) incorrectType(arg, "int")
@@ -529,7 +529,7 @@ public class EvaluatorVisitor(
                     message = "subscript expression must be a str (found ${value.type.value})",
                 )
                 val idx = subscriptIndex(arg.value, value.len().value)
-                return value[idx]
+                value[idx]
             }
 
             else -> throw RuntimeError(
@@ -556,7 +556,7 @@ public class EvaluatorVisitor(
 
     private fun evaluateExpressionInEnvironment(expr: Expr, environment: Environment): StarValue {
         val previousEnvironment = this.environment
-        var retval: StarValue = StarNoneValue
+        var retval: StarValue
         try {
             this.environment = environment
             retval = evaluate(expr)
