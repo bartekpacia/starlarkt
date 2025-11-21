@@ -11,9 +11,9 @@ import tech.pacia.starlarkt.interpreter.TokenType.*
  *  - identifiers
  *  - literals
  *
- *  Each token is formed from the longest sequence of characters that would form a valid token of each kind.
+ * Each token is formed from the longest sequence of characters that would form a valid token of each kind.
  *
- *  See the [relevant spec fragment "Lexical Elements"](https://github.com/bazelbuild/starlark/blob/master/spec.md#lexical-elements).
+ * See the [relevant spec fragment "Lexical Elements"](https://github.com/bazelbuild/starlark/blob/master/spec.md#lexical-elements).
  */
 public enum class TokenType {
     // Single-character tokens
@@ -113,7 +113,7 @@ public class Scanner(
     /**
      * Number of leading spaces (a tab is worth 8 spaces).
      *
-     * If the current line has no leading spaces and we already hit a non-whitespace token,
+     * If the current line has no leading spaces, and we already hit a non-whitespace token,
      * it's set to -1 to indicate next spaces/tabs must not be considered in calculating indentation.
      */
     private var leadingSpaces = 0
