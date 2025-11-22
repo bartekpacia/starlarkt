@@ -4,6 +4,9 @@ import kotlinx.io.files.Path
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.TestFactory
+import java.nio.file.Files
+import kotlin.io.path.name
+import kotlin.streams.asSequence
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -88,18 +91,23 @@ abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
     @TestFactory
     fun runSingle(): Iterable<DynamicTest> {
         val testDirPath = Path("/samples", testDataPath)
-        val testDir = java.io.File(this::class.java.getResource(testDirPath.toString())?.toURI())
-        return testDir.listFiles()
-            .filter { file -> !file.isDirectory }
+        val testDirUri = this::class.java.getResource(testDirPath.toString())?.toURI()
+            ?: throw IllegalStateException("Test directory not found: $testDirPath")
+
+        val testDirNioPath = java.nio.file.Path.of(testDirUri)
+        return Files.list(testDirNioPath)
+            .asSequence()
+            .filter { nioPath -> Files.isRegularFile(nioPath) }
             // .filter { file -> file.name.contains("if_logical_and") } // workaround for running a specific test
-            .map { file ->
-                dynamicTest(file.name) {
+            .map { nioPath ->
+                dynamicTest(nioPath.name) {
                     doSingleTest(
-                        filename = file.name,
+                        filename = nioPath.name,
                         testDataPath = testDataPath,
                     )
                 }
             }
+            .toList()
     }
 }
 
