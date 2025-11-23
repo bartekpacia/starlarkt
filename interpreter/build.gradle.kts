@@ -28,7 +28,8 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-
+                // Used only in the Interpreter class. Should be a different module, probably.
+                implementation(libs.kotlinx.io.core)
             }
         }
 
@@ -43,7 +44,6 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(libs.kotlin.test)
-                implementation(libs.kotlinx.io.core)
             }
         }
     }

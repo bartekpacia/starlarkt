@@ -27,7 +27,6 @@ class ParserTest {
         val tokens = scanner.scanTokens()
         val parser = Parser(
             tokens = tokens,
-            onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) },
         )
 
         val actual = parser.parse() ?: throw AssertionError("Parse failed")

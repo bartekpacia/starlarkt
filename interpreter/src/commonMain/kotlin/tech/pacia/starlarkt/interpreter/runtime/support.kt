@@ -1,9 +1,16 @@
 package tech.pacia.starlarkt.interpreter.runtime
 
+import kotlin.jvm.JvmStatic
+
 public data class Module(
     // TODO: add name?
     public val globals: Map<String, StarValue>,
-)
+) {
+    public companion object {
+        @JvmStatic
+        public val EMPTY: Module = Module(emptyMap())
+    }
+}
 
 internal inline fun <reified T : StarValue> starTypeName(): String = when (T::class) {
     StarInt::class -> "int"

@@ -1,6 +1,7 @@
 package tech.pacia.starlarkt.interpreter
 
 import tech.pacia.starlarkt.interpreter.TokenType.*
+import kotlin.contracts.contract
 
 /**
  * The contents of a Starlark file are broken into a sequence of tokens.
@@ -85,14 +86,19 @@ private val restrictedKeywords: Set<String> = setOf(
 )
 
 /**
- * Turns Starlark source code into a series of tokens that can be viewed as meaningful units called _tokens_, as
- * opposed to just a sequence of characters.
+ * Turns Starlark source code into a series of meaningful units called _tokens_,
+ * as opposed to just a sequence of characters.
  *
  * Also known as: lexical analyzer, lexer, or tokenizer.
+ *
+ * To start scanning, call the [scanTokens] method.
+ * It scans and continues scanning even in case of errors.
+ * After scanning finishes, [scanToken] returns a list of tokens,
+ * or throws a [LexicalError] if there was at least one error.
  */
-public class Scanner(
+internal class Scanner(
     private val src: String,
-    private val onError: (errorMessage: String) -> Unit,
+    private val onError: (errorMessage: String) -> Unit = ::println,
 ) {
     private val tokens = mutableListOf<Token>()
     private var start = 0
@@ -118,11 +124,15 @@ public class Scanner(
      */
     private var leadingSpaces = 0
 
+    private val lexicalErrors: MutableList<String> = mutableListOf()
+
     private fun reportError(message: String) {
-        onError("Lexical error at line $line: $message")
+        val errorMessage = "Lexical error at line $line: $message"
+        lexicalErrors.add(errorMessage)
+        onError(errorMessage)
     }
 
-    public fun scanTokens(): List<Token> {
+    fun scanTokens(): List<Token> {
         // In each turn of this loop, we scan a single token
         while (!isAtEnd()) {
             // We are at the beginning of the next lexeme
@@ -137,6 +147,11 @@ public class Scanner(
         }
 
         tokens.add(Token(EOF, "", null, line))
+
+        if (lexicalErrors.isNotEmpty()) {
+            throw LexicalError(lexicalErrors.joinToString("\n"))
+        }
+
         return tokens
     }
 
@@ -348,7 +363,6 @@ private fun Char.isAlphaNumeric(): Boolean = isAlpha() || isDigit()
 /**
  * A lexical error occurs when an input is fed into the Scanner that it doesn't recognize.
  */
-public class LexicalError(
-    public val line: Int,
-    public override val message: String,
-) : Exception()
+internal class LexicalError(
+    override val message: String,
+) : RuntimeException()

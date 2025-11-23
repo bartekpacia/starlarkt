@@ -5,30 +5,18 @@ package tech.pacia.starlarkt.interpreter
  *
  * Also known as: syntactic analyzer.
  */
-public class Parser(
+internal class Parser(
     private val tokens: List<Token>,
-    private val onError: (errorMessage: String, cause: Throwable) -> Unit,
-    private val onDebug: (message: String) -> Unit = {},
 ) {
     private var current = 0
 
-    /**
-     * Returns `null` when a syntax error occurs. This is OK.
-     */
-    public fun parse(): File? {
-        onDebug("TOKENS START")
-        tokens.forEachIndexed { i, token -> onDebug("${i.toString().padStart(2, '0')} $token") }
-        onDebug("TOKENS END")
-
+    internal fun parse(): File {
         try {
             val cst = file()
-            onDebug(cst.toString())
             return cst
         } catch (err: ParseError) {
-            onError(err.message, err)
+            throw ParserException(err.message, cause = err)
         }
-
-        return null
     }
 
     //region Productions for statements
@@ -595,7 +583,6 @@ public class Parser(
     private fun advance(): Token {
         if (!isAtEnd()) current++
         val prev = previous()
-        onDebug("current token: index: ${current - 1}, token: $prev")
         return prev
     }
 
@@ -623,8 +610,17 @@ public class Parser(
 }
 
 /**
+ * Thrown by [Parser.parse] when a syntax error is encountered.
+ */
+public class ParserException(
+    override val message: String,
+    override val cause: Throwable,
+) : RuntimeException(message, cause)
+
+/**
  * A sentinel class used to unwind the parser in case it encounters invalid syntax.
  */
+// TODO: Rename to SyntaxError?
 internal class ParseError(token: Token, message: String) : RuntimeException() {
     override val message: String = if (token.type == TokenType.EOF) {
         "Parse error at end: $message"

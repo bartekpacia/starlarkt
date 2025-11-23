@@ -6,6 +6,7 @@ import org.junit.jupiter.api.TestFactory
 import tech.pacia.starlarkt.interpreter.runtime.EvaluatorVisitor
 import tech.pacia.starlarkt.interpreter.runtime.LoadException
 import tech.pacia.starlarkt.interpreter.runtime.ModuleResolver
+import tech.pacia.starlarkt.interpreter.runtime.StarEvaluationException
 import java.io.FileNotFoundException
 import java.nio.file.Files
 import java.nio.file.Paths
@@ -64,37 +65,29 @@ abstract class BaseIntegrationTest {
         }
 
         val tokens = scan()
-        val parser = Parser(
-            tokens = tokens,
-            onError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) },
-        )
-        val parse: () -> File? = { parser.parse() }
+        val parser = Parser(tokens = tokens)
 
         if (expectedSyntaxError.isNotEmpty()) {
-            val exception = assertFailsWith<AssertionError> { parse() }
+            val exception = assertFailsWith<ParserException> { parser.parse() }
             assertEquals(expectedSyntaxError, exception.message)
             return
         }
 
         val actualOutput = StringBuilder()
-        val file = parse()
+        val file = parser.parse()
+
         val evaluator = EvaluatorVisitor(
-            onRuntimeError = { errorMessage, cause -> throw AssertionError(errorMessage, cause) },
-            onOutput = { text -> actualOutput.append(text) },
+            onOutput = { text -> actualOutput.appendLine(text) },
             moduleResolver = moduleResolver,
         )
-        val evaluate: () -> Unit? = c@{
-            evaluator.interpret(file!!)
-            return@c null
-        }
 
         if (expectedRuntimeError.isNotEmpty()) {
-            val exception = assertFailsWith<AssertionError> { evaluate() }
+            val exception = assertFailsWith<StarEvaluationException> { evaluator.evaluate(file) }
             assertEquals(expectedRuntimeError, exception.message)
             return
         }
 
-        evaluate()
+        evaluator.evaluate(file)
         assertEquals(expectedOutput, actualOutput.toString())
     }
 }
@@ -110,9 +103,7 @@ abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
         val uri = url?.toURI() ?: throw IllegalStateException("Test directory not found: $testDirPath")
 
         val testDirNioPath = java.nio.file.Path.of(uri)
-        return Files.list(testDirNioPath)
-            .asSequence()
-            .filter { nioPath -> Files.isRegularFile(nioPath) }
+        return Files.list(testDirNioPath).asSequence().filter { nioPath -> Files.isRegularFile(nioPath) }
             // .filter { file -> file.name.contains("if_logical_and") } // workaround for running a specific test
             .map { nioPath ->
                 dynamicTest(nioPath.name) {
@@ -122,8 +113,7 @@ abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
                         moduleResolver = { _: String -> throw AssertionError("not supported") },
                     )
                 }
-            }
-            .toList()
+            }.toList()
     }
 }
 
@@ -139,9 +129,7 @@ abstract class ParametrizedDirectoryBaseIntegrationTest : BaseIntegrationTest() 
         val uri = url?.toURI() ?: throw IllegalStateException("Test directory not found: $testDirPath")
 
         val testDirNioPath = java.nio.file.Path.of(uri)
-        return Files.list(testDirNioPath)
-            .asSequence()
-            .filter { nioPath -> Files.isDirectory(nioPath) }
+        return Files.list(testDirNioPath).asSequence().filter { nioPath -> Files.isDirectory(nioPath) }
             // .filter { file -> file.name.contains("simple") } // workaround for running a specific test
             .map { nioPath ->
                 dynamicTest(nioPath.name) {
@@ -153,8 +141,7 @@ abstract class ParametrizedDirectoryBaseIntegrationTest : BaseIntegrationTest() 
                                 val fileNioPath = nioPath.resolve(moduleName)
                                 val pathInJar = Paths.get("/samples", testDataPath, nioPath.name, moduleName);
                                 val inputStream = this::class.java.getResourceAsStream(pathInJar.toString())
-                                return@resolver inputStream?.bufferedReader()
-                                    ?.use { reader -> reader.readText() }
+                                return@resolver inputStream?.bufferedReader()?.use { reader -> reader.readText() }
                                     ?: throw FileNotFoundException(fileNioPath.toString())
                             } catch (nfe: FileNotFoundException) {
                                 throw LoadException(moduleName, nfe)
@@ -162,10 +149,8 @@ abstract class ParametrizedDirectoryBaseIntegrationTest : BaseIntegrationTest() 
                         },
                     )
                 }
-            }
-            .toList()
+            }.toList()
     }
-
 }
 
 class LoadTest : ParametrizedDirectoryBaseIntegrationTest() {
