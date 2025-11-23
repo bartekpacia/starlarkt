@@ -1,9 +1,5 @@
 package tech.pacia.starlarkt.interpreter
 
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.readString
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.TestFactory
@@ -12,6 +8,7 @@ import tech.pacia.starlarkt.interpreter.runtime.LoadException
 import tech.pacia.starlarkt.interpreter.runtime.ModuleResolver
 import java.io.FileNotFoundException
 import java.nio.file.Files
+import java.nio.file.Paths
 import kotlin.io.bufferedReader
 import kotlin.io.path.name
 import kotlin.io.readText
@@ -28,10 +25,10 @@ abstract class BaseIntegrationTest {
         testDataPath: String,
         moduleResolver: ModuleResolver,
     ) {
-        val testFilePath = Path("/samples", testDataPath, filename)
-        val content =
-            this::class.java.getResourceAsStream(testFilePath.toString())?.bufferedReader()?.use { it.readText() }
-        if (content == null) throw IllegalStateException("File not found: $testFilePath")
+        val testFilePath = Paths.get("/samples", testDataPath, filename)
+        val inputStream = this::class.java.getResourceAsStream(testFilePath.toString())
+            ?: throw IllegalStateException("File not found: $testFilePath")
+        val content = inputStream.bufferedReader().use { it.readText() }
 
         var expectedLexicalError = ""
         var expectedSyntaxError = ""
@@ -108,11 +105,11 @@ abstract class BaseIntegrationTest {
 abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
     @TestFactory
     fun runSingle(): Iterable<DynamicTest> {
-        val testDirPath = Path("/samples", testDataPath)
-        val testDirUri = this::class.java.getResource(testDirPath.toString())?.toURI()
-            ?: throw IllegalStateException("Test directory not found: $testDirPath")
+        val testDirPath = Paths.get("/samples", testDataPath)
+        val url = this::class.java.getResource(testDirPath.toString())
+        val uri = url?.toURI() ?: throw IllegalStateException("Test directory not found: $testDirPath")
 
-        val testDirNioPath = java.nio.file.Path.of(testDirUri)
+        val testDirNioPath = java.nio.file.Path.of(uri)
         return Files.list(testDirNioPath)
             .asSequence()
             .filter { nioPath -> Files.isRegularFile(nioPath) }
@@ -131,32 +128,34 @@ abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
 }
 
 abstract class ParametrizedDirectoryBaseIntegrationTest : BaseIntegrationTest() {
-    private val fs = SystemFileSystem
 
     override val testDataPath: String
         get() = "load"
 
     @TestFactory
     fun runSingle(): Iterable<DynamicTest> {
-        val testDirPath = Path("/samples", testDataPath)
-        val testDirUri = this::class.java.getResource(testDirPath.toString())?.toURI()
-            ?: throw IllegalStateException("Test directory not found: $testDirPath")
+        val testDirPath = Paths.get("/samples", testDataPath)
+        val url = this::class.java.getResource(testDirPath.toString())
+        val uri = url?.toURI() ?: throw IllegalStateException("Test directory not found: $testDirPath")
 
-        val testDirNioPath = java.nio.file.Path.of(testDirUri)
+        val testDirNioPath = java.nio.file.Path.of(uri)
         return Files.list(testDirNioPath)
             .asSequence()
             .filter { nioPath -> Files.isDirectory(nioPath) }
+            // .filter { file -> file.name.contains("simple") } // workaround for running a specific test
             .map { nioPath ->
                 dynamicTest(nioPath.name) {
                     doSingleTest(
                         filename = nioPath.name + "/main.star",
                         testDataPath = testDataPath,
-                        moduleResolver = c@{ moduleName: String ->
-                            val fileNioPath = nioPath.resolve(moduleName)
-                            return@c try {
-                                fs.source(Path(fileNioPath.toString())).buffered().use { source ->
-                                    source.readString()
-                                }
+                        moduleResolver = resolver@{ moduleName: String ->
+                            try {
+                                val fileNioPath = nioPath.resolve(moduleName)
+                                val pathInJar = Paths.get("/samples", testDataPath, nioPath.name, moduleName);
+                                val inputStream = this::class.java.getResourceAsStream(pathInJar.toString())
+                                return@resolver inputStream?.bufferedReader()
+                                    ?.use { reader -> reader.readText() }
+                                    ?: throw FileNotFoundException(fileNioPath.toString())
                             } catch (nfe: FileNotFoundException) {
                                 throw LoadException(moduleName, nfe)
                             }
