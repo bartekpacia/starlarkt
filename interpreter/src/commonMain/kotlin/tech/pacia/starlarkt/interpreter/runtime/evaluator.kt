@@ -52,7 +52,9 @@ public class LoadException(moduleName: String, cause: Throwable?) : RuntimeExcep
  * @see EvaluatorVisitor
  * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#load-statements">Load statements (Starlark spec)</a>
  */
-public typealias ModuleResolver = (moduleName: String) -> String
+public fun interface ModuleResolver {
+    public fun resolve(moduleName: String): String
+}
 
 /**
  * Implements the evaluator of Starlark.
@@ -145,7 +147,7 @@ public class EvaluatorVisitor @JvmOverloads constructor(
                 token != null -> "Runtime error at line ${token.line}: ${err.message}"
                 else -> "Runtime error: ${err.message}"
             }
-            throw StarEvaluationException(message)
+            throw StarEvaluationException(message, err)
         }
 
         return Module(
@@ -809,11 +811,9 @@ public class EvaluatorVisitor @JvmOverloads constructor(
                 token = stmt.keyword,
             )
         }
-
-        // TODO: run scanner, parser, and interpreter on the file
         val module: Module
         try {
-            val moduleText = moduleResolver(moduleName)
+            val moduleText = moduleResolver.resolve(moduleName)
             module = loadModule(moduleText)
         } catch (err: LoadException) {
             throw RuntimeError(
@@ -873,6 +873,7 @@ internal class RuntimeError(
 
 public class StarEvaluationException(
     public override val message: String,
+    public override val cause: Throwable,
 ) : RuntimeException()
 
 /**

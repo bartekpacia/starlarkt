@@ -5,6 +5,7 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
 import tech.pacia.starlarkt.interpreter.runtime.EvaluatorVisitor
+import tech.pacia.starlarkt.interpreter.runtime.LoadException
 import tech.pacia.starlarkt.interpreter.runtime.Module
 import tech.pacia.starlarkt.interpreter.runtime.ModuleResolver
 import tech.pacia.starlarkt.interpreter.runtime.StarEvaluationException
@@ -80,9 +81,9 @@ public class Interpreter @JvmOverloads constructor(
 
     private fun resolveModule(moduleName: String): String {
         return try {
-            moduleResolver(moduleName)
+            moduleResolver.resolve(moduleName)
         } catch (e: Exception) {
-            throw StarInterpreterException("failed to resolve module '$moduleName'", e)
+            throw LoadException ("failed to resolve module '$moduleName'", e)
         }
     }
 
@@ -92,7 +93,7 @@ public class Interpreter @JvmOverloads constructor(
          * The default module resolver that treats a module name as a path on the local file system and reads it.
          */
         @JvmStatic
-        public val defaultModuleResolver: (String) -> String = { moduleName: String ->
+        public val defaultModuleResolver: ModuleResolver = ModuleResolver { moduleName ->
             SystemFileSystem.source(Path(moduleName)).buffered().use { source ->
                 source.readString()
             }
