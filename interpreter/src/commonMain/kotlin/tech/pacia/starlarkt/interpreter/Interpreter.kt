@@ -5,9 +5,7 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
 import tech.pacia.starlarkt.interpreter.runtime.EvaluatorVisitor
-import tech.pacia.starlarkt.interpreter.runtime.LoadException
 import tech.pacia.starlarkt.interpreter.runtime.Module
-import tech.pacia.starlarkt.interpreter.runtime.ModuleResolver
 import tech.pacia.starlarkt.interpreter.runtime.StarEvaluationException
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic
@@ -83,7 +81,7 @@ public class Interpreter @JvmOverloads constructor(
         return try {
             moduleResolver.resolve(moduleName)
         } catch (e: Exception) {
-            throw LoadException ("failed to resolve module '$moduleName'", e)
+            throw LoadException("failed to resolve module '$moduleName'", e)
         }
     }
 
@@ -105,3 +103,20 @@ public class StarInterpreterException(
     override val message: String,
     override val cause: Throwable,
 ) : RuntimeException(message, cause)
+
+public class LoadException(moduleName: String, cause: Throwable?) : RuntimeException("cannot load $moduleName", cause)
+
+/**
+ * Resolves a Starlark module (in other words: a Starlark file) specified by the passed string argument into its text.
+ *
+ * The implementation determines how this string argument is interpreted.
+ * It can be, for example, a path in the local file system or a URL.
+ *
+ * Must throw [LoadException] if resolving fails.
+ *
+ * @see EvaluatorVisitor
+ * @see <a href="https://github.com/bazelbuild/starlark/blob/master/spec.md#load-statements">Load statements (Starlark spec)</a>
+ */
+public fun interface ModuleResolver {
+    public fun resolve(moduleName: String): String
+}
