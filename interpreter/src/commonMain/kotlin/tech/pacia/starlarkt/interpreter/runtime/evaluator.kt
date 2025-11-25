@@ -4,7 +4,6 @@ import tech.pacia.starlarkt.interpreter.*
 import tech.pacia.starlarkt.interpreter.TokenType.*
 import kotlin.jvm.JvmOverloads
 import kotlin.math.abs
-import kotlin.math.floor
 
 public class Environment(public val parent: Environment? = null, public val name: String) {
     private val _values: MutableMap<String, StarValue> = mutableMapOf()
@@ -51,36 +50,7 @@ public class Environment(public val parent: Environment? = null, public val name
  * Evaluator evaluates a single Starlark module (in other words, a single Starlark file).
  * However, this file can contain load statements that trigger resolving, loading, and execution of other Starlark files.
  * For each such file, a new instance of [EvaluatorVisitor] is created.
- *
- * ## Terminology
- *
- * Loading a Starlark module can be divided into the 3 stages, described below.
- * 
- * If any of the stages fails, the whole loading process fails.
- * In this case, [ModuleResolver] must throw a [LoadException], with the original exception as the cause.
- *
- * ### Resolving
- *
- * Transforming the first argument of `load()` (e.g. `lib/routines.star`) into a String (see [ModuleResolver]).
- *
- * Usually involves disk I/O or network calls.
- *
- * ### Preparing
- *
- * Scanning (see [Scanner]), parsing (see [Parser]), and semantic analysis (see: TODO).
- *
- * Results in a [File] (the top-level AST container).
- *
- * ### Evaluation
- *
- * Executing the file (responsibility of this class).
- *
- * Performed by the [evaluate] method.
- *
- * Results in a [Module] and possibly some side effects, such as `print`s
- * (the only side effect achievable with the built-in functions only). 
  */
-
 public class EvaluatorVisitor @JvmOverloads constructor(
     private val moduleResolver: ModuleResolver,
     private val onOutput: (text: String) -> Unit = ::print,
