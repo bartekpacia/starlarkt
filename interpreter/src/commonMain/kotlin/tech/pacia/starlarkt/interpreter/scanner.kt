@@ -1,7 +1,6 @@
 package tech.pacia.starlarkt.interpreter
 
 import tech.pacia.starlarkt.interpreter.TokenType.*
-import kotlin.contracts.contract
 
 /**
  * The contents of a Starlark file are broken into a sequence of tokens.

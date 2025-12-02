@@ -4,8 +4,6 @@ import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.TestFactory
 import tech.pacia.starlarkt.interpreter.runtime.EvaluatorVisitor
-import tech.pacia.starlarkt.interpreter.runtime.LoadException
-import tech.pacia.starlarkt.interpreter.runtime.ModuleResolver
 import tech.pacia.starlarkt.interpreter.runtime.StarEvaluationException
 import java.io.FileNotFoundException
 import java.nio.file.Files
@@ -139,7 +137,7 @@ abstract class ParametrizedDirectoryBaseIntegrationTest : BaseIntegrationTest() 
                         moduleResolver = resolver@{ moduleName: String ->
                             try {
                                 val fileNioPath = nioPath.resolve(moduleName)
-                                val pathInJar = Paths.get("/samples", testDataPath, nioPath.name, moduleName);
+                                val pathInJar = Paths.get("/samples", testDataPath, nioPath.name, moduleName)
                                 val inputStream = this::class.java.getResourceAsStream(pathInJar.toString())
                                 return@resolver inputStream?.bufferedReader()?.use { reader -> reader.readText() }
                                     ?: throw FileNotFoundException(fileNioPath.toString())

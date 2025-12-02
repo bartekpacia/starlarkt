@@ -4,6 +4,7 @@ import tech.pacia.starlarkt.interpreter.*
 import tech.pacia.starlarkt.interpreter.TokenType.*
 import kotlin.jvm.JvmOverloads
 import kotlin.math.abs
+import kotlin.math.floor
 
 public class Environment(public val parent: Environment? = null, public val name: String) {
     private val _values: MutableMap<String, StarValue> = mutableMapOf()

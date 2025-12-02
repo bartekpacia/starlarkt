@@ -552,7 +552,7 @@ internal class Parser(
     }
 
     /**
-     * Returns if the current token is of any of the types in [tokenTypes].
+     * Returns if the current token is of the types in [tokenTypes].
      *
      * If so, it consumes the token and returns `true`.
      */
