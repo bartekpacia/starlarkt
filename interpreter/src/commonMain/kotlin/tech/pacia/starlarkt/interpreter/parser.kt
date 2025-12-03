@@ -452,8 +452,12 @@ internal class Parser(
                 if (peek().type == TokenType.RIGHT_PAREN) {
                     break // Allow for trailing comma
                 }
-                args.add(expression())
+                val arg = expression()
+                args.add(arg)
+                println("parsed function arg: $arg")
+                // TODO: hijack BinaryExpr for named args?
             } while (match(TokenType.COMMA))
+            println("finished parsing function call because token is ${tokens[current]}")
         }
 
         val closingParen = consume(TokenType.RIGHT_PAREN, "Expected ')' after function call argument list")
