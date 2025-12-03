@@ -29,7 +29,7 @@ class ParserTest {
             tokens = tokens,
         )
 
-        val actual = parser.parse() ?: throw AssertionError("Parse failed")
+        val actual = parser.parse()
         assertEquals(fixture, AstDumpPrinter().dump(actual))
     }
 
