@@ -9,7 +9,6 @@ plugins {
 group = "tech.pacia.starlarkt"
 description = "Starlark interpreter as an executable"
 
-@OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin {
     jvm {
         compilerOptions {
@@ -17,6 +16,7 @@ kotlin {
             // TODO: set -Xjdk-release. See KT-49746
         }
 
+        @OptIn(ExperimentalKotlinGradlePluginApi::class)
         binaries {
             executable {
                 mainClass = "tech.pacia.starlarkt.app.MainKt"
