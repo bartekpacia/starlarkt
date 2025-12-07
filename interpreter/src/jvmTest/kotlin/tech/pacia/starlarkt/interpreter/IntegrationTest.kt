@@ -7,6 +7,7 @@ import tech.pacia.starlarkt.interpreter.runtime.EvaluatorVisitor
 import tech.pacia.starlarkt.interpreter.runtime.StarEvaluationException
 import java.io.FileNotFoundException
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.bufferedReader
 import kotlin.io.path.name
@@ -100,8 +101,10 @@ abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
         val url = this::class.java.getResource(testDirPath.toString())
         val uri = url?.toURI() ?: throw IllegalStateException("Test directory not found: $testDirPath")
 
-        val testDirNioPath = java.nio.file.Path.of(uri)
-        return Files.list(testDirNioPath).asSequence().filter { nioPath -> Files.isRegularFile(nioPath) }
+        val testDirNioPath = Path.of(uri)
+        return Files.list(testDirNioPath)
+            .asSequence()
+            .filter { nioPath -> Files.isRegularFile(nioPath) }
             // .filter { file -> file.name.contains("if_logical_and") } // workaround for running a specific test
             .map { nioPath ->
                 dynamicTest(nioPath.name) {
@@ -111,7 +114,8 @@ abstract class ParametrizedBaseIntegrationTest : BaseIntegrationTest() {
                         moduleResolver = { _: String -> throw AssertionError("not supported") },
                     )
                 }
-            }.toList()
+            }
+            .toList()
     }
 }
 
@@ -126,8 +130,10 @@ abstract class ParametrizedDirectoryBaseIntegrationTest : BaseIntegrationTest() 
         val url = this::class.java.getResource(testDirPath.toString())
         val uri = url?.toURI() ?: throw IllegalStateException("Test directory not found: $testDirPath")
 
-        val testDirNioPath = java.nio.file.Path.of(uri)
-        return Files.list(testDirNioPath).asSequence().filter { nioPath -> Files.isDirectory(nioPath) }
+        val testDirNioPath = Path.of(uri)
+        return Files.list(testDirNioPath)
+            .asSequence()
+            .filter { nioPath -> Files.isDirectory(nioPath) }
             // .filter { file -> file.name.contains("simple") } // workaround for running a specific test
             .map { nioPath ->
                 dynamicTest(nioPath.name) {
@@ -147,7 +153,8 @@ abstract class ParametrizedDirectoryBaseIntegrationTest : BaseIntegrationTest() 
                         },
                     )
                 }
-            }.toList()
+            }
+            .toList()
     }
 }
 

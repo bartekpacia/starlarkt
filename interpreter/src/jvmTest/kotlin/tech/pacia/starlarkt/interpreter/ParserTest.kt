@@ -1,20 +1,25 @@
 package tech.pacia.starlarkt.interpreter
 
-import kotlinx.io.files.Path
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.TestFactory
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
+import kotlin.io.path.extension
+import kotlin.io.path.name
+import kotlin.streams.asSequence
 import kotlin.test.assertEquals
 
 class ParserTest {
     private fun doSingleTest(starlarkFile: String, fixtureFile: String) {
-        val testFilePath = Path("/parser", starlarkFile)
+        val testFilePath = Paths.get("/parser", starlarkFile)
         val src = this::class.java.getResourceAsStream(testFilePath.toString())
             ?.bufferedReader()
             ?.use { bufferedReader -> bufferedReader.readText() }
         if (src == null) throw IllegalStateException("Starlark source file not found: $testFilePath")
 
-        val fixtureFilePath = Path("/parser", fixtureFile)
+        val fixtureFilePath = Paths.get("/parser", fixtureFile)
         val fixture = this::class.java.getResourceAsStream(fixtureFilePath.toString())
             ?.bufferedReader()
             ?.use { bufferedReader -> bufferedReader.readText() }
@@ -35,19 +40,23 @@ class ParserTest {
 
     @TestFactory
     fun runSingle(): Iterable<DynamicTest> {
-        val testDirPath = Path("/parser")
-        val testDir = java.io.File(this::class.java.getResource(testDirPath.toString())?.toURI())
-        return testDir.listFiles().filter { file -> !file.isDirectory }.filter { file -> file.extension == "star" }
+        val testDirPath = Paths.get("/parser")
+        val url = this::class.java.getResource(testDirPath.toString())
+        val uri = url?.toURI() ?: throw IllegalStateException("Test directory not found: $testDirPath")
+        val testDirNioPath = Path.of(uri)
+
+        return Files.list(testDirNioPath)
+            .asSequence()
+            .filter { nioPath -> Files.isRegularFile(nioPath) && nioPath.extension == "star" }
             // .filter { file -> file.name.contains("if_logical_and") } // workaround for running a specific test
-            .map { file ->
-                dynamicTest(file.name) {
-                    val starlarkFile = file.name
-                    val fixtureFile = file.name.replace(".star", ".txt")
+            .map { nioPath ->
+                dynamicTest(nioPath.name) {
                     doSingleTest(
-                        starlarkFile = starlarkFile,
-                        fixtureFile = fixtureFile,
+                        starlarkFile = nioPath.name,
+                        fixtureFile = nioPath.name.replace(".star", ".txt"),
                     )
                 }
             }
+            .toList()
     }
 }
