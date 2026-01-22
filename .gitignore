@@ -10,6 +10,8 @@ build/
 !.idea/dictionaries/**
 !.idea/runConfigurations/
 !.idea/runConfigurations/**
+!.idea/inspectionProfiles/
+!.idea/inspectionProfiles/**
 !.idea/icon.svg
 
 .kotlin/
