@@ -1,10 +1,10 @@
 package tech.pacia.starlarkt.app
 
-import kotlinx.datetime.Clock
 import tech.pacia.starlarkt.interpreter.Interpreter
 import tech.pacia.starlarkt.interpreter.StarInterpreterException
 import tech.pacia.starlarkt.interpreter.runtime.StarBuiltinFunction
 import tech.pacia.starlarkt.interpreter.runtime.StarInt
+import kotlin.time.Clock
 
 val time = StarBuiltinFunction(
     name = "time",
