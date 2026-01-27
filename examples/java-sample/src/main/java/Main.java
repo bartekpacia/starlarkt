@@ -19,6 +19,7 @@ void main(String[] args) {
 
     Interpreter interpreter = new Interpreter();
     try {
+        // Red code is good, see KT-82245
         interpreter.execute(fileContent);
     } catch (StarInterpreterException e) {
         if (verbose) {
