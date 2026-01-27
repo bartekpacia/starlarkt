@@ -15,7 +15,6 @@ dependencyResolutionManagement {
     }
 }
 
-
-include("app", "interpreter")
-
+include("app")
+include("interpreter")
 include(":examples:java-sample")
