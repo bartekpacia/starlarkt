@@ -551,7 +551,7 @@ public value class StarTuple(
 @JvmInline
 public value class StarDict(
     // Map keys must be hashable.
-    // In Starlark, hashable values include None, Booleans, numbers, strings, and bytes, and tuples composed from hashable values.
+    // In Starlark, hashable values include None, Booleans, numbers, strings, and bytes, and tuples composed of hashable values.
     // Most mutable values, such as lists, dictionaries, and sets, are not hashable, unless they are frozen.
     // Attempting to use a non-hashable value as a key in a dictionary results in a dynamic error.
     // Idea: check hashability at insertion time.
@@ -593,6 +593,7 @@ public value class StarDict(
 
     override fun iterator(): Iterator<StarValue> = contents.keys.iterator()
 
+    @Suppress("DuplicatedCode") // It is too eager – 2 duplicates are fine. See IJPL-231960.
     public companion object {
         public val methods: Map<String, StarBuiltinFunction<StarDict>> = mapOf(
             "clear" to StarBuiltinFunction("clear") { _, fn, args, kwargs ->
@@ -632,6 +633,7 @@ public value class StarSet(
     override fun iterator(): Iterator<StarValue> = contents.iterator()
 
     public companion object {
+        @Suppress("DuplicatedCode") // It is too eager – 2 duplicates are fine. See IJPL-231960.
         public val methods: Map<String, StarBuiltinFunction<StarSet>> = mapOf(
             "clear" to StarBuiltinFunction("clear") { _, fn, args, kwargs ->
                 if (fn.receiver == null) throw RuntimeError(message = "receiver must not be null")
