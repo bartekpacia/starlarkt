@@ -20,3 +20,4 @@ dependencyResolutionManagement {
 include("app")
 include("interpreter")
 include(":examples:java-sample")
+include(":examples:kotlin-sample")
