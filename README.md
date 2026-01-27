@@ -49,6 +49,12 @@ Yes, the useful info is kinda all over the place.
 
 ## Development
 
+**Practices**
+
+- Follow [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html)
+- Follow [Kotlin best practices for library designers](https://kotlinlang.org/docs/api-guidelines-introduction.html)
+- Follow [Semantic Line Breaks](https://sembr.org)
+
 ### Native executable
 
 Build a native executable (here, Apple Silicon):
@@ -74,7 +80,7 @@ $ ./gradlew :app:installJvmDist
 Run it:
 
 ```console
-$ ./app/build/install/app-jvm/bin/app 
+$ ./app/build/install/app-jvm/bin/app
 ```
 
 ### Tests
