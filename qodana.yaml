@@ -6,3 +6,7 @@ profile:
 
 include:
   - name: IncorrectFormatting
+  - name: GrazieInspection
+  - name: GrazieStyle
+  - name: LanguageDetectionInspection
+  - name: SpellCheckingInspection
